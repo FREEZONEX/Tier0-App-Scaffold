@@ -611,6 +611,15 @@ records) is declared in code, not created by hand:
   to this App, then restart Preview. Never create, deploy or change the
   deployed copy: every publish deploys it from `src/streams/` before the new
   web version goes live. Streams you create by hand are not published.
+- Development Streams cannot publish business messages: topics are shared by
+  the whole workspace, so a development copy would reach deployed
+  subscribers. Deploying a development Stream that declares
+  `api.stream.messages.use({ topic, access: "publish" })` fails with
+  `PREVIEW_EXTERNAL_WRITE_DENIED`; subscribing works. Do not rely on
+  publishing in Preview and do not try to work around the refusal: put
+  message publishing in its own Stream so the rest stays testable in
+  Preview, tell the user that publishing is verified only after publishing
+  the App, and check it there.
 - Entries and their inputs/outputs only grow: the previous web version keeps
   calling the new Stream while the new one builds. Add fields; never rename
   an entry or change a field's meaning. To remove an entry, first stop

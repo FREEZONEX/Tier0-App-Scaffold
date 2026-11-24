@@ -216,6 +216,14 @@ entry rejects with `STREAM_REQUEST_ENTRY_UNMAPPED` (`execution: "notStarted"`)
 before any request: deploy the development Stream and restart Preview, or
 publish. `{ code }` stays for Streams this App does not declare.
 
+Development copies of `src/streams/` Streams cannot publish business
+messages, because message topics are shared by the whole workspace: deploying
+a development Stream with a publish declaration
+(`api.stream.messages.use({ topic, access: "publish" })`) is refused with
+`PREVIEW_EXTERNAL_WRITE_DENIED`, while subscriptions work. Keep publishing in
+a Stream of its own, and verify it in the deployed App after publishing;
+Preview cannot exercise it.
+
 Do not configure broker URLs, service tokens, seeds or arbitrary workspace
 identities. Stream requests and messages are fixed capabilities of every App,
 bounded by the workspace plan (a plan without Stream refuses them). A request
