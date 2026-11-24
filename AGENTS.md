@@ -190,9 +190,14 @@ Hard invariants:
 
 Business data lives in Tier0 UNS collections owned by this App. There is no
 SQL database, ORM, connection string, migration or `db:push` step. Preview and
-the deployed App use the **same** collections and the same records. The full
-API, limits, examples, error codes and tier0 MCP operations are in
-`docs/app-data.md`; read it before data work. Rules that always hold:
+the deployed App have **separate** data built from the same declarations:
+Preview, the tier0 MCP and development Streams use this App's development
+collections; the deployed App and deployed Streams use its deployed
+collections. Publishing creates or widens the deployed collections and ships
+structure only, never development records. In Preview other Apps' and shared
+collections are read-only. The full API, limits, examples, error codes and
+tier0 MCP operations are in `docs/app-data.md`; read it before data work.
+Rules that always hold:
 
 - Declare every collection (`directoryPath`, Zod storage schema, indexes, `seed`) in
   `src/data/collections.ts` and list it in `collections`. Storage schemas use
@@ -215,8 +220,11 @@ API, limits, examples, error codes and tier0 MCP operations are in
   New collections without a path fail; an existing alias stays in place even
   when its declaration changes. Do not move data or change access to tidy folders.
 - Seed: fixed `_id`s, coherent across lifecycle states, written **once** when a
-  collection is created; editing `seed` never reseeds. Never insert baseline
-  data from services.
+  development collection is created; editing `seed` never reseeds. Deployed
+  collections start empty: on the first publish the user may copy the
+  development records as baseline data, and the Builder data panel resets
+  development data to the current `seed` (`npm run data:schema -- --seeds`).
+  Never insert baseline data from services.
 - Model documents, not tables: embed what changes with the record and reference
   shared entities by ID. Keep a display snapshot when the business needs the
   historical value; a scoped `$lookup` can supply current related values.
@@ -410,7 +418,7 @@ work, then follow its nested domain Skill for the operation. The installed
 package's types and Skills describe this version; an SDK repository update
 alone neither upgrades the App nor refreshes platform-managed Skills.
 
-Use the installed `@tier0/sdk-v2` (`0.19.0` from npm, pinned exactly in `package.json`;
+Use the installed `@tier0/sdk-v2` (`0.20.0` from npm, pinned exactly in `package.json`;
 never change that dependency) for platform info (`tier0.system.info()`),
 workspace members (`tier0.members.listWorkspace`), App-scoped member pickers
 (`tier0.members.listApp({ appId: resolveAppId() })`), notifications, files and
@@ -574,6 +582,45 @@ credential, browser-side platform call or synthesized identity. Persisted
 business data stays in `@/lib/data` (with `useRecordChanges` for live
 updates). Usage: `docs/platform-integration.md`, "App Stream requests and
 messages".
+
+### This App's own Streams
+
+Stream logic that belongs to this App (approvals, scheduled jobs on its
+records) is declared in code, not created by hand:
+
+- One file per Stream, `src/streams/<name>.ts`, default-exporting
+  `defineStream({ name, description?, script: { code, timeoutMs }, extensions? })`
+  from `src/lib/streams/define.ts`, listed in `streams` in
+  `src/streams/index.ts`. `name` matches `^[a-z][a-z0-9_-]{0,62}$` and the
+  file name. No `sources` / `sourceBindings`: device data comes from
+  workspace Streams.
+- Name collections only as `{{collection:<alias>}}` with an alias from
+  `src/data/collections.ts`, e.g.
+  `api.uns.use({ collectionId: "{{collection:work_orders}}", access: "write" })`.
+  Never write a collection ID or a request code (`stream.<32 hex>`) anywhere
+  in `src/`: development and deployed copies have different ones.
+- App server code calls an entry by name:
+  `client.streams.requests.use({ stream: "<name>", entry: "<entry id>" })`.
+  The SDK looks the code up in `TIER0_STREAM_REQUEST_CODES`, which the
+  platform injects; `STREAM_REQUEST_ENTRY_UNMAPPED` means the Stream or entry
+  is not deployed in this environment yet (or Preview was not restarted).
+- You deploy only the development copy, through the tier0 MCP: ensure
+  collections with `npm run data:schema` output, render with
+  `npm run streams:render -- <name> --collections <ensure result>`, create or
+  update the Stream with the rendered `program`, deploy it, grant its entries
+  to this App, then restart Preview. Never create, deploy or change the
+  deployed copy: every publish deploys it from `src/streams/` before the new
+  web version goes live. Streams you create by hand are not published.
+- Entries and their inputs/outputs only grow: the previous web version keeps
+  calling the new Stream while the new one builds. Add fields; never rename
+  an entry or change a field's meaning. To remove an entry, first stop
+  calling it; then delete it in a change that adds nothing else to that
+  Stream. Publishing keeps the old Stream for one release and removes the
+  entry on the next; adding and removing entries of one Stream in the same
+  release blocks the publish. Removing a whole declaration likewise waits one
+  release, then disables it.
+- `npm run data:schema` and `npm run build` reject declarations that break
+  these rules.
 
 ## AI Features
 

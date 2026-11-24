@@ -8,7 +8,12 @@ mapping) is in [platform-integration.md → App Data](platform-integration.md#ap
 
 Business data lives in Tier0 UNS collections owned by this App. There is no
 SQL database, ORM, connection string, migration or `db:push` step. Preview and
-the deployed App use the **same** collections and the same records.
+the deployed App have **separate** collections built from the same
+declarations: Preview, the tier0 MCP and development Streams use the
+development collections; the deployed App and deployed Streams use the
+deployed ones, which publishing creates or widens before the new version goes
+live. Development records never reach the deployed App, except baseline data
+the user chooses to copy on the first publish.
 
 ## Declare collections
 
@@ -484,7 +489,8 @@ remove per-record requests and combine independent page reads with
 
 ## Schema evolution
 
-Preview and the deployed App share collections, and an older deployed build
+Publishing applies each declaration to the deployed collections, and an
+older deployed build (still serving during a publish, or after a rollback)
 cold-starts with its older declaration at any time. ensure therefore only
 **widens**: storage is the union of every declaration that ever ran, and every
 version's writes stay valid. Plan each change by its row:

@@ -5,8 +5,10 @@
  * `collections`. On first data access the App ensures the whole list in one
  * batch: missing collections are created (and seeded), wider declarations
  * widen storage, and nothing is ever narrowed or dropped from here. Preview
- * and the deployed App share the same collections — never `deleteMany` to
- * "reset" a schema. Rules: AGENTS.md → App Data.
+ * uses development collections and the deployed App its own deployed ones,
+ * both from these declarations — never `deleteMany` to "reset" a schema.
+ * Streams name these collections as `{{collection:<alias>}}` (src/streams/).
+ * Rules: AGENTS.md → App Data.
  *
  * Declare each collection's directoryPath from the workspace root using real
  * business names. Inspect/reuse existing directories; industrial data follows

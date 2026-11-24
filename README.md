@@ -72,6 +72,7 @@ above, read through `resolveAppId()`), the platform sets these variables:
 | `TIER0_MQTT_HOST`, `TIER0_MQTT_PORT` | MQTT broker entry for `Tier0MQClient` on the App's server |
 | `TIER0_WORKSPACE_ID` | Workspace of the App |
 | `TIER0_RUNTIME` | `deployed` or `preview` |
+| `TIER0_STREAM_REQUEST_CODES` | Request codes of this App's `src/streams/` entries in this environment (not a secret) |
 | `TIER0_LLM_BASE_URL` | Workspace token gateway (OpenAI-compatible) for `tier0Model()` in `@/services/ai/provider` |
 | `TIER0_LLM_API_KEY` | Placeholder, not a secret: the platform's egress adds the workspace key, so App code never holds an LLM key |
 

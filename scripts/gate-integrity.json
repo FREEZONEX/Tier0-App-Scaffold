@@ -28,8 +28,8 @@
     "scripts/route-smoke.mjs": "da51585d9a8e9db9dc04e5d039f168539bfa89bd7dd51794437a4b62e016507b",
     "scripts/route-nesting.mjs": "3b6b33dda03adcd2083e7f5cbfab02e4fdae98c1991451d7d7d1360dfc42677d",
     "scripts/responsive-contract.mjs": "dcde5d6bf6da9e383dd388f9640a3a751e84ed5e95a2f49e4fa45c5c40cad584",
-    "scripts/post-build-verify.mjs": "b45e7516b08de3218bb7ee9479a503109f5ccce703cada10381ce0de3e534fc9",
-    "scripts/gate-integrity.mjs": "fc78c22eb8d14318804ab307feaebd7c1a8f5715e37d949c1b8fb2de2522e882",
+    "scripts/post-build-verify.mjs": "c1f0878129ac0847084e28f862876a4ae3f84d75855f743b5c7c7387ebbf224e",
+    "scripts/gate-integrity.mjs": "746e7a2138dcdf277348fee7e64ece77514e027fcfc2b33b680257f025898e62",
     "scripts/scaffold-version.mjs": "f1163c8d3c30c9889a248cd57cc2b75313120608ea460842c32761c1479aaef8",
     "scripts/legacy-db-gate.mjs": "14e141fc96e47b57b32f92ef600165d47be337c537a066b35c8d669a28a842cb",
     "src/lib/data/index.ts": "33278612e5cba21e1251ea07014f6360f6878ca5e019204c7023efc4e80c2f5c",
@@ -40,6 +40,11 @@
     "src/lib/auth.ts": "c1db810652b41e057c82ce9e65b60af486e5bf601e738687fdcc3e16bb74ecc6",
     "src/lib/visitor.ts": "ff7e0ff30a0e7c154f885d6c83853a52fcde850ec8e1dd37195ba4e9b15091e8",
     "src/lib/server-fn-policy.ts": "5799ad31eb8641dcbb3324ff425e1c7a3ec5c2a8f8d0651ff6ed75eccea107ee",
-    "src/routes/api/auth/me.ts": "8ba37c255f277a6dd53c6667d3ee2ccab0d21cc1bc0bfce37bbddbb362c8a0d7"
+    "src/routes/api/auth/me.ts": "8ba37c255f277a6dd53c6667d3ee2ccab0d21cc1bc0bfce37bbddbb362c8a0d7",
+    "scripts/app-streams-contract.mjs": "6b102bcfc328f17175d7a29d207ddb4e331f4c8a99e661d0480fe6fac6e9d3e8",
+    "scripts/data-schema.mjs": "fc63899e17dfc7c738f4aabb7a9d3108f4896db05ec6000cbe1d87d0d99ffd4b",
+    "scripts/streams-render.mjs": "9f5df7baece09790d0187711cb574191a4cac2f2501ca05cdd9d112dc0396eda",
+    "src/lib/streams/define.ts": "ca17d0c3d96123765f49a56d862f67369f83b6470b38ada1962eccb8cecfc37a",
+    "src/lib/streams-contracts.test.mjs": "3f989993124e12ae5718aae74a43ba2d61e7151fede3688ddff34d5c7837e5f3"
   }
 }

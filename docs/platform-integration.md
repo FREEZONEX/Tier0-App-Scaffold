@@ -2,7 +2,7 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` is the npm release `0.19.0`, pinned exactly in
+The unified `@tier0/sdk-v2` is the npm release `0.20.0`, pinned exactly in
 `package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
 only employee visitors. The lockfile records its registry URL and
@@ -192,6 +192,10 @@ import { loadTier0Sdk } from "@/lib/tier0";
 
 const { createClient } = await loadTier0Sdk();
 const tier0 = createClient();
+// This App's own Stream (src/streams/orders.ts, entry "approve"):
+const approve = tier0.streams.requests.use({ stream: "orders", entry: "approve" });
+const approved = await approve.invoke({ orderId });
+// A workspace Stream another team published:
 const request = tier0.streams.requests.use({ code: "pump.start" });
 const contract = await request.describe();
 const result = await request.invoke({ speed: 10 }, { idempotencyKey: commandId });
@@ -202,6 +206,15 @@ await topic.publish({ state: "ready" });
 await subscription.dispose();
 await tier0.dispose();
 ```
+
+`{ stream, entry }` addresses a Stream declared in `src/streams/`. The
+platform deploys a development and a deployed copy of each declaration, with
+different request codes, and injects the map
+`TIER0_STREAM_REQUEST_CODES` (`{"v":1,"codes":{"<stream>/<entry>":"<code>"}}`)
+into Preview and deployments; the SDK reads it on every call. A missing
+entry rejects with `STREAM_REQUEST_ENTRY_UNMAPPED` (`execution: "notStarted"`)
+before any request: deploy the development Stream and restart Preview, or
+publish. `{ code }` stays for Streams this App does not declare.
 
 Do not configure broker URLs, service tokens, seeds or arbitrary workspace
 identities. Stream requests and messages are fixed capabilities of every App,
@@ -502,6 +515,7 @@ These variables are platform-driven. Local development does not need them.
 | `TIER0_WORKSPACE_ID` | — | Workspace of the App; the SDK uses it for MQTT |
 | `TIER0_LLM_BASE_URL` | `tier0Model()` throws a 503 `HttpError` ("AI is not configured") | The workspace token gateway (OpenAI-compatible, ends in `/v1`); used only by `@/services/ai/provider` |
 | `TIER0_LLM_API_KEY` | Same as `TIER0_LLM_BASE_URL` | A placeholder, not a secret: the platform's egress adds the workspace key, so App code never holds an LLM key |
+| `TIER0_STREAM_REQUEST_CODES` | `streams.requests.use({ stream, entry })` rejects with `STREAM_REQUEST_ENTRY_UNMAPPED` | Not a secret. JSON map from `<stream>/<entry>` of this App's `src/streams/` declarations to the request codes of this environment; absent when none is deployed |
 | `TIER0_RUNTIME` | No `scope` on member queries (local development) | `deployed` or `preview`; selects the member `scope`. Without `TIER0_API_KEY` the SDK would switch to its platform proxy mode, which the platform does not use today; any other value without a key is a configuration error |
 
 Only `TIER0_API_KEY` is a secret; the others are identifiers, addresses or

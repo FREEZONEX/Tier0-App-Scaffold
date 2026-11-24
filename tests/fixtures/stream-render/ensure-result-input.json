@@ -1,0 +1,41 @@
+{
+  "description": "collections given as an appCollectionsEnsure response; entries with a null collectionId are not usable.",
+  "definition": {
+    "name": "ensure",
+    "script": {
+      "code": "const a = '{{collection:orders}}';",
+      "timeoutMs": 1000
+    }
+  },
+  "collections": {
+    "code": 200,
+    "msg": "ok",
+    "requestId": "r",
+    "data": {
+      "appId": "a",
+      "results": [
+        {
+          "alias": "Orders",
+          "collectionId": "300000000000000001",
+          "status": "created"
+        },
+        {
+          "alias": "lines",
+          "collectionId": null,
+          "status": "created"
+        }
+      ]
+    }
+  },
+  "canonical": "{\"name\":\"ensure\",\"script\":{\"code\":\"const a = '{{collection:orders}}';\",\"timeoutMs\":1000}}",
+  "digest": "3956bea3f10d0f36600eb3008fdb171d5ecdb667db3d647dcabc270d2c86c889",
+  "rendered": {
+    "name": "ensure",
+    "script": {
+      "code": "const a = '300000000000000001';",
+      "timeoutMs": 1000
+    }
+  },
+  "renderedCanonical": "{\"name\":\"ensure\",\"script\":{\"code\":\"const a = '300000000000000001';\",\"timeoutMs\":1000}}",
+  "renderedDigest": "630f40d7991d9d3d94665df4062f333825b4d960e23b36a0be3ee38625ee1ec2"
+}

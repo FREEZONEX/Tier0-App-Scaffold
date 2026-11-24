@@ -35,6 +35,7 @@
     "test:data": "node --import tsx --test tests/data-layer.test.ts tests/data-schema.test.ts tests/record-changes.test.ts tests/sdk-contract.test.ts tests/collection-directory.test.mjs",
     "test": "npm run test:server && npm run test:components && npm run test:data && npm run test:streams && npm run test:ai",
     "data:schema": "node --import tsx scripts/data-schema.mjs",
+    "streams:render": "node --import tsx scripts/streams-render.mjs",
     "test:streams": "node --import tsx --test tests/app-streams.test.ts",
     "test:ai": "node --import tsx --test tests/ai-chat.test.ts"
   },
@@ -47,7 +48,7 @@
     "@fontsource/inter": "^5.2.8",
     "@tanstack/react-router": "^1.168.0",
     "@tanstack/react-start": "^1.167.0",
-    "@tier0/sdk-v2": "0.19.0",
+    "@tier0/sdk-v2": "0.20.0",
     "ai": "^7.0.173",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
