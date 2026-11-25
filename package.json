@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "tier0Scaffold": {
-    "version": 49,
-    "ref": "37a4994"
+    "version": 50,
+    "ref": "ce978d7"
   },
   "engines": {
     "node": ">=22.12.0"
