@@ -221,9 +221,9 @@ Rules that always hold:
   when its declaration changes. Do not move data or change access to tidy folders.
 - Seed: fixed `_id`s, coherent across lifecycle states, written **once** when a
   development collection is created; editing `seed` never reseeds. Deployed
-  collections start empty: on the first publish the user may copy the
-  development records as baseline data, and the Builder data panel resets
-  development data to the current `seed` (`npm run data:schema -- --seeds`).
+  collections start empty and never receive `seed` or development records,
+  including on the first publish. The Builder data panel resets development
+  data to the current `seed` (`npm run data:schema -- --seeds`).
   Never insert baseline data from services.
 - Model documents, not tables: embed what changes with the record and reference
   shared entities by ID. Keep a display snapshot when the business needs the

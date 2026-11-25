@@ -12,8 +12,8 @@ the deployed App have **separate** collections built from the same
 declarations: Preview, the tier0 MCP and development Streams use the
 development collections; the deployed App and deployed Streams use the
 deployed ones, which publishing creates or widens before the new version goes
-live. Development records never reach the deployed App, except baseline data
-the user chooses to copy on the first publish.
+live. Development records never reach the deployed App: deployed collections
+start empty, also on the first publish, and never receive `seed`.
 
 ## Declare collections
 
@@ -142,7 +142,7 @@ TTL or lengthen it; shortening or removing it takes `schema:replace`.
 Seed: baseline records with fixed `_id`s, coherent across lifecycle states,
 referencing each other by those IDs (`requireSeedRef()`), dates from
 `seedDate()` / `seedTimestamp()`; at most 1000 documents per collection. Seeds
-are written **once**, when the collection is created (in atomic chunks of 200,
+are written **once**, when the development collection is created (in atomic chunks of 200,
 retried safely); editing `seed` never changes an existing collection. The
 build validates every seed document against its schema and unique indexes.
 Never insert baseline data from services (on startup, or when a list is empty).
