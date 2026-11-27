@@ -6,7 +6,10 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "@/components/toaster";
-import { APP_LOCALE, APP_NAME } from "@/lib/app-chrome";
+import { APP_DEFAULT_LOCALE, APP_NAME } from "@/lib/app-chrome";
+import { LocaleProvider } from "@/lib/locale";
+import { PlatformTextSizeSync } from "@/lib/platform-text-size";
+import { useVisitorSync } from "@/lib/use-visitor";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -52,14 +55,21 @@ export const Route = createRootRoute({
 });
 
 function RootDocument() {
+  // Reload the visitor in route context when the server may see other roles.
+  useVisitorSync();
   return (
-    <html lang={APP_LOCALE} className="h-full antialiased font-sans">
+    // `lang` is the first-screen language; LocaleProvider updates the DOM
+    // attribute itself when the platform's language arrives.
+    <html lang={APP_DEFAULT_LOCALE} className="h-full antialiased font-sans">
       <head>
         <HeadContent />
       </head>
       <body className="min-h-full font-sans">
-        <Outlet />
-        <Toaster />
+        <PlatformTextSizeSync />
+        <LocaleProvider>
+          <Outlet />
+          <Toaster />
+        </LocaleProvider>
         <Scripts />
       </body>
     </html>

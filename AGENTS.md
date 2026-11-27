@@ -18,6 +18,19 @@ read the named file **before** that kind of work:
 | build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md`（生成前勾选第四节走查） |
 | register or change roles | `docs/role-registration.md` |
 | use the Tier0 SDK, notifications, MQTT, files, env vars, scaffold version | `docs/platform-integration.md` |
+| add AI features (LLM calls, chat, agent tools) | `docs/platform-integration.md` ("Calling the workspace LLM") |
+
+## Global Interface Constraint
+
+**Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.**
+
+Apply this throughout design, development, prototyping, and UI review. Use
+grouping, alignment, spacing, and visual hierarchy to communicate relationships
+before adding explanatory copy. Omit redundant subtitles, helper paragraphs,
+and labels that repeat an already clear layout. Retain necessary field/action
+labels, accessible names, and information needed to understand conditions,
+errors, or consequences. Before delivery, remove secondary copy whose absence
+does not reduce understanding or correct use.
 
 ## Delivery Floor: Complete the Legal Lifecycle
 
@@ -119,10 +132,14 @@ src/
     login.tsx                  hidden platform-auth error bridge
     api/**                     thin HTTP wrappers
     api/uns/subscribe.ts       record change stream for useRecordChanges (do not modify)
+    api/ai/chat.ts             example AI chat reply stream for useChat (POST)
   services/**                  domain logic, state machines, data access
+  services/ai/provider.ts      tier0Model(): the workspace LLM (default | fast), server only
+  services/ai/chat.ts          example agent loop with per-user tools
   data/collections.ts          collection declarations + seed (source of truth)
   data/seed-utils.ts           seed date/reference helpers
   components/{ui,forms,overlays,data,actions,layouts,kit}   shipped primitives
+  components/ai/chat-panel.tsx ChatPanel (useChat); mounted nowhere by default
   lib/                         auth, permissions, routing and runtime helpers
   lib/data/                    App instance of the @tier0/sdk-v2/data client (locked)
   lib/record-changes.ts        useRecordChanges(): live record changes in the browser
@@ -147,9 +164,10 @@ Use three layers:
 1. `src/routes/api/**`: authenticate, parse with Zod, call a service, return a
    response through `withErrors`.
 2. `src/services/**`: business invariants, lifecycle transitions, data
-   access through `@/lib/data`, and audit side effects.
-3. `src/data/collections.ts`: collection declarations (Zod schemas, indexes,
-   seed) and the types derived from them.
+   access through `@/lib/data`, and audit side effects when the domain requires
+   them.
+3. `src/data/collections.ts`: collection declarations (Zod schemas, unique
+   and TTL indexes, seed) and the types derived from them.
 
 Hard invariants:
 
@@ -165,6 +183,9 @@ Hard invariants:
   transitions with a conflict/error instead of silently rewriting state.
 - Never fetch Tier0 UNS paths yourself and never put a platform credential in the
   browser; the data layer is the only UNS client.
+- App server code calls the LLM only through `@/services/ai/provider` and
+  never reads, writes or logs any LLM key: the platform's egress adds the
+  workspace key on the way out, so App code never holds an LLM key.
 
 ## App Data
 
@@ -174,10 +195,32 @@ the deployed App use the **same** collections and the same records. The full
 API, limits, examples, error codes and tier0 MCP operations are in
 `docs/app-data.md`; read it before data work. Rules that always hold:
 
-- Declare every collection (`directoryPath`, Zod storage schema, indexes, `seed`) in
+- Declare every App-owned collection (`directoryPath`, Zod storage schema, indexes, `seed`) in
   `src/data/collections.ts` and list it in `collections`. Storage schemas use
   the supported Zod subset only; `npm run build` fails with the replacement
   for anything else. Never declare `_id` / `_meta`.
+- External authorized collections (owned by the workspace or another App) are
+  **never** added to `src/data/collections.ts` and must **never** hard-code a
+  physical `collectionId` UUID in App source code. Always assign a stable
+  `alias` in the App data policy grant (unique per App, case-insensitive, never
+  colliding with an owned collection alias) and access records through
+  `data.collection({ alias: "<context.alias>", schema? })` (and time-series
+  `sample*` calls through `await data.resolveCollectionId({ alias: "<context.alias>" })`).
+  The SDK resolves `{ alias }` via `/uns/app/context`, never calls `ensure` or
+  `seed`, refreshes on admin rebind without restart, and throws `DataError`
+  with `code: "EXTERNAL_COLLECTION_UNBOUND"` (HTTP 503) when unbound or
+  revoked; handle that code in the UI with a clear "data source not bound yet"
+  empty state instead of crashing.
+- `indexes` holds only genuine business unique keys and TTL — omit it by
+  default. All indexes share the workspace's 500-index physical quota (each
+  unique key uses 1, a business-field TTL uses 2, archived collections keep
+  their indexes, and App declarations evict platform query indexes). Prefer a
+  natural unique key as `_id` instead of adding a redundant `unique` index, and
+  do not add `unique` on every code or label field. The platform creates,
+  rebuilds and drops query indexes from real filters, sorts and `$lookup`
+  joins: never declare plain or `gin` indexes for lists, and never add one
+  before a `$lookup`. Slow queries show up as `slowShapes` in
+  `/uns/app/context`.
 - Before declarations, inspect and reuse existing business directories. Each
   collection needs its own `directoryPath` from the workspace root. Industrial
   data follows the known ISA-95 equipment hierarchy (Enterprise → Site → Area
@@ -192,13 +235,22 @@ API, limits, examples, error codes and tier0 MCP operations are in
 - Seed: fixed `_id`s, coherent across lifecycle states, written **once** when a
   collection is created; editing `seed` never reseeds. Never insert baseline
   data from services.
-- Model documents, not tables: embed what changes with the record, reference
-  shared entities by ID plus a display snapshot, one collection per business
-  object kind.
-- Read efficiently: one `data.queryBatch` per screen, `get(ids)` for records by
-  ID (`missing` = 404, never "forbidden"), a `limit` on every list read, one
-  `countBy` / `aggregate` for statistics, capped counts shown as "10000+".
-  Never call the data layer once per loop iteration or `map` item.
+- Model documents, not tables, and keep the collection set lean: embed bounded
+  child items, approval/status history, notes and per-record details inside the
+  parent document, and keep static code tables/enums in code rather than
+  separate collections. Reference shared entities by ID (with a display snapshot
+  when history matters, or a scoped `$lookup` for current values). Declare a
+  separate collection only for an independently managed business object or an
+  unbounded ledger/log that must be queried on its own — do not create join
+  tables, per-page collections, unrequested `audit_logs`, or `counters`
+  collections when gapless sequential numbering is not required.
+- Read efficiently: push filtering, joins and statistics into the database;
+  combine independent, single-page reads with `data.queryBatch`. Resolve
+  dependencies first, then batch the next reads; a screen may need several
+  requests. Use `get(ids)` for records by ID (`missing` = 404, never "forbidden"),
+  bound visible lists and consume every page when a complete aggregate is
+  required. A batch item is one page, not the whole result. Show capped counts
+  as "10000+". Never call the data layer once per record or `map` item.
 - Consistency: put the expected state in the filter for transitions
   (`findOneAndUpdate`, `null` → 409); send `_meta.revision` as
   `expectedRevision` for edits; use one `data.transact` for cross-document
@@ -224,8 +276,10 @@ API, limits, examples, error codes and tier0 MCP operations are in
   are worker operations through the tier0 MCP, never runtime code.
 
 An imported or older App's own SQL database is App-owned persistence: rewrite
-its callers to collections and remove the driver, ORM and connection settings
-instead of connecting to the old database or asking for its configuration.
+its callers to collections — consolidating child, join and static lookup tables
+into the document model rather than mapping SQL tables 1:1 — and remove the
+driver, ORM and connection settings instead of connecting to the old database or
+asking for its configuration.
 `npm run build` fails while `src/` or `server.mjs` still reads `DATABASE_URL*`,
 `DIRECT_DATABASE_URL`, `DB_SCHEMA`, `PG*` or `POSTGRES_*` from the environment,
 or `package.json` still depends on a database driver or ORM. Only a database the user explicitly keeps as an
@@ -292,6 +346,14 @@ APIs, or logout, and reads no other identity header.
   machine identity or webhook authentication exception.
 - Server code uses `requireAuth()` / `requireRole(...)`; client code uses
   `useVisitor()` from `@/lib/use-visitor`. The header has no name or email.
+- `useVisitor()` reads the `user` the layout put in route context, the one the
+  Shell shows; gate UI on it and keep no other copy of the roles. Roles can
+  change while a page is open: a write the App refused with 401/403
+  (`requestJson`) and a reconnect of the change stream (`useRecordChanges`)
+  reload it, so the role line and every gate follow the server together. Do
+  not poll for roles. It returns `{ visitor }` only (no `isLoading` / `error`;
+  `null` outside the layouts), and `src/routes/__root.tsx` must keep
+  `useVisitorSync()` or nothing reloads.
 - `npm run dev` sets a local visitor for `PREVIEW_USER_ID` (roles from
   `PREVIEW_USER_ROLE`) in `vite.config.ts`.
 
@@ -323,6 +385,14 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
 `src/components/kit`); details and rationale are in `docs/ui-rules.md` and
 `docs/component-kit.md`.
 
+- Prefer scaffold-built components for new or changed controls; inspect their
+  props and examples before writing a replacement. For option filters use kit
+  `Select`, for supplied record options use `RecordSelect`, and for action
+  menus use `DropdownMenu`. These are the scaffold's components, not the
+  browser's native widgets. See `docs/component-kit.md` → 选择与操作菜单 for
+  selection guidance and examples. This is non-blocking guidance: preserve
+  hidden native form controls and allow explicit user or workflow exceptions;
+  do not add component-use gates or bulk-migrate existing pages.
 - List-type pages default to `MetaListPage` (`@/components/kit/meta/meta-list-page`)
   with an application-scoped provider and real data adapter; extend its hooks
   instead of rebuilding the list shell. Render list content directly on the page
@@ -368,7 +438,7 @@ work, then follow its nested domain Skill for the operation. The installed
 package's types and Skills describe this version; an SDK repository update
 alone neither upgrades the App nor refreshes platform-managed Skills.
 
-Use the installed `@tier0/sdk-v2` (`0.12.2` from npm, pinned exactly in `package.json`;
+Use the installed `@tier0/sdk-v2` (pinned exactly in `package.json`;
 never change that dependency) for platform info (`tier0.system.info()`),
 workspace members (`tier0.members.listWorkspace`), App-scoped member pickers
 (`tier0.members.listApp({ appId: resolveAppId() })`), notifications, files and
@@ -381,7 +451,9 @@ preview, `deployed` online) and the SDK sends the matching `scope`, so preview
 lists the draft roles' members and the live App its published roles'. Never
 pass `scope` by hand, set `TIER0_RUNTIME` in `artifact.toml` or `.env`, or block
 on the response's `published` flag; the hosted key's response has no email
-(`email` is empty, show `userName`).
+(`email` is empty, show `userName`). Members carry `avatarUrl`, a 24h temporary
+image URL (`""` without an avatar): show it with the kit `Avatar` (`src`), which
+falls back to a User icon; store only `userId`, never the URL.
 Notification channels, MQTT and credential handling:
 `docs/platform-integration.md`.
 MQTT runs on the App's server only; pages never connect to the broker. When a
@@ -410,6 +482,12 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   `TIER0_RUNTIME`, `VITE_BASE_PATH`); see `docs/platform-integration.md`. Do not add them to
   `.env.example`, collections or user-facing settings. Apps have no database
   connection variables.
+- For AI features the platform also provides `TIER0_LLM_BASE_URL` (the
+  workspace token gateway, OpenAI-compatible) and `TIER0_LLM_API_KEY` (a
+  placeholder, not a secret: the platform's egress replaces it with the
+  workspace key). Only `@/services/ai/provider` uses them; do not add them to
+  `.env.example`, collections or user-facing settings, and never configure a
+  real LLM key or another gateway in App code.
 - **In Preview and deployments the App's key is in the App's process
   environment** as `TIER0_API_KEY` (a secret: Preview runs with the App's
   preview key, deployments with the deployed one), and the SDK uses it by
@@ -419,9 +497,9 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
 - Scripts and App code call the platform through the SDK, never with a
   hand-written `fetch` / `curl` to `TIER0_API_HOST`.
 - Every App has the same fixed platform capabilities: members, notifications
-  (send), files, Stream requests and Stream messages, bounded by the workspace
-  plan. Nothing is configured or approved per App and there is no permission
-  request to file from code.
+  (send), files, Stream requests and Stream messages, and the workspace LLM
+  (see AI Features), bounded by the workspace plan. Nothing is configured or
+  approved per App and there is no permission request to file from code.
 - Data: the App accesses its own collections and external collections granted
   to it. For task-required access to existing collections, built-in Builder uses its
   injected management identity and the installed SDK grant workflow. Verify the
@@ -441,6 +519,10 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   is hidden and resumes from the last event id when the page is visible again,
   and it comes back after the App sleeps (`EventSource` never retries a 503). A hand-written WebSocket does not come back
   after a node agent restart either; reconnect it yourself.
+  The one exception is an AI chat reply: a POST to the App's own route
+  answered with a UI message stream, read with `useChat` from `@ai-sdk/react`
+  (see AI Features). It is not resumed after a reload or a dropped
+  connection; the user sends the turn again.
 - `GET /api/health` stays free of dependencies (contract in `artifact.toml`).
 - `.tier0ignore` (gitignore syntax) keeps local files out of the published source.
 - Do not use the sandbox file system for application-generated or uploaded
@@ -448,9 +530,33 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
 
 ## App Identity and Product Copy
 
-Set `APP_NAME` and `APP_LOCALE` once in `src/lib/app-chrome.ts`; update used
-layout shells and platform App Info in the same closeout. Product UI uses one
-explicit locale unless bilingual output is requested.
+Set `APP_NAME` once in `src/lib/app-chrome.ts`; update used layout shells and
+platform App Info in the same closeout.
+
+The App follows the platform language. In `src/lib/app-chrome.ts`,
+`APP_SUPPORTED_LOCALES` lists the languages every copy table covers (default
+`en`, `zh-CN`), `APP_DEFAULT_LOCALE` is the product language (first screen,
+top-level visits, unsupported platform languages), and
+`APP_FOLLOW_PLATFORM_LANGUAGE` turns following on or off. Set
+`APP_DEFAULT_LOCALE` to the product language; keep the supported list unless
+the product asks for other languages. Rules (details: `docs/ui-rules.md` →
+Product copy and language):
+
+- Every visible UI string comes from a `defineCopy` table through
+  `useCopy(copy)` → `t(key, params?)`, written in every supported locale;
+  shared labels use `useUiText()`. No string literals in JSX, `aria-label`,
+  `placeholder`, `title` or toasts.
+- Keep a message for later (field validation errors, inline notices) as
+  `CopyMessage` (`{ key, params }`) and translate it while rendering, never
+  the translated string.
+- Format dates and numbers while rendering with `useLocale()`; never cache the
+  formatted text.
+- Never reload, remount, re-key, `router.invalidate()` or re-navigate to
+  change language; unsaved input must survive a switch. `LocaleProvider` in
+  `__root.tsx` owns the language; do not add another.
+- Business data (record values, names users typed) is shown as stored, not
+  translated. `APP_NAME`, navigation labels and role labels stay in
+  `APP_DEFAULT_LOCALE`.
 
 `APP_ID` is a platform-owned runtime identifier: the agent-platform App UUID,
 injected into Preview and deployed runs. Never hard-code, rename, or surface
@@ -497,6 +603,42 @@ business data stays in `@/lib/data` (with `useRecordChanges` for live
 updates). Usage: `docs/platform-integration.md`, "App Stream requests and
 messages".
 
+## AI Features
+
+Add AI only when the user asks for it. The scaffold ships the pieces and mounts
+none of them: `tier0Model()` in `src/services/ai/provider.ts`, an example agent
+loop with tools in `src/services/ai/chat.ts`, the route
+`src/routes/api/ai/chat.ts` and `ChatPanel` in `src/components/ai`. Adapt them
+in place instead of adding a second AI stack. Details:
+`docs/platform-integration.md`, "Calling the workspace LLM".
+
+- Call the LLM on the App's server only (API routes, services, server
+  functions). Pages use `useChat` with
+  `new DefaultChatTransport({ api: apiUrl("/api/ai/chat") })` or call another
+  App route; the browser never reaches the gateway.
+- Name models only by alias; the gateway maps it to a real model. There are
+  two: `tier0Model()` (`default`) for chat and agent loops with tools, and
+  `tier0Model("fast")` for high-volume simple calls (classify, extract,
+  summarize, rewrite, batch jobs, short answers). When unsure, use `default`.
+  Any other alias throws. Never pass a string model id (`model: "..."`): the
+  AI SDK resolves a bare string through its own global gateway, not the
+  workspace. Do not add another provider package, base URL or key.
+- Tools run as the App, with the App's data access; the platform does not
+  narrow it by user. Build the tool set per request from `requireAuth()` and
+  include a tool only when `can(user.roles, action)` allows it; filter and trim
+  what a tool returns the same way, and send writes through the same service,
+  validation and audit path as the UI.
+- Never put the App's key, another secret or data the visitor may not see into
+  instructions, messages or tool output.
+- Pass the request's `signal` as the model call's `abortSignal` (the data
+  layer gets it from `src/start.ts`, the model call does not) and bound the
+  loop with `stopWhen: isStepCount(n)`.
+- The installed AI SDK is v7 (`ai`, `@ai-sdk/react`,
+  `@ai-sdk/openai-compatible`, runtime dependencies). Read
+  `node_modules/ai/docs` and the package types before AI work; v4–v6 examples
+  (`system:`, `maxSteps`, `toDataStreamResponse`,
+  `result.toUIMessageStreamResponse()`) are outdated.
+
 ## Build, Gates, and Deployment
 
 Run `npm run build` for completion. Its postbuild verifies the client/SSR
@@ -534,8 +676,9 @@ Do not bypass completion with `vite build` alone.
 - Every exposed action is reachable, permissioned, validated, persisted, and
   reports success/error; dangerous actions confirm impact.
 - Service boundaries, state transitions, consistency patterns (conditional
-  updates, `expectedRevision`, `data.transact`) and audit effects hold; every
-  collection is declared, listed and seeded in `src/data/collections.ts`.
+  updates, `expectedRevision`, `data.transact`) and required audit effects hold;
+  the collection and index set stays lean and every collection is declared,
+  listed and seeded in `src/data/collections.ts`.
 - Role matrix, metadata, `roles.json`, navigation, UI actions, and API guards
   agree; multiple roles grant the permission union.
 - Loading, error/retry, empty, and populated states are visible and usable.

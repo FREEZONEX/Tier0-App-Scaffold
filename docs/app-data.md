@@ -66,7 +66,7 @@ export const workOrders = defineCollection({
     notes: z.string().optional(),
     dueAt: z.string(),                        // ISO instant from toISOString()
   }),
-  indexes: [{ path: "code", unique: true }, { path: "status" }],
+  indexes: [{ path: "code", unique: true }],  // optional; omit unless a true business uniqueness rule or TTL is needed
   seed: [
     { _id: "wo-001", code: "WO-001", status: "RELEASED", targetQty: 50,
       line: { id: "line-1", name: "Line 1" }, items: [], dueAt: seedTimestamp(2) },
@@ -110,21 +110,37 @@ export const createWorkOrderInput = workOrders.schema
   .extend({ code: z.string().trim().min(1).max(32) });
 ```
 
-Indexes: `{ path }` or compound `{ paths }` (≤3 distinct paths), `unique: true`
-for business keys, `kind: "gin"` for one array/object field; at most 16 per
-collection. Paths follow object properties only: `items.sku` (a field inside
-array items) cannot be indexed — index `items` with `kind: "gin"` or keep the
-value in a top-level field. Index the fields lists filter and sort on.
+Indexes declare genuine business rules only: unique keys and TTL. Omit
+`indexes` by default. A unique key is `{ path, unique: true }` or compound
+`{ paths, unique: true }` (≤3 distinct paths); paths follow object properties
+only, so `items.sku` (a field inside array items) cannot be a key — keep such a
+value in a top-level field. Do not declare indexes for queries. The platform
+watches the App's real filters, sorts and `$lookup` joins and creates, rebuilds
+and drops the query indexes itself; a plain `{ path }` or `kind: "gin"` entry is
+accepted only as a hint (older Apps keep working; `indexStatus` reports it
+`managedBy: "platform"` and `ready`, unique and TTL entries `managedBy: "app"`).
+A workspace holds at most 500 physical indexes in total (unique, TTL and the
+platform's query indexes), with no per-collection or per-App limit: each unique
+declaration uses 1 physical index, a TTL declaration on a business field uses 2
+(`_j` and `_v`), archived collections keep their indexes, and App-declared
+indexes evict platform query indexes when the workspace approaches 500. Prefer
+storing a natural unique key in `_id` instead of adding a redundant `unique`
+index, and declare `unique` only for true concurrent-write uniqueness invariants
+rather than every code or display label. To see why a query is slow, read the
+collection's `slowShapes` in `/uns/app/context` (see Collections through the
+tier0 MCP) instead of adding indexes.
 
-TTL: records that should disappear on their own (login codes, short-lived
-reservations, transient sensor alerts) get one TTL index instead of a cleanup
+TTL: only when records must disappear on their own (login codes, short-lived
+reservations, transient sensor alerts), use one TTL index instead of a cleanup
 job — `{ path: "issuedAt", expireAfterSeconds: 300 }` on a
 `z.number().int()` field holding Unix milliseconds (`Date.now()`; ISO strings
-cannot expire). UNS deletes a record `expireAfterSeconds` (60–31536000) after
-that instant, physically and with up to minutes of delay, so reads still
-compare the time themselves; records without the field never expire. One TTL
-index per collection, on a single `path` and not `unique`. ensure may add a
-TTL or lengthen it; shortening or removing it takes `schema:replace`.
+cannot expire). Remember that a TTL index on a business field consumes 2
+physical indexes from the shared 500-index workspace quota. UNS deletes a record
+`expireAfterSeconds` (60–31536000) after that instant, physically and with up to
+minutes of delay, so reads still compare the time themselves; records without
+the field never expire. One TTL index per collection, on a single `path` and not
+`unique`. ensure may add a TTL or lengthen it; shortening or removing it takes
+`schema:replace`.
 
 Seed: baseline records with fixed `_id`s, coherent across lifecycle states,
 referencing each other by those IDs (`requireSeedRef()`), dates from
@@ -136,13 +152,27 @@ Never insert baseline data from services (on startup, or when a list is empty).
 
 ## Model documents, not tables
 
+- Keep the collection set minimal for the business scope. Do not map relational
+  tables 1:1 into collections: merge child tables, join tables and static lookup
+  tables into the owning document or application code.
 - Embed what belongs to one record and changes with it (order lines, checklist
-  steps, approval history) as arrays inside that document; one write keeps it
-  consistent. Keep arrays bounded.
-- Reference shared entities by ID plus a snapshot of the fields you display
-  (`customer: { id, name }`) instead of joining at read time. `$lookup` exists
-  in `aggregate` (see below) but has row limits; do not build list pages on it.
-- One collection per business object kind, not per screen.
+  steps, comments, approval/status history) as bounded arrays inside that
+  document; one write keeps it consistent.
+- Keep static dictionaries, categories and enums in code unless users must
+  create and edit them at runtime.
+- Do not create a standalone `audit_logs` or `history` collection unless the
+  domain explicitly requires cross-record audit queries; for single-record
+  history, embed a bounded history array on the document or rely on
+  `_meta.updatedAt` / `_meta.revision`.
+- Reference shared entities by ID. Store a display snapshot
+  (`customer: { id, name }`) when the business needs the historical value.
+  A scoped `$lookup` can read current related values. Keep authorization
+  filters in the query, join on the related record's `_id` or business key and
+  project only needed fields; the join needs no index declaration.
+  List pages may use scoped joins within the pipeline's row and byte budgets;
+  do not replace a database join with one network request per record.
+- Declare a separate collection only for an independently managed business
+  object kind or an unbounded ledger/log queried on its own — never per screen.
 - Use `_meta.createdAt` / `_meta.updatedAt` for "newest first"; they are kept by
   UNS.
 
@@ -174,15 +204,60 @@ Also available: `insertMany`, `updateMany`, `replaceOne`, `deleteOne`,
 (`insertOne` / `updateOne` / `replaceOne` / `deleteOne`), `distinct`, and
 `data.transact(...)`.
 
-A screen that shows several things (a list with its total, status chips, a
-selected record, a lookup list) loads them with **one** `data.queryBatch`:
-up to 20 reads in one request, all from the same snapshot, typed by name.
+### External authorized collections
+
+When the App reads or writes a workspace collection or another App's collection
+granted in `appDataPolicy`, **do not** declare it in `src/data/collections.ts`
+and **never hard-code its physical `collectionId` UUID in source code**
+(hard-coded IDs break template preview, cross-workspace import, and live
+rebinding). Instead, give the grant a stable `alias` in `appDataPolicy` (unique
+per App, case-insensitive, never colliding with an owned collection alias) and
+reference it by `{ alias }`:
 
 ```ts
-const { list, byStatus, selected } = await data.queryBatch({
+import { z } from "zod";
+import { data } from "@/lib/data";
+
+const equipmentSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+});
+
+// Resolved at runtime from /uns/app/context; never ensured or seeded.
+const equipment = data.collection({ alias: "equipment_master", schema: equipmentSchema });
+
+export async function listEquipment() {
+  return equipment.find({}, { limit: 50 }).toArray();
+}
+
+// For time-series sample* operations, resolve the physical collectionId dynamically:
+export async function getTelemetryCollectionId() {
+  return data.resolveCollectionId({ alias: "telemetry_readings" });
+}
+```
+
+- Works across `collection()`, `queryBatch`, `transact`, `aggregate` (`$lookup.from` /
+  `$unionWith.from`), and live updates (`useRecordChanges(["equipment_master"], reload)`).
+- When a workspace admin rebinds the `alias` to another collection in App settings →
+  Data, the SDK detects stale IDs and refreshes `/uns/app/context` automatically
+  without restarting the App.
+- When the alias is unbound (e.g. deferred on import, revoked, or source App trashed),
+  the SDK throws `DataError` with `code: "EXTERNAL_COLLECTION_UNBOUND"` (HTTP 503,
+  `details: { alias }`), which `withErrors` forwards as `{ error, code, requestId }`.
+  Render a clear empty/configuration-pending state in the UI when receiving
+  `code === "EXTERNAL_COLLECTION_UNBOUND"`.
+
+Combine independent, single-page reads (a list with its total, status chips,
+a lookup list) with `data.queryBatch`: up to 20 reads in
+one request, all from the same snapshot, typed by name. Resolve the service's
+authorized `filter` before constructing the batch. When one read needs a
+previous read's result, await that result before building the next batch;
+there is no one-request-per-screen requirement.
+
+```ts
+const { list, byStatus } = await data.queryBatch({
   list: orders.query.findPage(filter, { sort, page, pageSize }),
-  byStatus: orders.query.countBy("status"),
-  ...(selectedId ? { selected: orders.query.get([selectedId]) } : {}),
+  byStatus: orders.query.countBy("status", filter),
 });
 ```
 
@@ -192,8 +267,45 @@ each item returns one page (≤200 rows; `query.get` takes 1–100 IDs and
 throws a `TypeError` for none, so add it only when there is an ID). A refused item
 rejects the whole call with its `DataError`; pass `{ settle: true }` to get
 `{ ok: true, value } | { ok: false, error }` per item instead. A statement
-timeout or more than 2000 rows / 8 MiB in total fails the batch. Several
-separate reads per screen are the main cause of `OVERLOADED`.
+timeout or more than 2000 rows / 8 MiB in total fails the batch. Batch only
+reads that fit those budgets; do not truncate results to fit one request.
+
+When the selected order determines which line to read, resolve it first.
+Both reads retain the service's authorized `filter`; a missing or hidden
+order produces no related read:
+
+```ts
+const selected = await orders.findOne({ $and: [filter, { _id: selectedId }] });
+const related = selected
+  ? await orders.findPage(
+      { $and: [filter, { "line.id": selected.line.id }] },
+      { sort, page, pageSize },
+    )
+  : null;
+```
+
+For a complete grouped result, use the ordinary `aggregate()` cursor. Unlike
+`query.aggregate()` inside a batch, it follows all pages. `batchSize(200)`
+sets the per-request size, not a total-result cap. This example loads an
+independent visible page and complete line totals after `filter` has been
+resolved by the service:
+
+```ts
+const [list, totalsByLine] = await Promise.all([
+  orders.findPage(filter, { sort, page, pageSize }),
+  orders.aggregate([
+    { $match: filter },
+    { $group: { _id: "$line.id", total: { $sum: "$targetQty" } } },
+    { $sort: { _id: 1 } },
+  ]).batchSize(200).toArray(),
+]);
+```
+
+The database computes the totals; the App does not fetch every order to sum
+them. Keep a deterministic sort when paging aggregates. `toArray()` retains
+all output groups in memory; use the same cursor with `for await` when they
+must be processed incrementally. Separate requests, including cursor pages,
+do not share one snapshot; preserve business revision checks when required.
 
 Read records by ID with `get(ids)`: IDs that do not exist or are deleted are
 listed in `missing`; treat them as not found (404). Records the current user
@@ -248,7 +360,8 @@ duplicating.
   match, and it works on fields declared as strings only — on an array or
   number field it fails with `INVALID_REQUEST`. It cannot use an index: on
   large collections it can hit the query time limit (`QUERY_TIMEOUT`),
-  so combine it with an indexed condition. `$in` takes at most 200 values.
+  so combine it with an equality or range condition on another field (the
+  platform indexes those from real queries). `$in` takes at most 200 values.
   Sort by at most 4 fields.
 - `find()` returns a cursor that pages 200 at a time; always give list reads a
   `limit`. For numbered list pages (MetaListPage `meta/query`) convert the
@@ -267,9 +380,15 @@ duplicating.
   `$project`, `$set`, `$unwind`, `$skip`, `$limit`, `$count` and `$lookup`. Write
   `$lookup` with `from` set to a declared collection (or its alias):
   `{ $lookup: { from: customers, localField: "customer.id", foreignField: "_id", as: "customer" } }`;
-  the data layer turns it into the collection ID. The `$exists`, `$distinct` and
-  `$frequencies` stages are not executed for records; use `countBy`,
-  `countDocuments`, `distinct` or `$group`.
+  the data layer turns it into the collection ID. Do not declare an index for
+  `foreignField`: the platform indexes a join key when joins need it, and a
+  join it will not index runs without one. While that index is queued or
+  building, a join into a large collection answers `INDEX_PREPARING` (503,
+  nothing ran, `retry.afterMs` about 30 s); the data layer does not wait that
+  long, so the App answers its caller 503 with `Retry-After`. Let the user
+  retry shortly instead of changing `indexes` or replacing the join. The
+  `$exists`, `$distinct` and `$frequencies` stages are not executed for
+  records; use `countBy`, `countDocuments`, `distinct` or `$group`.
 - Writes are validated against the declaration before they are sent: unknown
   fields, wrong types and undeclared update paths fail with 400. Reads are
   **not** strictly parsed: a record may hold fields written by another code
@@ -295,15 +414,20 @@ duplicating.
   `null` means the record is missing or already moved — answer 409.
 - Concurrent edits: send `_meta.revision` from the edit form as
   `expectedRevision`; `VERSION_CONFLICT` (409) means reload and retry.
-- Cross-document invariants (stock + reservation, order + audit entry): one
-  `data.transact([...])` (≤200 steps) with `record.check` / `record.update` /
-  `record.create` steps, `dependsOn` and `bindings`; a `record.query` step can
-  assert `expectCount: { min, max }`. It commits all or nothing; it is not a
-  session, so there is no read-then-decide inside it. Step `data` never holds
-  `_id` (set `id` on the step); fields filled by `bindings` are checked when
-  UNS commits, every literal field is validated before sending.
-- Counters and sequence numbers: declare a counters collection and use
-  `findOneAndUpdate({ _id: "work_orders" }, { $inc: { value: 1 } }, { upsert: true })`.
+- Cross-document invariants (e.g. stock + reservation, balance + movement
+  ledger): one `data.transact([...])` (≤200 steps) with `record.check` /
+  `record.update` / `record.create` steps, `dependsOn` and `bindings`; a
+  `record.query` step can assert `expectCount: { min, max }`. It commits all or
+  nothing; it is not a session, so there is no read-then-decide inside it. Step
+  `data` never holds `_id` (set `id` on the step); fields filled by `bindings`
+  are checked when UNS commits, every literal field is validated before sending.
+- Counters and sequence numbers: declare a single shared counters collection
+  (`findOneAndUpdate({ _id: "work_orders" }, { $inc: { value: 1 } }, { upsert: true })`)
+  only when the business genuinely requires strictly contiguous sequential
+  numbers (reuse one collection across document types via `_id`, never one
+  collection per sequence). When gapless numbering is not required, generate
+  readable IDs (e.g. prefix + date/timestamp + short random suffix) without
+  adding a counter collection.
 - An upsert filter must contain `_id` or every field of a **ready** unique index
   (`UPSERT_REQUIRES_UNIQUE_INDEX` otherwise; a new unique index builds
   asynchronously).
@@ -411,15 +535,17 @@ Runtime data failures are `DataError`s (`status`, `code`, `reason`,
 envelope `data`, `cause`); let them reach `withErrors`. The data layer has
 already resent the call when `retry.safe` allowed it (overload `OVERLOADED`
 429, `APP_NOT_READY`, temporary failures, a read whose answer did not arrive
-— not `QUERY_TIMEOUT`, which needs a narrower query), so do not
+— not `QUERY_TIMEOUT`, which needs a narrower query, and not
+`INDEX_PREPARING`, whose ~30 s wait is longer than the data layer waits;
+`withErrors` answers it 503 with `Retry-After`), so do not
 wrap data calls in retry loops of your own. Branch on `code` / `reason`, never
 on message text. `execution` says how far the request got: `notStarted` /
 `rolledBack` changed nothing, `unknown` (`outcomeUnknown: true`, writes only)
 means it may have landed — read back before writing again. `withErrors`
 answers `{ error, code, requestId }` and, for a 429 / 503 that is safe to
-repeat, `Retry-After`. A
-frequent `OVERLOADED` means the App sends too many requests: merge page reads
-into one `data.queryBatch` and drop per-record loops. Full mapping:
+repeat, `Retry-After`. Frequent `OVERLOADED` indicates concurrency pressure:
+remove per-record requests and combine independent page reads with
+`data.queryBatch` within its budgets. Full mapping:
 `docs/platform-integration.md` → Errors.
 
 ## Schema evolution
@@ -431,12 +557,12 @@ version's writes stay valid. Plan each change by its row:
 
 | Change | How |
 |---|---|
-| Add an optional field (any depth, also inside array items), add an enum value, make a field optional, `int` → `number`, widen or remove `min`/`max`, add an index | Edit `collections.ts`; ensure applies it on next access. |
+| Add an optional field (any depth, also inside array items), add an enum value, make a field optional, `int` → `number`, widen or remove `min`/`max`, add a unique key or a TTL index | Edit `collections.ts`; ensure applies it on next access. |
 | Change a `.describe()` text or the collection `description` | Edit `collections.ts`, then `schema:replace` through the tier0 MCP with `npm run data:schema -- <alias>` (`dryRun` first: expect `widened`; `narrowed` means storage holds more than this declaration, e.g. fields of another version — merge them into the body or stop). ensure keeps stored annotations and reports `ANNOTATION_NOT_APPLIED`; new fields and new collections take their descriptions on creation. |
 | Add a field every record must have | Add it `.optional()`, write it everywhere, backfill old records, then make it required with `schema:replace` once the deployed App writes it. |
 | Remove or rename a field | Stop using the old field in code (it may stay in storage); a new name is a new optional field. Backfill once through the tier0 MCP (`records:updateMany` with `$rename` / `$set`). |
 | Change a field's type | Use a new field name, backfill, read the old field as fallback. ensure never converts types (`SCHEMA_CONFLICT`). |
-| Remove an enum value, make an optional field required, drop a field from storage, remove an index, tighten `min`/`max` | Only after the deployed App no longer writes the old shape: `schema:replace` through the tier0 MCP, `dryRun` first. |
+| Remove an enum value, make an optional field required, drop a field from storage, remove a unique key or the TTL index, tighten `min`/`max` | Only after the deployed App no longer writes the old shape: `schema:replace` through the tier0 MCP, `dryRun` first. |
 
 Never `deleteMany` or recreate a collection to "reset" a schema: it deletes the
 deployed App's data too. Changing `seed` does not reseed.
@@ -450,7 +576,7 @@ code to catch mistakes).
 
 | Need | Call (`/openapi/v2` prefix) |
 |---|---|
-| App ID, collections, grants, current schemas, revisions, index status, TTL and limits | `POST /uns/app/context` with `{}` (whoami does not return the App ID) |
+| App ID, collections, grants, current schemas, revisions, index status, TTL and limits; per collection the platform's query indexes (`autoIndexes`) and up to 5 slow query shapes (`slowShapes`, each with an `advice.code`: `notIndexable` means rewrite the query, `indexed` / `building` name the covering index in `indexId`) | `POST /uns/app/context` with `{}` (whoami does not return the App ID) |
 | Preview a declaration change | `npm run data:schema` (includes every `directoryPath`), then `POST /uns/app/collections/ensure` with that body plus `"dryRun": true`; verify planned collection scopes before first creation |
 | Narrow a schema | `npm run data:schema -- <alias>` for the target, then `POST /uns/app/collections/schema:replace` with `{ alias, recordSchema, indexes, expectedRevision, dryRun: true }`; repeat with `dryRun: false` |
 | Change descriptions of existing fields or the collection | Same as narrowing: `schema:replace` with the `npm run data:schema -- <alias>` body (status `widened`) |
@@ -479,12 +605,14 @@ to list new operations in `tier0_search`.
 | `REFERENCED` (409, replace) | A topic field still uses the path; remove that use first. |
 | `TEMPORARILY_UNAVAILABLE` | Retry the same request later. |
 | `APP_GRANT_REVOKED` (403) | A workspace admin removed this App's access (ensure, replace, archive); ensure does not re-grant. Ask the admin. |
-| `APP_QUOTA_EXCEEDED` (409) | `data.resource` says which per-App limit of 64 was hit: `collections` (active) → archive unused ones; `indexes` → drop indexes from the declaration and `schema:replace`; `archivedCollections` (archive) → restore one or ask an admin to clean up. |
-| `INDEX_QUOTA_EXCEEDED` (409) | The workspace holds 200 indexes that physically exist (archiving keeps unique indexes); drop unused indexes. |
+| `APP_QUOTA_EXCEEDED` (409) | `data.resource` says which per-App limit of 64 was hit: `collections` (active) → archive unused ones; `archivedCollections` (archive) → restore one or ask an admin to clean up. |
+| `INDEX_QUOTA_EXCEEDED` (409) | Unique and TTL indexes alone fill the workspace's 500 (the platform gives up its own query indexes first; archiving keeps unique indexes). Drop unique keys or TTL indexes that are no longer needed with `schema:replace`. |
+| `INDEX_PREPARING` (503, `retry.safe`) | A `$lookup` into a large collection waits for the platform to build its join index (`retry.afterMs` about 30 s, nothing ran). Retry after that; do not add an index or rewrite the join. |
 | `COLLECTION_TOO_LARGE` (409, archive / restore) | More than 2000 records (`data.maxRecords`). Do not archive large collections; stop using them in code. |
 | `DUPLICATE_KEY` (409, restore) | A restored record collides with an active record on a unique index; nothing was restored. Fix the active record first. |
 | `NOT_FOUND` (404) | The alias is not one of this App's collections. |
 | `data.reason` on record calls | `COLLECTION_NOT_GRANTED` (403): the grant does not cover the collection or operation; `COLLECTION_NOT_FOUND` (403/404): archived or deleted — the App's data layer re-ensures on both; `APP_PERMISSION_MISSING` (403, `data.missingPermission`): the key lacks e.g. `uns.delete`. Judge by these codes, never by message text. |
 | `DUPLICATE` (409, restore) | An active collection already uses the alias (`data.activeCollectionId`); archive it first. |
 | `FORBIDDEN` (403) | The key may not do this (another App's or a shared collection), or it was revoked. |
+| `EXTERNAL_COLLECTION_UNBOUND` (503) | An external `{ alias }` reference is not currently bound in `appDataPolicy` (deferred on import, revoked, or source collection unavailable). Never ensured automatically; guide the user/admin to bind or clone a collection with that alias in App settings → Data. |
 | `APP_NOT_READY` (503) | The platform is still preparing a freshly imported App; retry shortly. |

@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { readPlatformError, reportAuthError, type PlatformError } from "@tier0/sdk-v2/page-runtime";
+import { reloadVisitor } from "@/lib/use-visitor";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -109,8 +110,14 @@ const TRANSIENT_CODES = new Set(["node_restarting", "upstream_error"]);
 const TRANSIENT_RETRY_MAX_MS = 5_000;
 const TRANSIENT_RETRY_DEFAULT_MS = 1_000;
 
+/** The platform reported a transient failure: trying again later can succeed. */
+export function isTransientFailure(error: unknown): error is { code: string } {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && TRANSIENT_CODES.has(code);
+}
+
 function transientWait(failure: PlatformError | undefined, method: string): number | undefined {
-  if (!failure || !TRANSIENT_CODES.has(failure.code) || (method !== "GET" && method !== "HEAD")) return undefined;
+  if (!isTransientFailure(failure) || (method !== "GET" && method !== "HEAD")) return undefined;
   return Math.min(failure.retryAfterMs ?? TRANSIENT_RETRY_DEFAULT_MS, TRANSIENT_RETRY_MAX_MS);
 }
 
@@ -165,9 +172,10 @@ export async function requestJson<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
   let res = await fetch(apiUrl(path), { cache: "no-store", ...init });
   let failure = res.ok ? undefined : await readPlatformError(res);
-  const retryAfter = transientWait(failure, (init.method ?? "GET").toUpperCase());
+  const retryAfter = transientWait(failure, method);
   if (retryAfter !== undefined) {
     await wait(retryAfter, init.signal);
     res = await fetch(apiUrl(path), { cache: "no-store", ...init });
@@ -181,7 +189,12 @@ export async function requestJson<T>(
       extractApiErrorDetail(body),
       failure?.code,
     );
-    reportAuthError(failure?.code);
+    // A platform authorization failure goes to the runtime; its `resumed` reloads the visitor.
+    const platformAuthFailure = reportAuthError(failure?.code);
+    // A write the App refused: the visitor's roles may have changed since the page loaded.
+    if (!platformAuthFailure && (res.status === 401 || res.status === 403) && method !== "GET" && method !== "HEAD") {
+      reloadVisitor();
+    }
     if (!isAppWaiting(error)) console.error("[api]", error.message);
     throw error;
   }

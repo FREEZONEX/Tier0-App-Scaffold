@@ -28,6 +28,30 @@ as a mandatory page recipe.
 - `actions`: `RecommendationAction` and `ImpactPreviewDialog` for transparent
   automatic/recommended/bulk changes.
 
+### Reuse before replacing
+
+When adding or changing a control, first check the shipped component's props
+and examples, then compose it with the page's data and actions. Prefer those
+components for inputs, buttons, pickers, menus and overlays so both the closed
+control and its open content follow the app's theme and interaction patterns.
+"Built-in" means the components shipped in this scaffold, not browser-native
+widgets such as a visible `<select>`.
+
+For metrics, time-window presets and other option values, use kit `Select`.
+For a supplied list of business records with form/change-event semantics, use
+`RecordSelect`; for remote record lookup, inspect `ReferenceSelect` /
+`ReferencePicker` and the application adapter contract. Use `DropdownMenu` for
+actions such as opening or editing a record, not for a field's selected value.
+See [selection examples](component-kit.md#选择与操作菜单) for imports and callbacks.
+
+Keep native elements used inside components for semantics, form submission or
+event compatibility; `RecordSelect`'s hidden `<select>` is intentional. A
+specific workflow or explicit user request may need another implementation.
+This preference adds no scanner, lint rule, build check or runtime restriction,
+and does not require a bulk rewrite of existing pages. Verify representative
+generated controls by opening them and using the keyboard; do not turn style
+differences into preview or publishing blockers.
+
 ## List pages
 
 List-type pages (master data, ledgers, documents, tasks, and searchable record
@@ -61,8 +85,9 @@ The sidebar follows the Tier0 platform sidebar: a gray rail (`--sidebar`,
 regular-weight dark items 36px high, hover one gray step darker
 (`--sidebar-accent`) and the selected item one more (`bg-muted`, mapped to
 `--sidebar-selected` inside the rail). The bottom of the rail always shows the
-account avatar with name and roles. Do not add a notification bell until the
-App has a real notice feed and a clear click destination. Gallery business
+account avatar and name, with a role line only when role names are present.
+Do not show an empty-role or loading placeholder in that line. Do not add a
+notification bell until the App has a real notice feed and a clear click destination. Gallery business
 scenes (`SceneShell`) must mirror this footer — never ship a scene rail without
 the account strip.
 Keep the sidebar **flat** by default: every destination is a top-level leaf
@@ -163,10 +188,9 @@ Load local APIs with `requestJson()` (it applies `apiUrl()`); pass the loader
 `signal` through. Shared loads use stable primitive request keys with
 `useRequest()` / `usePolling()`; do not depend on a newly created loader
 function each render. Render request state through `AsyncView` so failures show
-an error and retry instead of indefinite loading. A 403 with no cached data
-uses the same `EmptyState` shell as an empty list (no Retry — retrying will
-not grant access). Nested cards and board columns use
-`EmptyState size="sm"` so they do not add a second dashed ring.
+an error and retry instead of indefinite loading. Its failure state is one
+compact line inside the area that failed, with Retry and the technical message
+behind "Details"; do not hand-roll another load-failure block.
 
 Keep live data current without routine Refresh buttons: `useRequest` revalidates
 on visible/reconnect; shared operational lists of App records refresh on
@@ -246,6 +270,65 @@ Put actionable rules and risk beside the affected record/control. Role
 summaries stay out of page content. Shell `defaultModules` starts empty; declare
 real workspace routes through `defineNavigationModules`, using one unique href
 per clickable leaf. Do not create an Overview module unless the product needs one.
+
+## Product copy and language
+
+The App shows its UI in the platform's language when the platform embeds it
+(Builder preview, Launchpad, template preview), and in `APP_DEFAULT_LOCALE`
+everywhere else. The page runtime sends the platform language; the App only
+maps it (`resolveAppLocale`: same tag ignoring case, else the same primary
+language such as `zh-tw` → `zh-CN`, else the default).
+
+Write each page's copy as one table next to the page and read it while
+rendering:
+
+```tsx
+import { defineCopy, type CopyMessage } from "@/lib/app-chrome";
+import { useCopy, useLocale } from "@/lib/locale";
+
+const copy = defineCopy({
+  en: { title: "Work orders", name: "Name", nameMin: "At least {count} characters", create: "Create" },
+  "zh-CN": { title: "工单", name: "名称", nameMin: "至少 {count} 个字符", create: "创建" },
+});
+type CopyKey = keyof (typeof copy)["en"];
+
+function NewOrder() {
+  const t = useCopy(copy);
+  const locale = useLocale();
+  const [name, setName] = useState("");
+  const [error, setError] = useState<CopyMessage<CopyKey> | null>(null);
+  const submit = () => {
+    if (name.trim().length < 2) return setError({ key: "nameMin", params: { count: 2 } });
+    // …
+  };
+  return (
+    <FieldGroup
+      label={t("name")}
+      required
+      error={error ? t(error.key, error.params) : undefined}
+      helperText={new Date(dueAt).toLocaleDateString(locale)}
+    >
+      <Input value={name} onChange={(value) => setName(value)} placeholder={t("name")} />
+    </FieldGroup>
+  );
+}
+```
+
+- `defineCopy` makes TypeScript report a key missing from any locale. Adding a
+  language: add it to `APP_SUPPORTED_LOCALES`, then fill its column in
+  `UI_COPY` and in every `defineCopy` table the type check lists.
+- Shared primitives (`FormDialog`, `ConfirmDialog`, `AsyncView`, layouts) already
+  localize their default labels; pass your own label from `t(...)` when the
+  action needs a specific verb.
+- A switch re-renders text in place: typed input, focus, scroll position and
+  the URL stay. Keep that true: no `key` derived from the locale, no reload,
+  no remounting providers, no `router.invalidate()` or navigation, and no
+  translated strings in state (store `CopyMessage`). A toast already on screen
+  keeps the language it was shown in.
+- Do not read the platform language yourself or keep the locale in storage;
+  `LocaleProvider` owns it. `getPlatformLanguage()` from
+  `@tier0/sdk-v2/page-runtime` stays the platform's raw tag (`zh-cn`) for the
+  rare case that needs it.
 
 ## Business tables
 

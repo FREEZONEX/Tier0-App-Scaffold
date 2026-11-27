@@ -2,12 +2,15 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` is the npm release `0.12.2`, pinned exactly in
+The unified `@tier0/sdk-v2` is pinned to `0.21.0` in
 `package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
 only employee visitors. The lockfile records its registry URL and
 integrity, and tests check both; installation alone does not prove a live
 deployment.
+For local verification before SDK publication, install the exact SDK
+tarball through the local npm cache. Verify the registry artifact and refresh
+the lockfile integrity before distributing the scaffold.
 The SDK must preserve `directoryPath` in collection ensure payloads (Backend
 `app-collections/2`); follow [the directory rollout plan](collection-directory-release.md)
 before distributing the template or deploying its backend dependency.
@@ -16,6 +19,28 @@ Read `node_modules/@tier0/sdk-v2/skills/tier0-sdk-v2/SKILL.md` before SDK
 work, then follow its nested domain Skill for the operation. The installed
 package's types and Skills describe this version; an SDK repository update
 alone neither upgrades the App nor refreshes platform-managed Skills.
+
+### Platform text size
+
+New Apps mount `PlatformTextSizeSync` in `src/routes/__root.tsx` to read the
+embedded platform host's S, M or L preference through `@tier0/sdk-v2/page-runtime`.
+This requires front door runtime 2.3.0 or later. Direct opens and older hosts
+use the App's default style. The preference changes typography in place and
+keeps the current route, focus and unsubmitted form state.
+
+Use the shared semantic text classes and control tokens for visible headings,
+labels, tables, inputs, buttons and dialogs. When a design needs a custom
+font size, apply `var(--tier0-platform-text-offset, 0px)` to its base size and
+allow long text to wrap. Keep print layouts and custom chart rendering on their
+own layout contracts.
+
+To align an existing App, pin the SDK and update its lockfile, then copy
+`src/lib/platform-text-size.ts` and mount `<PlatformTextSizeSync />` once in
+its root document. Keep the front door script in the root head and adapt the
+existing typography tokens in `src/styles/globals.css`, including mobile
+variants. Open the App through Launchpad and verify S, L and M with an active
+form and a dialog. Verify that a direct open uses the App defaults. Redeploy
+the aligned App through its existing release workflow.
 
 HTTP Sources use `http-api` with `config.role: client | server`. New Source
 configurations omit `configVersion`; native Stream documents use
@@ -55,6 +80,9 @@ fixed platform capabilities: `openapi.base`, `platform.users.read`,
 permissions, its mode and the workspace plan (`uns.dataAppContext({})` returns
 it as `platformPermissions`); a plan without Stream still refuses Stream
 requests and messages. Nothing is configured or approved per App.
+Besides these, every App can call the workspace LLM from its server (see
+[Calling the workspace LLM](#calling-the-workspace-llm)); that path does not
+use the App's key.
 
 `createClient()` instances share no configuration. Reuse one for work done as
 the App.
@@ -97,8 +125,33 @@ Updating injected guidance alone does not upgrade an application's installed SDK
 The layout server functions enrich the visitor through
 `src/services/user-display.ts`. This is display metadata only: authentication,
 `requireAuth()` and `/api/auth/me` continue to use the visitor header without
-depending on a member lookup. `useVisitor()` still returns that identity-only
-profile; layout descendants can read the enriched user from route context.
+depending on a member lookup, and the roles always come from the header.
+`useVisitor()` returns the user in route context, the same object the Shell
+shows, so the page holds one copy of the roles.
+
+The roles can change while a page is open: the platform revokes or grants a
+role, and the front door then refuses writes the old roles allowed and ends
+the visitor's long connections to the App. `reloadVisitor()` re-runs the
+layouts' `beforeLoad`, which reads the header again; it runs when a write
+through `requestJson` is refused with 401/403, when the change stream of
+`useRecordChanges` reconnects, and on the runtime's `resumed`. The role line,
+the navigation and every gate on `useVisitor()` then change together. Reads
+refused with 401/403 do not reload (a page may read what the visitor may not),
+and neither does a platform authorization failure (`grant_expired`,
+`signed_out`, `need_role`, `unavailable`): the runtime handles it and its
+`resumed` reloads. Calls during a reload join it, and nothing polls.
+
+Existing generated Apps need these changes when they align:
+
+- `useVisitor()` returns `{ visitor }`: `isLoading` and `error` are gone, and
+  `visitor` is `null` (not `undefined`) outside the layouts. Remove code that
+  waited on `isLoading` or showed `error`; under the layouts the visitor is
+  always there.
+- `src/routes/__root.tsx` must call `useVisitorSync()` in its component.
+  Without it `reloadVisitor()` reaches no router and the page keeps the roles
+  it loaded with.
+- Take `src/lib/use-visitor.ts`, `requestJson` in `src/lib/utils.ts` and
+  `src/lib/record-changes.ts` from the scaffold together.
 
 The service queries `members.listWorkspace({ keyword: user.id, page, size })`
 and accepts only an exact `userId` match, following pages for keyword
@@ -114,8 +167,18 @@ sanitized message, not member data or SDK response bodies. No name cache is
 shared between requests: a refresh resolves the name again after an account
 switch or rename. Member roles never replace the visitor's effective roles.
 
+The same lookup carries the member's `avatarUrl` into `AppUser`, and the
+`Shell` user block shows it through the kit `Avatar`. `avatarUrl` is a
+temporary image URL valid for 24h after issue, or `""` when the member has no
+avatar; the field is always present, so pass it through without a fallback
+value. The kit `Avatar` falls back to a User icon (white on `bg-foreground`,
+as the platform shows users without an avatar) when the URL is empty
+or the image fails to load (for example after expiry). Every member
+query signs a new URL: query again when an avatar is needed, store only
+`userId`, and never write `avatarUrl` into a record, session or browser storage.
+
 Existing generated Apps need these layout/service changes before their user
-block changes. This does not add platform avatars (Backend #1426).
+block changes.
 
 ### Members before publication
 
@@ -359,6 +422,85 @@ const stream = openEventStream({
 Messages published while a browser was disconnected or hidden are not replayed
 to it; the `reset` at the start of each connection makes the page reload.
 
+### Calling the workspace LLM
+
+The App's server calls the workspace LLM directly at the token gateway with the
+Vercel AI SDK v7 (`ai`, `@ai-sdk/openai-compatible`, and `@ai-sdk/react` for
+pages; all runtime dependencies). In Preview and deployments the platform
+injects `TIER0_LLM_BASE_URL` (the gateway, OpenAI-compatible) and
+`TIER0_LLM_API_KEY` (a placeholder, not a secret). The platform's egress adds
+the workspace key to the App's requests to the gateway and keeps it out of the
+App: App code never holds an LLM key, never reads, writes or logs one, and
+never configures another key, base URL or provider. Usage is billed to the
+workspace; Preview and the deployed App each have a request rate and
+concurrency limit, and a request over it is answered 429.
+
+`tier0Model()` from `@/services/ai/provider` is the only way in. It creates the
+provider on first use (nothing happens at import time) and throws a 503
+`HttpError` ("AI is not configured") when the variables are missing: locally,
+or when the platform has not enabled AI for Apps. Name models by alias only;
+the gateway maps each alias to a real model of the workspace:
+
+| Alias | Call | Use for |
+|---|---|---|
+| `default` | `tier0Model()` | Chat and agent loops with tools; anything that needs reasoning |
+| `fast` | `tier0Model("fast")` | High-volume simple calls: classify, extract, summarize, rewrite, batch jobs, short answers |
+
+When unsure, use `default`. Any other alias throws (the type is
+`Tier0ModelAlias`). A string model id (`model: "openai/..."`) would go to the
+AI SDK's own global gateway, not the workspace; never use one. For local
+development export both variables in your shell (an OpenAI-compatible endpoint
+that knows both aliases, and a key of your own); never write them into
+`.env.example` or source.
+
+```ts
+// src/services/ai/summary.ts — server only
+import { generateText } from "ai";
+import { tier0Model } from "@/services/ai/provider";
+
+export async function summarize(text: string, signal: AbortSignal): Promise<string> {
+  const { text: summary } = await generateText({
+    model: tier0Model("fast"), // a short summary: the fast model is enough
+    instructions: "Summarize the shift notes in three sentences.",
+    prompt: text,
+    abortSignal: signal,
+  });
+  return summary;
+}
+```
+
+Chat with tools is shipped as an example and mounted nowhere:
+`src/services/ai/chat.ts` (agent loop: `streamText`, `isStepCount`,
+`toUIMessageStream`), `src/routes/api/ai/chat.ts` (`POST`, `requireAuth()`,
+`createUIMessageStreamResponse`) and `ChatPanel` in `src/components/ai`
+(`useChat` with `new DefaultChatTransport({ api: apiUrl("/api/ai/chat") })`).
+Put `<ChatPanel />` on a page and replace the example tools with the App's own.
+
+- **Tools follow the visitor's roles.** Tools run on the App's server as the
+  App, so the platform does not narrow their data by user. `chatTools(user)`
+  builds the set per request: add a tool only when `can(user.roles, action)`
+  allows it, call the App's services with `user`, and trim results like the
+  matching API route would. Writes go through the same validated, permissioned
+  and audited service as the UI.
+- **No secrets in prompts.** Instructions, messages and tool output never
+  contain the App's key, another secret or data the visitor may not see.
+- **Stop with the request.** Pass `request.signal` as `abortSignal`; a closed
+  browser tab then stops the model call and the tool loop. Bound the loop with
+  `stopWhen: isStepCount(n)`.
+- **Streaming in the browser.** A chat reply is a `POST` answered with a UI
+  message stream, so `useChat` reads it rather than `openEventStream`. It is
+  not resumed after a reload or a dropped connection; the user sends the turn
+  again, and the history lives in the page unless the App stores it in a
+  collection.
+- **Errors.** The route answers 401/400/503 as JSON before streaming. A failure
+  during the reply is logged on the server and reaches the page as a generic
+  error part; `ChatPanel` shows it and logs it with `console.error`.
+
+The installed SDK is v7: read `node_modules/ai/docs` (for example
+`docs/03-agents` and `docs/04-ai-sdk-ui`) and the package types before AI work.
+v4–v6 examples (`system:`, `maxSteps`, `toDataStreamResponse`,
+`result.toUIMessageStreamResponse()`) no longer apply.
+
 ## Environment Variables
 
 There is no explicit mode switch. If a variable is missing, the app uses its
@@ -383,9 +525,12 @@ These variables are platform-driven. Local development does not need them.
 | `TIER0_API_KEY` | App data calls fail with `DATA_NOT_CONFIGURED` (503) | The App's key: a secret in the runtime process only, never at build. Preview gets the App's preview key, deployments the deployed one |
 | `TIER0_MQTT_HOST`, `TIER0_MQTT_PORT` | `Tier0MQClient` needs an explicit `host` | MQTT broker entry the App's server can reach |
 | `TIER0_WORKSPACE_ID` | — | Workspace of the App; the SDK uses it for MQTT |
+| `TIER0_LLM_BASE_URL` | `tier0Model()` throws a 503 `HttpError` ("AI is not configured") | The workspace token gateway (OpenAI-compatible, ends in `/v1`); used only by `@/services/ai/provider` |
+| `TIER0_LLM_API_KEY` | Same as `TIER0_LLM_BASE_URL` | A placeholder, not a secret: the platform's egress adds the workspace key, so App code never holds an LLM key |
 | `TIER0_RUNTIME` | No `scope` on member queries (local development) | `deployed` or `preview`; selects the member `scope`. Without `TIER0_API_KEY` the SDK would switch to its platform proxy mode, which the platform does not use today; any other value without a key is a configuration error |
 
-Only `TIER0_API_KEY` is a secret; the others are identifiers.
+Only `TIER0_API_KEY` is a secret; the others are identifiers, addresses or
+placeholders.
 
 `TIER0_APP_ID` is platform-owned: the agent-platform App UUID the platform can
 resolve back to the app's name, icon and Open button. Read it at runtime
@@ -685,7 +830,7 @@ so one call being safe to repeat does not make the request safe to resend.
 |---|---|
 | 400 / 403 / 404 / 409 / 413 / 422 / 429 | same (except the platform states below) |
 | 401 (credential rejected) | 502 — a platform credential problem, not the user's session |
-| `APP_NOT_READY`, `DEPENDENCY_UNAVAILABLE`, `CREDENTIAL_CHANGED`, `OUTCOME_UNKNOWN`, `TEMPORARILY_UNAVAILABLE` | 503 — a platform state, not a denied action or a conflict |
+| `APP_NOT_READY`, `DEPENDENCY_UNAVAILABLE`, `CREDENTIAL_CHANGED`, `OUTCOME_UNKNOWN`, `TEMPORARILY_UNAVAILABLE`, `INDEX_PREPARING` | 503 — a platform state, not a denied action or a conflict |
 | 502 / 503 / 504 with the UNS envelope (`QUERY_TIMEOUT` is 504) | 503 |
 | 502 / 503 / 504 without the envelope (ingress or load balancer during a rollout) | 503 `HTTP_502` / `HTTP_503` / `HTTP_504` |
 | timeout / network failure | 503 `DATA_TIMEOUT` / `DATA_UNREACHABLE`; the message never contains the gateway address |
@@ -700,14 +845,18 @@ never resent. `OVERLOADED` (429) is the workspace's data concurrency share
 being full; the data layer waited and resent, and a 429 that still reaches the
 App means it sends too many requests (merge page reads with
 `data.queryBatch`). `QUERY_TIMEOUT` is not resent: narrow the query as
-`repair` suggests.
+`repair` suggests. `INDEX_PREPARING` (503, `execution: "notStarted"`,
+`retry.safe`) means a `$lookup` target's join index is being built by the
+platform; its `retry.afterMs` (about 30 s) is over the 5 s the data layer
+waits, so it reaches the App and `withErrors` answers 503 with
+`Retry-After`. It needs no index declaration.
 
 `DataError.reason` carries `data.reason`. `APP_PERMISSION_MISSING` with
 `data.missingPermission: "uns.delete"` explains that deletes need
 `uns.delete` on the App key; `COLLECTION_NOT_GRANTED` / `COLLECTION_NOT_FOUND`
 explain the grant or the missing collection when recovery cannot help.
 `APP_QUOTA_EXCEEDED` explains the limit named by `data.resource`
-(`collections`, `indexes` or `archivedCollections`, 64 each per App);
+(`collections` or `archivedCollections`, 64 each per App);
 `COLLECTION_TOO_LARGE` (archive / restore over 2000 records) and
 `DUPLICATE_KEY` (a unique index, also from a restore that collides with an
 active record) carry their own hints. Structured details stay in

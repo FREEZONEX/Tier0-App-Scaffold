@@ -291,6 +291,13 @@ Use the asset dimensions, root/public copy, and registration workflow in
 
 ## Composition
 
+**Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.**
+
+Use grouping, alignment, spacing, and visual hierarchy before explanatory copy.
+Omit subtitles, helper paragraphs, and labels that repeat an already clear
+layout. Preserve necessary field/action labels, accessible names, and guidance
+about conditions, errors, or consequences.
+
 Choose layout and density from the workflow. Keep the persistent page body
 focused on current state, primary work, and useful decisions; secondary detail
 can live behind an explicit control or focused tab.
@@ -383,6 +390,10 @@ background blobs, glass effects, and heavy shadows. Import shared motion through
 
 ## Review
 
+Remove secondary copy whose absence does not reduce understanding or correct
+use. Apply the global interface constraint in [AGENTS.md](AGENTS.md#global-interface-constraint)
+to every surface, including cards, forms, dialogs, and empty states.
+
 Check semantic-token use, control affordance, status readability, density,
 responsive overflow, text fitting, page-header discipline, and consistency with
 the chosen app chrome. Prefer improving primitives or base fallbacks over adding
@@ -420,4 +431,4 @@ wall screen) and the delivery checklist live in [docs/operator-ux.md](docs/opera
 - Light sidebar surface is soft gray (`--sidebar: oklch(0.985)`); hover/selection use a slightly deeper muted fill (`--sidebar-selected`) with no border or shadow. Dark rail is charcoal `oklch(0.205)`. Keyboard focus on rail items uses the same muted fill, not a brand outline. Nested child links (only when a group of 3+ related destinations is justified) use a short, light vertical guide line instead of a second icon. Do not nest one or two items under a folder. The account strip role line is title case, not all caps.
 - Same-row form controls and buttons use matching size tokens: sm 32px, md 36px, lg 40px.
 - Sorting supports selecting, changing direction, deleting and reordering using both pointer and keyboard. At 375px, field labels must retain a readable width.
-- Empty role sets show `未分配角色`, never a false `Loading` label.
+- Empty role sets hide the sidebar role line entirely; keep the account avatar and name, without `未分配角色`, `No role assigned`, or role-loading placeholders.

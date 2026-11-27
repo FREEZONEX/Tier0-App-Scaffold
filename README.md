@@ -72,6 +72,8 @@ above, read through `resolveAppId()`), the platform sets these variables:
 | `TIER0_MQTT_HOST`, `TIER0_MQTT_PORT` | MQTT broker entry for `Tier0MQClient` on the App's server |
 | `TIER0_WORKSPACE_ID` | Workspace of the App |
 | `TIER0_RUNTIME` | `deployed` or `preview` |
+| `TIER0_LLM_BASE_URL` | Workspace token gateway (OpenAI-compatible) for `tier0Model()` in `@/services/ai/provider` |
+| `TIER0_LLM_API_KEY` | Placeholder, not a secret: the platform's egress adds the workspace key, so App code never holds an LLM key |
 
 Call the platform through the SDK, not with a hand-written `fetch` / `curl` to
 `TIER0_API_HOST`. Every App has the same fixed platform capabilities
@@ -155,7 +157,7 @@ src/
     client-only.tsx           <- Hydration boundary for SSR-incompatible libraries
     <domain>/                 <- App-local components generated per business need
   data/
-    collections.ts            <- Collection declarations (Zod schema, indexes, seed): the data source of truth
+    collections.ts            <- Collection declarations (Zod schema, unique/TTL indexes, seed): the data source of truth
     seed-utils.ts             <- seedDate() / seedTimestamp() / requireSeedRef() for seed documents
   lib/                        <- Cross-cutting utilities, not domain logic
     auth.ts                   <- getCurrentUser() / requireAuth() (do not modify)
@@ -324,7 +326,8 @@ experience.
 ## Add an API Endpoint
 
 **Step 1: Declare the data** in `src/data/collections.ts` with
-`defineCollection(...)` (directoryPath, schema, indexes, seed) and list it in `collections`.
+`defineCollection(...)` (directoryPath, schema, unique/TTL indexes, seed) and list it in `collections`.
+Query indexes are managed by the platform; do not declare them.
 Choose each path from the actual business scope as described in `docs/app-data.md`;
 reuse known ISA-95 directories for industrial data. An App/module directory such
 as MES may follow the known factory/line scope; do not default to a root App container.
