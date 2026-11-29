@@ -5,7 +5,8 @@
 The unified `@tier0/sdk-v2` is pinned to `0.22.0` in
 `package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
-only employee visitors. The lockfile records its registry URL and
+only employee visitors, and adds read / readwrite table declarations over the
+draft / published table faces (Backend `collection-faces/1`). The lockfile records its registry URL and
 integrity, and tests check both; installation alone does not prove a live
 deployment.
 For local verification before SDK publication, install the exact SDK
