@@ -1,18 +1,21 @@
 // Prints the App's data and Stream declarations for the platform and the worker.
 //
-//   npm run data:schema                 → {"version":2,"collections":[...],"streams":[...]}
+//   npm run data:schema                 → {"version":3,"collections":[...],"streams":[...]}
 //   npm run data:schema -- --seeds      → the same plus "seeds": {"<alias>": [seed documents]}
 //   npm run data:schema -- work_orders  → one item ({alias, recordSchema, indexes}),
 //                                          the base of an appCollectionsSchemaReplace body
 //
 // `collections` is exactly what the App's runtime bootstrap sends to
-// appCollectionsEnsure, so a worker can pass it to the tier0 MCP
-// (`tier0_execute`) with `dryRun: true` before changing a declaration.
+// appCollectionsEnsure (version 3: a read declaration carries
+// `access: "read"`, a readwrite one has no `access`), so a worker can pass it
+// to the tier0 MCP (`tier0_execute`) with `dryRun: true` before changing a
+// declaration.
 // `streams` lists src/streams/ (see scripts/app-streams-contract.mjs):
 // each definition keeps its {{collection:<alias>}} placeholders, with the
 // aliases it references and the sha256 of its canonical JSON. Publishing
-// reads this output from a snapshot of the App; resetting development data
-// reads `seeds`. Exits 1 when a declaration cannot be stored or deployed.
+// reads this output from a snapshot of the App; resetting draft data reads
+// `seeds` (always `[]` for a read declaration). Exits 1 when a declaration
+// cannot be stored or deployed.
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { compileCollection } from "@tier0/sdk-v2/data";
@@ -47,14 +50,16 @@ try {
   } else {
     collections.forEach((definition, index) => assertCollectionDirectory(definition, payload[index]));
     const aliases = payload.map((entry) => entry.alias);
-    const streams = streamManifest(await loadAppStreams(root, aliases), aliases);
-    const output = { version: 2, collections: payload, streams };
+    const readAliases = payload.filter((entry) => entry.access === "read").map((entry) => entry.alias);
+    const streams = streamManifest(await loadAppStreams(root, aliases, { readAliases }), aliases);
+    const output = { version: 3, collections: payload, streams };
     if (flags.has("--seeds")) {
       output.seeds = Object.fromEntries(collections.map((definition) => [definition.alias, [...(definition.seed ?? [])]]));
     }
     console.log(JSON.stringify(output, null, 2));
   }
 } catch (error) {
-  console.error(`[data:schema] ${error instanceof Error ? error.message : String(error)}`);
+  const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" && /^[A-Z_]+$/.test(error.code) ? `${error.code}: ` : "";
+  console.error(`[data:schema] ${code}${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }

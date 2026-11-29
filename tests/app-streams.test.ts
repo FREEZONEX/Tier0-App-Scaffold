@@ -109,6 +109,22 @@ describe("stream declaration checks", () => {
     rejects(code("const c = 'stream.0123456789abcdef0123456789abcdef';"), /Stream request code/);
     assert.ok(streamDefinition(code("api.uns.use({collectionId:\"{{collection:LINES}}\",access:'read'})"), ["orders", "Lines"]));
   });
+
+  test("a table declared access: read may be referenced, but only read", () => {
+    const options = { readAliases: ["Lines"] };
+    assert.ok(streamDefinition(code("api.uns.use({collectionId:'{{collection:lines}}',access:'read'})"), ["orders", "Lines"], options));
+    assert.ok(streamDefinition(code("api.uns.use({access:'write',collectionId:'{{collection:orders}}'}); api.uns.use({collectionId:'{{collection:lines}}'})"), ["orders", "Lines"], options));
+    for (const body of [
+      "api.uns.use({collectionId:'{{collection:LINES}}',access:'write'})",
+      "api.uns.use({ access: \"write\", collectionId: `{{collection:lines}}` })",
+      "api.uns.use({collectionId:'{{collection:lines}}',access:'readwrite'})",
+    ]) {
+      assert.throws(() => streamDefinition(code(body), ["orders", "Lines"], options),
+        { code: "STREAM_WRITES_READ_COLLECTION", message: /\{\{collection:(LINES|lines)\}\} is declared access: "read"/ });
+    }
+    // Without readAliases (older callers) the same declaration stays valid.
+    assert.ok(streamDefinition(code("api.uns.use({collectionId:'{{collection:lines}}',access:'write'})"), ["orders", "Lines"]));
+  });
 });
 
 describe("npm run data:schema and streams:render", () => {
@@ -125,7 +141,8 @@ export const orders = defineCollection({
   seed: [{ _id: "o-1", code: "A" }],
 });
 export const lines = defineCollection({ alias: "Lines", name: "Lines", directoryPath: ["Plant", "Lines"], schema: z.object({ n: z.number() }), indexes: [] });
-export const collections = [orders, lines] as const;
+export const devices = defineCollection({ alias: "devices", access: "read", name: "Devices", directoryPath: ["Plant"], schema: z.object({ code: z.string() }) });
+export const collections = [orders, lines, devices] as const;
 `;
   const stream = (name: string, extra = "") => `export default {
   name: ${JSON.stringify(name)},
@@ -150,13 +167,15 @@ export const collections = [orders, lines] as const;
     return spawnSync(process.execPath, ["--import", "tsx", join(ROOT, "scripts", script), ...args], { cwd: root, env, encoding: "utf8" });
   }
 
-  test("version 2 with streams: [] when the App has no src/streams/", () => {
+  test("version 3 with streams: [] when the App has no src/streams/; only read declarations carry access", () => {
     const result = run(app({ "src/data/collections.ts": collections }), "data-schema.mjs");
     assert.equal(result.status, 0, result.stderr);
     const output = JSON.parse(result.stdout);
     assert.deepEqual(Object.keys(output), ["version", "collections", "streams"]);
-    assert.equal(output.version, 2);
-    assert.deepEqual(output.collections.map((item: { alias: string }) => item.alias), ["orders", "Lines"]);
+    assert.equal(output.version, 3);
+    assert.deepEqual(output.collections.map((item: { alias: string }) => item.alias), ["orders", "Lines", "devices"]);
+    assert.deepEqual(output.collections.map((item: { access?: string }) => item.access), [undefined, undefined, "read"]);
+    assert.deepEqual(output.collections[2].indexes, []);
     assert.deepEqual(output.streams, []);
   });
 
@@ -182,7 +201,7 @@ export const collections = [orders, lines] as const;
     assert.equal(seeded.status, 0, seeded.stderr);
     const output = JSON.parse(seeded.stdout);
     assert.deepEqual(Object.keys(output), ["version", "collections", "streams", "seeds"]);
-    assert.deepEqual(output.seeds, { orders: [{ _id: "o-1", code: "A" }], Lines: [] });
+    assert.deepEqual(output.seeds, { orders: [{ _id: "o-1", code: "A" }], Lines: [], devices: [] });
 
     const single = run(root, "data-schema.mjs", "orders");
     assert.equal(single.status, 0, single.stderr);
@@ -197,9 +216,34 @@ export const collections = [orders, lines] as const;
     assert.match(program.script.code, /collectionId:'100000000000000002'/);
     assert.doesNotMatch(rendered.stdout, /\{\{collection:/);
 
+    const fromContext = run(root, "streams-render.mjs", "orders", "--collections", JSON.stringify({ code: 200, data: { appId: "a", collections: [
+      { alias: "orders", collectionId: "100000000000000011", face: "draft" }, { alias: "Lines", collectionId: "100000000000000012", face: "draft" },
+    ], unavailable: [] } }));
+    assert.equal(fromContext.status, 0, fromContext.stderr);
+    assert.match(JSON.parse(fromContext.stdout).script.code, /collectionId:'100000000000000011'.*collectionId:'100000000000000012'/);
+
     const missing = run(root, "streams-render.mjs", "orders", "--collections", '{"orders":"100000000000000001"}');
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /STREAM_COLLECTION_ALIAS_UNKNOWN/);
+  });
+
+  test("a Stream may reference a read declaration but not write it", () => {
+    const reads = `export default {
+  name: "reads",
+  script: { timeoutMs: 5000, code: "module.exports = api => { const d = api.uns.use({collectionId:'{{collection:devices}}',access:'read'}); };" },
+};
+`;
+    const writes = reads.replace('"reads"', '"writes"').replace("access:'read'", "access:'write'");
+    const ok = run(app({ "src/data/collections.ts": collections, "src/streams/reads.ts": reads,
+      "src/streams/index.ts": 'import r from "./reads";\nexport const streams = [r];\n' }), "data-schema.mjs");
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.deepEqual(JSON.parse(ok.stdout).streams[0].collectionAliases, ["devices"]);
+    const root = app({ "src/data/collections.ts": collections, "src/streams/writes.ts": writes,
+      "src/streams/index.ts": 'import w from "./writes";\nexport const streams = [w];\n' });
+    for (const result of [run(root, "data-schema.mjs"), run(root, "streams-render.mjs", "writes", "--collections", '{"devices":"100000000000000003"}')]) {
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stderr, /STREAM_WRITES_READ_COLLECTION/);
+    }
   });
 
   test("fails on declarations that cannot be deployed", () => {

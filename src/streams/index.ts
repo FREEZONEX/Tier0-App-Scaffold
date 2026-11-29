@@ -3,10 +3,12 @@
  *
  * Each Stream lives in `src/streams/<name>.ts` as the default export of
  * `defineStream(...)` and is listed in `streams` below. The platform deploys
- * every declaration twice: a development copy (bound to the development
- * collections, deployed by the Builder agent) and a deployed copy (bound to
- * the deployed collections, deployed by publishing). Collections are named
- * only as `{{collection:<alias>}}`. App server code calls an entry with
+ * every declaration twice: a draft Stream (bound to the tables' draft faces,
+ * deployed by the Builder agent) and a published Stream (bound to their
+ * published faces, deployed by publishing). Tables are named only as
+ * `{{collection:<alias>}}` with an alias declared in src/data/collections.ts;
+ * a table declared `access: "read"` is opened with `access: "read"` only
+ * (STREAM_WRITES_READ_COLLECTION otherwise). App server code calls an entry with
  * `client.streams.requests.use({ stream: "<name>", entry: "<entry id>" })`;
  * never write a request code. Entries are only ever added: removing one
  * waits one release. Rules: AGENTS.md → App Stream requests and messages.

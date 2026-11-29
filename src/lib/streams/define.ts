@@ -2,11 +2,12 @@
  * App Stream declarations — platform contract (DO NOT modify).
  *
  * A declaration is the JSON Stream program the platform deploys for this
- * App: a development copy bound to the development collections (deployed by
- * the Builder agent through the tier0 MCP) and a deployed copy bound to the
- * deployed collections (deployed by every publish). Reference collections
- * only as `{{collection:<alias>}}` with an alias from src/data/collections.ts;
- * never write a collection ID or a Stream request code. Rules:
+ * App: a draft Stream bound to the tables' draft faces (deployed by the
+ * Builder agent through the tier0 MCP) and a published Stream bound to their
+ * published faces (deployed by every publish). Reference tables only as
+ * `{{collection:<alias>}}` with an alias from src/data/collections.ts (any
+ * access; a table declared `access: "read"` is opened with `access: "read"`
+ * only); never write a collection ID or a Stream request code. Rules:
  * AGENTS.md → App Stream requests and messages. Checked by
  * scripts/app-streams-contract.mjs (`npm run data:schema`, `npm run build`).
  */

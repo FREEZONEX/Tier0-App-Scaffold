@@ -2,11 +2,14 @@
 //
 // An App's own Streams are declared in src/streams/<name>.ts and listed in
 // src/streams/index.ts. The platform deploys them twice from the same
-// declaration: the Builder agent deploys a development copy bound to the
-// development collections, and every publish deploys a deployed copy bound
-// to the deployed collections. Declarations therefore never name a
-// collection ID; they write `{{collection:<alias>}}` and the platform (or
-// `npm run streams:render` for development) substitutes the ID.
+// declaration: the Builder agent deploys a draft Stream bound to the tables'
+// draft faces, and every publish deploys a published Stream bound to their
+// published faces. Declarations therefore never name a collection ID; they
+// write `{{collection:<alias>}}` with an alias declared in
+// src/data/collections.ts (any access) and the platform (or
+// `npm run streams:render` for the draft Stream) substitutes the ID. A
+// table declared `access: "read"` may only be read by a Stream: opening it
+// with `access: "write"` is STREAM_WRITES_READ_COLLECTION.
 //
 // `npm run data:schema` prints these declarations for the platform, which
 // renders them with the same rules as renderStream() below and compares
@@ -26,6 +29,8 @@ const NUMERIC_ID = /^[0-9]{6,}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const QUOTED_LITERAL = /(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
 const COLLECTION_ID_LITERAL = /\bcollectionId\s*:\s*(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+const PLACEHOLDER_ID = /\bcollectionId\s*:\s*(["'`])\{\{collection:([A-Za-z][A-Za-z0-9_-]*)\}\}\1/g;
+const WRITE_ACCESS = /\baccess\s*:\s*(["'`])(?:write|readwrite)\1/;
 /** A hard-coded Stream request code: the platform's codes differ between Preview and the deployed App. */
 export const STREAM_CODE_LITERAL = /\bstream\.[0-9a-f]{32}\b/;
 
@@ -89,17 +94,58 @@ function placeholderAliases(value) {
   return found;
 }
 
+/** The `{ ... }` object literal around `index`, in code whose placeholders are masked. */
+function enclosingObject(masked, index) {
+  let start = -1;
+  for (let i = index - 1, depth = 0; i >= 0; i -= 1) {
+    if (masked[i] === "}") depth += 1;
+    else if (masked[i] === "{") {
+      if (depth === 0) {
+        start = i;
+        break;
+      }
+      depth -= 1;
+    }
+  }
+  if (start < 0) return "";
+  for (let i = start + 1, depth = 0; i < masked.length; i += 1) {
+    if (masked[i] === "{") depth += 1;
+    else if (masked[i] === "}") {
+      if (depth === 0) return masked.slice(start, i + 1);
+      depth -= 1;
+    }
+  }
+  return masked.slice(start);
+}
+
+/** Read-declared aliases that script.code opens with `access: "write"` (e.g. `api.uns.use({ collectionId, access })`). */
+function writesToReadCollections(code, readAliases) {
+  if (readAliases.size === 0) return [];
+  const masked = code.replace(PLACEHOLDER, (whole) => "x".repeat(whole.length));
+  const problems = [];
+  for (const match of code.matchAll(PLACEHOLDER_ID)) {
+    if (!readAliases.has(match[2].toLowerCase())) continue;
+    if (WRITE_ACCESS.test(enclosingObject(masked, match.index))) {
+      problems.push(`script.code: {{collection:${match[2]}}} is declared access: "read" in src/data/collections.ts; a Stream may only read it (access: "read")`);
+    }
+  }
+  return problems;
+}
+
 /**
  * The JSON definition the platform deploys: `{name, description?, script, extensions?}`
  * with placeholders as written. Throws StreamDeclarationError when the declaration
- * cannot be deployed as an App Stream.
+ * cannot be deployed as an App Stream: STREAM_WRITES_READ_COLLECTION when it only
+ * writes a table declared `access: "read"` (`options.readAliases`), otherwise
+ * STREAM_DECLARATION_INVALID.
  */
-export function streamDefinition(declaration, collectionAliases) {
+export function streamDefinition(declaration, collectionAliases, options = {}) {
   const label = isPlainObject(declaration) && typeof declaration.name === "string" ? declaration.name : "(unnamed)";
   if (!isPlainObject(declaration)) {
     throw new StreamDeclarationError("STREAM_DECLARATION_INVALID", "A Stream declaration must be a plain object from defineStream().");
   }
   const problems = [];
+  const writes = [];
   for (const key of Object.keys(declaration)) {
     if (key === "sources" || key === "sourceBindings") {
       problems.push(`${key} is not allowed: App Streams do not bind a Source (device data is collected by workspace Streams)`);
@@ -166,13 +212,18 @@ export function streamDefinition(declaration, collectionAliases) {
           problems.push(`script.code: collectionId ${match[1]}${match[2]}${match[1]} must be a {{collection:<alias>}} placeholder`);
         }
       }
+      const readAliases = new Set((options.readAliases ?? []).map((alias) => alias.toLowerCase()));
+      writes.push(...writesToReadCollections(definition.script.code, readAliases));
     }
   }
   if (problems.length > 0) {
     throw new StreamDeclarationError(
       "STREAM_DECLARATION_INVALID",
-      `Stream "${label}": ${problems.join("; ")}`,
+      `Stream "${label}": ${[...problems, ...writes].join("; ")}`,
     );
+  }
+  if (writes.length > 0) {
+    throw new StreamDeclarationError("STREAM_WRITES_READ_COLLECTION", `Stream "${label}": ${writes.join("; ")}`);
   }
   return definition;
 }
@@ -208,9 +259,11 @@ export function streamDigest(definition) {
 }
 
 /**
- * Collection IDs by alias from an ensure result: the whole tier0 response
- * (`{data: {results}}`), `{results}`, an array of `{alias, collectionId}`, or
- * a plain `{alias: collectionId}` map.
+ * Collection IDs by alias from an ensure result (the whole tier0 response
+ * `{data: {results}}`, or `{results}`), a dataAppContext result (the whole
+ * response `{data: {collections}}`, or `{collections}`), an array of
+ * `{alias, collectionId}`, or a plain `{alias: collectionId}` map. Entries
+ * without a collection ID (e.g. an unbound read declaration) are skipped.
  */
 export function collectionIdsFrom(input) {
   let entries = input;
@@ -265,12 +318,13 @@ export function renderStream(definition, collectionIds) {
 }
 
 /**
- * Load src/streams/index.ts of the App at `root`. Returns [] when the App has
+ * Load src/streams/index.ts of the App at `root` (`options.readAliases`: the
+ * aliases declared `access: "read"`). Returns [] when the App has
  * no src/streams/ (older Apps: the platform leaves their Streams alone).
  * Every src/streams/<name>.ts must default-export a declaration named <name>
  * that index.ts lists; names are unique.
  */
-export async function loadAppStreams(root, collectionAliases) {
+export async function loadAppStreams(root, collectionAliases, options = {}) {
   const directory = join(root, "src/streams");
   if (!existsSync(directory)) return [];
   const indexPath = join(directory, "index.ts");
@@ -283,7 +337,7 @@ export async function loadAppStreams(root, collectionAliases) {
   }
   const seen = new Set();
   const definitions = streams.map((declaration) => {
-    const definition = streamDefinition(declaration, collectionAliases);
+    const definition = streamDefinition(declaration, collectionAliases, options);
     if (seen.has(definition.name)) {
       throw new StreamDeclarationError("STREAM_DECLARATION_INVALID", `Stream "${definition.name}" is declared twice.`);
     }

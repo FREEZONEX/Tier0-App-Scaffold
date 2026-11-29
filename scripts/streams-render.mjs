@@ -1,17 +1,20 @@
 // Renders one src/streams/ declaration into the `program` the tier0 MCP
-// deploys as this App's development Stream.
+// deploys as this App's draft Stream.
 //
-//   npm run streams:render -- <name> --collections <ensure result>
+//   npm run streams:render -- <name> --collections <IDs>
 //
-// <ensure result> is a JSON file path, or the JSON itself: the
-// appCollectionsEnsure response from the tier0 MCP (whole response,
-// `{results}`), a list of `{alias, collectionId}`, or an `{alias: id}` map.
-// Use the development collections the MCP returns, never IDs of deployed
-// collections. `--collections` may be omitted only for a Stream that
-// references no collection. Prints the rendered program as JSON; exits 1 on
-// an invalid declaration or a placeholder without an ID
-// (STREAM_COLLECTION_ALIAS_UNKNOWN). Publishing renders the deployed copy
-// itself with the same rules.
+// <IDs> is a JSON file path, or the JSON itself, in one of three shapes:
+// an `{alias: id}` map; the appCollectionsEnsure response (whole response or
+// `{results}`); or the dataAppContext response (whole response or
+// `{collections}`, `collections[].alias → collectionId`). Prefer the
+// dataAppContext response of the Preview (draft) App key: it returns each
+// table's draft face, or the published face of a read link with "preview
+// reads published data". Never use published-face IDs taken elsewhere.
+// `--collections` may be omitted only for a Stream that references no
+// collection. Prints the rendered program as JSON; exits 1 on an invalid
+// declaration, a write to a read declaration (STREAM_WRITES_READ_COLLECTION)
+// or a placeholder without an ID (STREAM_COLLECTION_ALIAS_UNKNOWN).
+// Publishing renders the published Stream itself with the same rules.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -40,14 +43,16 @@ try {
     } else if (!args[i].startsWith("--") && name === undefined) {
       name = args[i];
     } else {
-      throw new Error(`usage: npm run streams:render -- <name> [--collections <ensure result>] (unexpected ${args[i]})`);
+      throw new Error(`usage: npm run streams:render -- <name> [--collections <IDs: {alias: id}, ensure or dataAppContext response>] (unexpected ${args[i]})`);
     }
   }
   const declarations = join(root, "src/data/collections.ts");
-  const aliases = existsSync(declarations)
-    ? (await import(pathToFileURL(declarations).href)).collections.map((definition) => compileCollection(definition).alias)
+  const compiled = existsSync(declarations)
+    ? (await import(pathToFileURL(declarations).href)).collections.map((definition) => compileCollection(definition))
     : [];
-  const streams = await loadAppStreams(root, aliases);
+  const aliases = compiled.map((entry) => entry.alias);
+  const readAliases = compiled.filter((entry) => entry.access === "read").map((entry) => entry.alias);
+  const streams = await loadAppStreams(root, aliases, { readAliases });
   if (!name) throw new Error(`name a Stream; declared: ${streams.map((stream) => stream.name).join(", ") || "(none)"}`);
   const definition = streams.find((stream) => stream.name === name);
   if (!definition) {

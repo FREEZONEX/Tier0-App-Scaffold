@@ -118,6 +118,34 @@ describe("route handlers", () => {
     assert.equal(body.code, "EXTERNAL_COLLECTION_UNBOUND");
     assert.equal(mock.calls(ENSURE).length, 0);
   });
+
+  it("answers a write to a read declaration with COLLECTION_READ_ONLY (403) without sending it", async () => {
+    const devices = defineCollection({ alias: "devices", access: "read", name: "Devices", directoryPath: ["Plant"], schema: z.object({ code: z.string() }) });
+    const mock = mockUns({});
+    const data = createDataClient({
+      collections: [orders, devices], fetch: mock.fetch, apiHost: "http://gw.local:8795", apiKey: "sk-app",
+      environment: "preview", logger: { info() {}, warn() {}, error() {} },
+    });
+    const response = await withErrors(async () => Response.json(await data.collection(devices).insertOne({ code: "D-1" })))();
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "COLLECTION_READ_ONLY");
+    assert.equal(mock.calls(ENSURE).length, 0);
+  });
+
+  it("forwards COLLECTION_UNBOUND (503) for a read declaration no table is linked to", async () => {
+    const devices = defineCollection({ alias: "devices", access: "read", name: "Devices", directoryPath: ["Plant"], schema: z.object({ code: z.string() }) });
+    const mock = mockUns({ [ENSURE]: ok({ appId: "app-1", results: [
+      { alias: "orders", collectionId: "c-orders", revision: 1, status: "unchanged", ignored: [], warnings: [], indexStatus: [] },
+      { alias: "devices", collectionId: "", logicalId: "", access: "read", permissionLevel: null, revision: 0, status: "unbound", ignored: [], warnings: [], indexStatus: [] },
+    ] }) });
+    const data = createDataClient({
+      collections: [orders, devices], fetch: mock.fetch, apiHost: "http://gw.local:8795", apiKey: "sk-app",
+      environment: "preview", logger: { info() {}, warn() {}, error() {} },
+    });
+    const response = await withErrors(async () => Response.json(await data.collection(devices).findOne({})))();
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "COLLECTION_UNBOUND");
+  });
 });
 
 describe("request abort signal", () => {
