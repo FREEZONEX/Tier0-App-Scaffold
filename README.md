@@ -79,8 +79,9 @@ above, read through `resolveAppId()`), the platform sets these variables:
 Call the platform through the SDK, not with a hand-written `fetch` / `curl` to
 `TIER0_API_HOST`. Every App has the same fixed platform capabilities
 (members, notifications, files, Stream requests and messages), bounded by the
-workspace plan and configured nowhere. Beyond the collections it creates, the
-App accesses external collections according to their grants. The Builder
+workspace plan and configured nowhere. The App uses the data tables linked to
+it (read or readwrite), each declared in `src/data/collections.ts`; Preview
+works on their draft faces and the published App on their published faces. The Builder
 uses its management identity for task-required grants, preserving other grants
 and disabled policies and verifying effective App access (see `AGENTS.md`). MQTT topics are limited to the App's own namespace
 `apps/<App id>/<preview|deployed>/…`; build them with `appTopic()` from

@@ -651,34 +651,42 @@ door holds a request for up to 15 seconds while the App starts.
 Workspace
   ├─ App (APP_ID = agent-platform App UUID)
   │    ├─ App API key                      <- issued by the platform, in the App's process as TIER0_API_KEY
-  │    └─ App data policy (UNS)            <- grants: own collections + authorized external collections
+  │    └─ App data policy (UNS)            <- links: alias → table, read | readwrite
   └─ UNS
        └─ North Plant                     <- verified business scope, shared directory
             ├─ Assembly Line 1
             │    └─ MES                    <- App/module directory within that scope
-            │         └─ collection work_orders  <- ownerAppId = APP_ID
-            └─ collection quality_records  <- plant-wide data at the common ancestor
+            │         └─ table work_orders       <- published face + draft face
+            └─ table quality_records       <- plant-wide data at the common ancestor
 ```
 
-Each App owns the collections it ensures (`ownerAppId = APP_ID`). Every new
-collection declares a `directoryPath` from the workspace root; the backend
-reuses or creates those business directories and grants the collection to the
-App in the same transaction (`record:read`, `record:write`, plus `record:delete`
-when the key holds `uns.delete`). The App accesses granted external collections
-through `data.collection({ collectionId })`. Before linking an external
-collection or expanding access, follow the incremental Builder grant workflow in
-`AGENTS.md`. A grant or its removal applies from the next request. The diagram assumes
+Data tables belong to the workspace; an App uses the tables linked to it.
+Every table the App uses is declared in `src/data/collections.ts` with its
+`access` (`readwrite` by default, or `read`); a declaration is not a grant.
+A readwrite declaration whose alias is not linked yet creates the table under
+its `directoryPath` from the workspace root (the backend reuses or creates
+those business directories) and links it to this App read/write in the same
+transaction; the platform shows which App created a table, but that confers
+nothing. A read declaration never creates or changes a table. Every table has a
+published face and a draft face: Preview (the App's preview key) works on the
+draft face, the published App on the published face, and the App key decides
+which, so the App never hard-codes an ID. Preview never writes published data;
+a read link may let Preview read it when the user turns on "preview reads
+published data". Widening a table other Apps also link read/write waits for the
+user's confirmation. Before linking an existing table or changing a link, follow
+the incremental Builder grant workflow in `AGENTS.md`. A link or its removal
+applies from the next request. The diagram assumes
 its business scopes are verified; its names are examples, not defaults. An
 App/module directory such as MES is valid within the known factory/line scope, and shared data
 belongs at a suitable common ancestor. Use only known, meaningful levels;
 do not force five levels or default to a root-level App container.
 
-Directories are shared business structure, not App-owned resources. Collection
-ownership and grants remain independent of location. Ensure preserves the
-location and name of an existing alias; moving or renaming an existing
-collection requires a separate authorized metadata operation. Preview and the
-deployed App use the same App key and therefore the same collections and
-records. Deleting the App does not reclaim shared business directories.
+Directories are shared business structure, not App resources. Links are
+independent of location. Ensure preserves the location and name of an existing
+alias; moving or renaming an existing table requires a separate authorized
+metadata operation. Moving an App to the trash only stops its credentials;
+deleting it for good unlinks its tables (the last read/write App may choose to
+soft-delete a table) and never reclaims shared business directories.
 
 ### App Container Startup
 

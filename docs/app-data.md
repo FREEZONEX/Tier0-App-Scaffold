@@ -6,14 +6,25 @@ collections, writing services that read or write records, adding live updates,
 or evolving a schema. Runtime wiring (UNS operations, call policy, error
 mapping) is in [platform-integration.md → App Data](platform-integration.md#app-data).
 
-Business data lives in Tier0 UNS collections owned by this App. There is no
-SQL database, ORM, connection string, migration or `db:push` step. Preview and
-the deployed App have **separate** collections built from the same
-declarations: Preview, the tier0 MCP and development Streams use the
-development collections; the deployed App and deployed Streams use the
-deployed ones, which publishing creates or widens before the new version goes
-live. Development records never reach the deployed App: deployed collections
-start empty, also on the first publish, and never receive `seed`.
+Business data lives in Tier0 UNS data tables (collections) of the workspace.
+The App links each table it uses through its data policy, read or readwrite,
+and declares every one of them in `src/data/collections.ts`. There is no SQL
+database, ORM, connection string, migration or `db:push` step.
+
+Every table has two faces. Preview, the tier0 MCP and draft Streams only touch
+the **draft face** (draft data); the published App and published Streams use
+the **published face** (published data), whose structure publishing creates or
+widens before the new version goes live. Draft records never reach the
+published App: a published face starts empty, also on the first publish, and
+never receives `seed`. The App key decides the face; App code never chooses
+one. Preview cannot write published data under any grant
+(`PREVIEW_PUBLISHED_WRITE_DENIED`); only a read link with "preview reads
+published data", turned on by the user, lets Preview read it.
+
+| `access` in the declaration | ensure | Records |
+|---|---|---|
+| `"readwrite"` (default) | alias not linked yet: creates the table (draft face in Preview) and links it to this App read/write; linked: widens it safely (a shared table waits for the user's confirmation) | read and write |
+| `"read"` | only checks that the linked table has the declared fields; never changes it; not linked yet: `COLLECTION_UNBOUND` | read only (`COLLECTION_READ_ONLY` locally on writes) |
 
 ## Declare collections
 
@@ -23,8 +34,8 @@ Set `directoryPath` to an array of directory names starting at the workspace
 root (1–16 segments, each 1–63 Unicode characters, without leading/trailing
 whitespace, `/` or NUL). Names are preserved exactly. The backend reuses those directories
 and creates missing levels in the same transaction as the collection. These
-are business directories shared by the workspace, not App-owned containers;
-collection ownership and permissions remain separate.
+are business directories shared by the workspace, not App containers; which
+Apps may use a table is decided by their links, not by its directory.
 
 For industrial data use the actual ISA-95 equipment hierarchy: Enterprise →
 Site → Area → Work Center (line, process cell, production unit or storage zone)
@@ -150,8 +161,9 @@ the field never expire. One TTL index per collection, on a single `path` and not
 Seed: baseline records with fixed `_id`s, coherent across lifecycle states,
 referencing each other by those IDs (`requireSeedRef()`), dates from
 `seedDate()` / `seedTimestamp()`; at most 1000 documents per collection. Seeds
-are written **once**, when the development collection is created (in atomic chunks of 200,
-retried safely); editing `seed` never changes an existing collection. The
+are written **once**, into the draft face when a readwrite declaration creates the table (in atomic chunks of 200,
+retried safely); editing `seed` never changes an existing collection. A read
+declaration cannot have `seed` (nor `indexes`). The
 build validates every seed document against its schema and unique indexes.
 Never insert baseline data from services (on startup, or when a list is empty).
 
@@ -209,57 +221,75 @@ Also available: `insertMany`, `updateMany`, `replaceOne`, `deleteOne`,
 (`insertOne` / `updateOne` / `replaceOne` / `deleteOne`), `distinct`, and
 `data.transact(...)`.
 
-### External authorized collections
+### Linked tables: read and readwrite
 
-When the App reads or writes a workspace collection or another App's collection
-granted in `appDataPolicy`, **do not** declare it in `src/data/collections.ts`
-and **never hard-code its physical `collectionId` UUID in source code**
-(hard-coded IDs break template preview, cross-workspace import, and live
-rebinding). Instead, give the grant a stable `alias` in `appDataPolicy` (unique
-per App, case-insensitive, never colliding with an owned collection alias) and
-reference it by `{ alias }`:
+Every table the App uses is declared, also a workspace table or a table
+another App created. A declaration is not a grant: the user (or Builder, see
+`AGENTS.md`) links the table to this App in `appDataPolicy` under the same
+`alias`, read or readwrite. **Never hard-code a physical `collectionId`** in
+source code (it breaks template preview, cross-workspace import and
+relinking); Preview and the published App resolve the same alias to different
+faces.
 
 ```ts
+// src/data/collections.ts
 import { z } from "zod";
-import { data } from "@/lib/data";
+import { defineCollection } from "@tier0/sdk-v2/data/define";
 
-const equipmentSchema = z.object({
-  code: z.string(),
-  name: z.string(),
+// A read link to an existing table: declare only the fields the App reads.
+export const equipment = defineCollection({
+  alias: "equipment_master",
+  access: "read",
+  name: "Equipment",
+  directoryPath: ["North Plant"], // where an import creates its own copy
+  schema: z.object({ code: z.string(), name: z.string() }),
 });
+```
 
-// Resolved at runtime from /uns/app/context; never ensured or seeded.
-const equipment = data.collection({ alias: "equipment_master", schema: equipmentSchema });
+```ts
+// a service
+import { data } from "@/lib/data";
+import { equipment } from "@/data/collections";
 
 export async function listEquipment() {
-  return equipment.find({}, { limit: 50 }).toArray();
+  return data.collection(equipment).find({}, { limit: 50 }).toArray();
 }
 
-// For time-series sample* operations, resolve the physical collectionId dynamically:
-export async function getTelemetryCollectionId() {
-  return data.resolveCollectionId({ alias: "telemetry_readings" });
+// time-series sample* operations take the current face's physical ID:
+export async function equipmentCollectionId() {
+  return data.resolveCollectionId(equipment);
 }
 ```
 
-- Works across `collection()`, `queryBatch`, `transact`, `aggregate` (`$lookup.from` /
-  `$unionWith.from`), and live updates (`useRecordChanges(["equipment_master"], reload)`).
-- When a workspace admin rebinds the `alias` to another collection in App settings →
-  Data, the SDK detects stale IDs and refreshes `/uns/app/context` automatically
-  without restarting the App.
-- When the alias is unbound (e.g. deferred on import, revoked, or source App trashed),
-  the SDK throws `DataError` with `code: "EXTERNAL_COLLECTION_UNBOUND"` (HTTP 503,
-  `details: { alias }`), which `withErrors` forwards as `{ error, code, requestId }`.
-  Render a clear empty/configuration-pending state in the UI when receiving
-  `code === "EXTERNAL_COLLECTION_UNBOUND"`.
-- External collections have no development copy: the alias resolves to the
-  same upstream collection in Preview and in the deployed App. Preview reads
-  it; record and sample writes fail with `PREVIEW_COLLECTION_READ_ONLY` (403,
-  `data.collectionId`) unless the user allowed development writes on that
-  grant, in which case Preview changes the real upstream records. Verify
-  writes to external collections after publishing, and do not work around the
-  refusal.
-- `src/streams/` templates cannot name an external alias: `{{collection:<alias>}}`
-  accepts only aliases declared in `src/data/collections.ts`.
+- Read declarations work everywhere a declaration does: `queryBatch`,
+  `transact` (reads only), `aggregate` (`$lookup.from` / `$unionWith.from`),
+  live updates (`useRecordChanges(["equipment_master"], reload)`) and
+  `src/streams/` placeholders (opened with `access: "read"` only).
+- Writes through a read declaration fail before anything is sent with
+  `COLLECTION_READ_ONLY` (403). If the App must write the table, declare it
+  `"readwrite"` and ask the user for a readwrite link.
+- Not linked yet (e.g. a new App, or an import that left it open): calls fail
+  with `COLLECTION_UNBOUND` (HTTP 503, `details: { alias, access }`), which
+  `withErrors` forwards as `{ error, code, requestId }`; the client checks
+  again at most every 30 s. Render a clear "data source not linked yet" state
+  and ask the user to link an existing table in App settings → Data. The
+  legacy undeclared form `data.collection({ alias })` still works and fails
+  with `EXTERNAL_COLLECTION_UNBOUND` instead; treat both codes alike.
+- The linked table lacks a declared field or has another type: Preview fails
+  calls on that alias with `COLLECTION_SCHEMA_INCOMPATIBLE` (409,
+  `details.missingPaths` / `typeConflicts`); the published App logs it and
+  keeps serving. Declare only fields the table has.
+- A readwrite declaration on a read link logs `GRANT_LEVEL_READ`; its writes
+  are refused by the platform.
+- Shared tables: when other Apps also link a table read/write, a widening
+  declaration is not applied automatically. ensure reports
+  `needsConfirmation`; Preview fails calls on that alias with
+  `SCHEMA_CONFIRMATION_REQUIRED` (409, `details.requestId`, `revision`,
+  `changes`, `affectedApps`) while other aliases keep working, and the
+  published App keeps serving the stored structure. Ask the user to confirm
+  with `tier0_schema_confirm` (it always asks; the agent cannot confirm by
+  itself), then retry. Publishing asks the user again for the published face.
+  A table only this App links read/write widens automatically.
 
 Combine independent, single-page reads (a list with its total, status chips,
 a lookup list) with `data.queryBatch`: up to 20 reads in
@@ -529,7 +559,7 @@ manually, do not touch data at import time, and do not cache your own
 "initialized" flags.
 
 A running process also recovers when a collection it uses disappears (a
-Preview reset deletes collections; a worker or admin may archive one): a call
+draft data reset recreates draft faces; a worker or admin may archive one): a call
 that UNS refuses with `COLLECTION_NOT_FOUND` or `COLLECTION_NOT_GRANTED` (the
 `data.reason` code) makes the data layer ensure again — recreating and reseeding what is missing — and retry the
 call once when a collection ID changed. This happens at most once per 30 s per
@@ -538,7 +568,9 @@ pages and `updateMany` / `deleteMany` continuations of the old collection fail
 instead of retrying; the next request uses the new collection.
 
 In Preview, a schema conflict or an ensure warning fails the request with the
-details; fix the declaration. The deployed App logs them and keeps serving.
+details; fix the declaration. The published App logs them and keeps serving.
+`needsConfirmation`, `incompatible` and `unbound` fail only calls on their own
+alias (see Linked tables above).
 `ignored` notes never fail a request: parts of storage wider than the
 declaration are logged as info, and `ANNOTATION_NOT_APPLIED` (an edited
 `.describe()` or collection `description` that ensure does not write) as a
@@ -564,8 +596,9 @@ remove per-record requests and combine independent page reads with
 
 ## Schema evolution
 
-Publishing applies each declaration to the deployed collections, and an
-older deployed build (still serving during a publish, or after a rollback)
+Preview applies declarations to draft faces; publishing applies them to the
+published faces (after the user confirms changes to shared tables), and an
+older published build (still serving during a publish, or after a rollback)
 cold-starts with its older declaration at any time. ensure therefore only
 **widens**: storage is the union of every declaration that ever ran, and every
 version's writes stay valid. Plan each change by its row:
@@ -574,13 +607,15 @@ version's writes stay valid. Plan each change by its row:
 |---|---|
 | Add an optional field (any depth, also inside array items), add an enum value, make a field optional, `int` → `number`, widen or remove `min`/`max`, add a unique key or a TTL index | Edit `collections.ts`; ensure applies it on next access. |
 | Change a `.describe()` text or the collection `description` | Edit `collections.ts`, then `schema:replace` through the tier0 MCP with `npm run data:schema -- <alias>` (`dryRun` first: expect `widened`; `narrowed` means storage holds more than this declaration, e.g. fields of another version — merge them into the body or stop). ensure keeps stored annotations and reports `ANNOTATION_NOT_APPLIED`; new fields and new collections take their descriptions on creation. |
-| Add a field every record must have | Add it `.optional()`, write it everywhere, backfill old records, then make it required with `schema:replace` once the deployed App writes it. |
+| Add a field every record must have | Add it `.optional()`, write it everywhere, backfill old records, then make it required with `schema:replace` once the published App writes it. |
 | Remove or rename a field | Stop using the old field in code (it may stay in storage); a new name is a new optional field. Backfill once through the tier0 MCP (`records:updateMany` with `$rename` / `$set`). |
 | Change a field's type | Use a new field name, backfill, read the old field as fallback. ensure never converts types (`SCHEMA_CONFLICT`). |
-| Remove an enum value, make an optional field required, drop a field from storage, remove a unique key or the TTL index, tighten `min`/`max` | Only after the deployed App no longer writes the old shape: `schema:replace` through the tier0 MCP, `dryRun` first. |
+| Remove an enum value, make an optional field required, drop a field from storage, remove a unique key or the TTL index, tighten `min`/`max` | Only after the published App no longer writes the old shape: `schema:replace` through the tier0 MCP, `dryRun` first. Only for a table this App alone links read/write; a shared table is changed by the user in the UNS console (`SHARED_SCHEMA_CHANGE_REQUIRES_USER`). |
 
-Never `deleteMany` or recreate a collection to "reset" a schema: it deletes the
-deployed App's data too. Changing `seed` does not reseed.
+Never `deleteMany` or recreate a collection to "reset" a schema. To start
+Preview over, the user resets draft data in the Builder data panel (published
+data is untouched). Changing `seed` does not reseed. Read declarations never
+change a table; drop or widen fields of a read link freely in code.
 
 ## Collections through the tier0 MCP
 
@@ -592,10 +627,11 @@ code to catch mistakes).
 | Need | Call (`/openapi/v2` prefix) |
 |---|---|
 | App ID, collections, grants, current schemas, revisions, index status, TTL and limits; per collection the platform's query indexes (`autoIndexes`) and up to 5 slow query shapes (`slowShapes`, each with an `advice.code`: `notIndexable` means rewrite the query, `indexed` / `building` name the covering index in `indexId`) | `POST /uns/app/context` with `{}` (whoami does not return the App ID) |
-| Preview a declaration change | `npm run data:schema` (includes every `directoryPath`), then `POST /uns/app/collections/ensure` with that body plus `"dryRun": true`; verify planned collection scopes before first creation |
+| Preview a declaration change | `npm run data:schema` (version 3, includes every `directoryPath`; read declarations carry `access: "read"`), then `POST /uns/app/collections/ensure` with its `collections` plus `"dryRun": true`; check each result's `status` (`needsConfirmation` lists `confirmation.affectedApps`) and verify planned scopes before first creation. Never send `expectedRevision`: App keys are refused (`EXPECTED_REVISION_NOT_ALLOWED`) |
+| A shared table's widening waits (`needsConfirmation`) | `tier0_schema_confirm` with the `requestId` from the ensure result: the user confirms or rejects in the card; then ensure again |
 | Narrow a schema | `npm run data:schema -- <alias>` for the target, then `POST /uns/app/collections/schema:replace` with `{ alias, recordSchema, indexes, expectedRevision, dryRun: true }`; repeat with `dryRun: false` |
 | Change descriptions of existing fields or the collection | Same as narrowing: `schema:replace` with the `npm run data:schema -- <alias>` body (status `widened`) |
-| Retire / bring back a collection | `POST /uns/app/collections/archive` or `restore` with `{ alias }`; at most 2000 records each (archive tombstones them, restore brings that batch back) |
+| Retire / bring back a collection | `POST /uns/app/collections/archive` or `restore` with `{ alias }` (this face only; a shared table answers `SHARED_SCHEMA_CHANGE_REQUIRES_USER`); at most 2000 records each (archive tombstones them, restore brings that batch back) |
 | One-off data fix or backfill | `POST /uns/collections/{collectionId}/records:updateMany` (collection ID from the context) |
 
 `expectedRevision` is the collection `revision` from `/uns/app/context` or an
@@ -609,7 +645,7 @@ to list new operations in `tier0_search`.
 | `INVALID_REQUEST` at `collections/<index>/directoryPath` | A new alias needs a valid business path. Inspect existing directories and resolve the actual scope; do not fall back to a root-level App folder. An App/module directory is valid within the known scope. |
 | `SCHEMA_CONFLICT` with `data.reason=DIRECTORY_PATH_CONFLICT` | A directory segment conflicts with existing metadata. Inspect it; do not overwrite, move or rename unrelated data, or append random suffixes. |
 | `DIRECTORY_PATH_NOT_APPLIED` (`ignored` note) | The alias already exists at another location. Ensure preserves it; a move requires a separate authorized metadata operation. |
-| `SCHEMA_CONFLICT` (409) | The declaration cannot be joined with storage; nothing changed. `data.conflicts` lists `{ alias, path, reason, current?, declared? }`: `TYPE_CONFLICT` → use a new field name; `LIMIT_EXCEEDED` → split the structure; `JOIN_UNSUPPORTED` → storage holds a node the declaration cannot widen (e.g. enum values outside its `min`/`max`), repair it with `schema:replace`; `OPEN_OBJECT` → use the generated body; `ALIAS_IN_USE` / `NAME_IN_USE` → pick another alias; `INVALID_INDEX` → fix the index. |
+| `SCHEMA_CONFLICT` (409) | The declaration cannot be joined with storage; nothing changed. `data.conflicts` lists `{ alias, path, reason, current?, declared? }`: `TYPE_CONFLICT` → use a new field name; `LIMIT_EXCEEDED` → split the structure; `JOIN_UNSUPPORTED` → storage holds a node the declaration cannot widen (e.g. enum values outside its `min`/`max`), repair it with `schema:replace`; `OPEN_OBJECT` → use the generated body; `ALIAS_IN_USE` → pick another alias; `NAME_IN_USE` → a table with this name exists in that folder: pick another name, or ask the user to link the existing table (never guess a binding); `INVALID_INDEX` → fix the index. |
 | `ANNOTATION_NOT_APPLIED` (`ignored` note) | Not an error: ensure keeps stored titles/descriptions. Apply the change with `schema:replace`. |
 | `REQUIRED_NOT_ENFORCED` (warning) | The declaration requires a field storage keeps optional. Make it optional again, or narrow with `schema:replace` after the backfill. |
 | `INDEX_BUILD_FAILED` (warning) | Existing records violate a new unique index. Fix the duplicates; the next ensure retries. |
@@ -620,15 +656,22 @@ to list new operations in `tier0_search`.
 | `REFERENCED` (409, replace) | A topic field still uses the path; remove that use first. |
 | `TEMPORARILY_UNAVAILABLE` | Retry the same request later. |
 | `APP_GRANT_REVOKED` (403) | A workspace admin removed this App's access (ensure, replace, archive); ensure does not re-grant. Ask the admin. |
-| `APP_QUOTA_EXCEEDED` (409) | `data.resource` says which per-App limit of 64 was hit: `collections` (active) → archive unused ones; `archivedCollections` (archive) → restore one or ask an admin to clean up. |
+| `APP_QUOTA_EXCEEDED` (409) | `data.reason=APP_LINK_LIMIT_EXCEEDED`: the App links 128 tables already; drop links it no longer uses. Otherwise `data.resource` names the limit: `archivedCollections` (archive) → restore one or ask an admin to clean up. |
 | `INDEX_QUOTA_EXCEEDED` (409) | Unique and TTL indexes alone fill the workspace's 500 (the platform gives up its own query indexes first; archiving keeps unique indexes). Drop unique keys or TTL indexes that are no longer needed with `schema:replace`. |
 | `INDEX_PREPARING` (503, `retry.safe`) | A `$lookup` into a large collection waits for the platform to build its join index (`retry.afterMs` about 30 s, nothing ran). Retry after that; do not add an index or rewrite the join. |
 | `COLLECTION_TOO_LARGE` (409, archive / restore) | More than 2000 records (`data.maxRecords`). Do not archive large collections; stop using them in code. |
 | `DUPLICATE_KEY` (409, restore) | A restored record collides with an active record on a unique index; nothing was restored. Fix the active record first. |
-| `NOT_FOUND` (404) | The alias is not one of this App's collections. |
+| `NOT_FOUND` (404) | The alias is not linked to this App. |
 | `data.reason` on record calls | `COLLECTION_NOT_GRANTED` (403): the grant does not cover the collection or operation; `COLLECTION_NOT_FOUND` (403/404): archived or deleted — the App's data layer re-ensures on both; `APP_PERMISSION_MISSING` (403, `data.missingPermission`): the key lacks e.g. `uns.delete`. Judge by these codes, never by message text. |
 | `DUPLICATE` (409, restore) | An active collection already uses the alias (`data.activeCollectionId`); archive it first. |
-| `FORBIDDEN` (403) | The key may not do this (another App's or a shared collection), or it was revoked. |
-| `PREVIEW_COLLECTION_READ_ONLY` (403) | Preview wrote a collection it does not own (an external alias, another App's or a shared collection, or this App's deployed data). Change that data in the console, or ask the user to allow development writes on the grant; never retry. |
-| `EXTERNAL_COLLECTION_UNBOUND` (503) | An external `{ alias }` reference is not currently bound in `appDataPolicy` (deferred on import, revoked, or source collection unavailable). Never ensured automatically; guide the user/admin to bind or clone a collection with that alias in App settings → Data. |
+| `FORBIDDEN` (403) | The key may not do this, or it was revoked. |
+| `PREVIEW_PUBLISHED_WRITE_DENIED` (403) | Preview tried to write published data. No grant allows it; write in Preview to draft data only and verify published writes after publishing. Never retry. |
+| `PREVIEW_PUBLISHED_READ_DENIED` (403) | Preview read published data without a read link that has "preview reads published data" turned on (only the user can turn it on). |
+| `DEPLOYED_DRAFT_ACCESS_DENIED` (403) | The published App touched a draft face, e.g. an ID copied from Preview. Use declarations, never IDs. |
+| `COLLECTION_NOT_PUBLISHED` (409) | The table has no published face yet; publishing the App activates it. |
+| `SHARED_SCHEMA_CHANGE_REQUIRES_USER` (403, `data.affectedApps`) | `schema:replace` / `archive` / `restore` on a table other Apps also link read/write; only the user can do it in the UNS console. |
+| `COLLECTION_READ_ONLY` (403, local) | A write through a read declaration; nothing was sent. |
+| `SCHEMA_CONFIRMATION_REQUIRED` (409, Preview) | A shared table's widening waits for the user; `tier0_schema_confirm` with `details.requestId`, then retry. |
+| `COLLECTION_SCHEMA_INCOMPATIBLE` (409, Preview) | The read-linked table lacks declared fields (`details.missingPaths` / `typeConflicts`). |
+| `COLLECTION_UNBOUND` / `EXTERNAL_COLLECTION_UNBOUND` (503) | No table is linked to this read declaration (or legacy undeclared `{ alias }`). Never created automatically; ask the user to link an existing table in App settings → Data. |
 | `APP_NOT_READY` (503) | The platform is still preparing a freshly imported App; retry shortly. |
