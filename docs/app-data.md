@@ -251,6 +251,15 @@ export async function getTelemetryCollectionId() {
   `details: { alias }`), which `withErrors` forwards as `{ error, code, requestId }`.
   Render a clear empty/configuration-pending state in the UI when receiving
   `code === "EXTERNAL_COLLECTION_UNBOUND"`.
+- External collections have no development copy: the alias resolves to the
+  same upstream collection in Preview and in the deployed App. Preview reads
+  it; record and sample writes fail with `PREVIEW_COLLECTION_READ_ONLY` (403,
+  `data.collectionId`) unless the user allowed development writes on that
+  grant, in which case Preview changes the real upstream records. Verify
+  writes to external collections after publishing, and do not work around the
+  refusal.
+- `src/streams/` templates cannot name an external alias: `{{collection:<alias>}}`
+  accepts only aliases declared in `src/data/collections.ts`.
 
 Combine independent, single-page reads (a list with its total, status chips,
 a lookup list) with `data.queryBatch`: up to 20 reads in
@@ -620,5 +629,6 @@ to list new operations in `tier0_search`.
 | `data.reason` on record calls | `COLLECTION_NOT_GRANTED` (403): the grant does not cover the collection or operation; `COLLECTION_NOT_FOUND` (403/404): archived or deleted — the App's data layer re-ensures on both; `APP_PERMISSION_MISSING` (403, `data.missingPermission`): the key lacks e.g. `uns.delete`. Judge by these codes, never by message text. |
 | `DUPLICATE` (409, restore) | An active collection already uses the alias (`data.activeCollectionId`); archive it first. |
 | `FORBIDDEN` (403) | The key may not do this (another App's or a shared collection), or it was revoked. |
+| `PREVIEW_COLLECTION_READ_ONLY` (403) | Preview wrote a collection it does not own (an external alias, another App's or a shared collection, or this App's deployed data). Change that data in the console, or ask the user to allow development writes on the grant; never retry. |
 | `EXTERNAL_COLLECTION_UNBOUND` (503) | An external `{ alias }` reference is not currently bound in `appDataPolicy` (deferred on import, revoked, or source collection unavailable). Never ensured automatically; guide the user/admin to bind or clone a collection with that alias in App settings → Data. |
 | `APP_NOT_READY` (503) | The platform is still preparing a freshly imported App; retry shortly. |

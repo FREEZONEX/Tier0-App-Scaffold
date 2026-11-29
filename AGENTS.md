@@ -215,7 +215,11 @@ Rules that always hold:
   `seed`, refreshes on admin rebind without restart, and throws `DataError`
   with `code: "EXTERNAL_COLLECTION_UNBOUND"` (HTTP 503) when unbound or
   revoked; handle that code in the UI with a clear "data source not bound yet"
-  empty state instead of crashing.
+  empty state instead of crashing. An external alias resolves to the same
+  upstream collection in Preview and in the deployed App (it has no
+  development copy), so Preview only reads it: writes fail with
+  `PREVIEW_COLLECTION_READ_ONLY` (403) unless the user allowed development
+  writes on that grant, and then they change the real upstream records.
 - `indexes` holds only genuine business unique keys and TTL — omit it by
   default. All indexes share the workspace's 500-index physical quota (each
   unique key uses 1, a business-field TTL uses 2, archived collections keep
@@ -622,6 +626,8 @@ records) is declared in code, not created by hand:
 - Name collections only as `{{collection:<alias>}}` with an alias from
   `src/data/collections.ts`, e.g.
   `api.uns.use({ collectionId: "{{collection:work_orders}}", access: "write" })`.
+  External `{ alias }` grants are not declared there, so `src/streams/`
+  cannot name them (publishing reports `STREAM_COLLECTION_ALIAS_UNKNOWN`).
   Never write a collection ID or a request code (`stream.<32 hex>`) anywhere
   in `src/`: development and deployed copies have different ones.
 - App server code calls an entry by name:
