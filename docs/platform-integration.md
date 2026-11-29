@@ -2,12 +2,15 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` is the npm release `0.20.0`, pinned exactly in
+The unified `@tier0/sdk-v2` is pinned to `0.21.0` in
 `package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
 only employee visitors. The lockfile records its registry URL and
 integrity, and tests check both; installation alone does not prove a live
 deployment.
+For local verification before SDK publication, install the exact SDK
+tarball through the local npm cache. Verify the registry artifact and refresh
+the lockfile integrity before distributing the scaffold.
 The SDK must preserve `directoryPath` in collection ensure payloads (Backend
 `app-collections/2`); follow [the directory rollout plan](collection-directory-release.md)
 before distributing the template or deploying its backend dependency.
@@ -16,6 +19,28 @@ Read `node_modules/@tier0/sdk-v2/skills/tier0-sdk-v2/SKILL.md` before SDK
 work, then follow its nested domain Skill for the operation. The installed
 package's types and Skills describe this version; an SDK repository update
 alone neither upgrades the App nor refreshes platform-managed Skills.
+
+### Platform text size
+
+New Apps mount `PlatformTextSizeSync` in `src/routes/__root.tsx` to read the
+embedded platform host's S, M or L preference through `@tier0/sdk-v2/page-runtime`.
+This requires front door runtime 2.3.0 or later. Direct opens and older hosts
+use the App's default style. The preference changes typography in place and
+keeps the current route, focus and unsubmitted form state.
+
+Use the shared semantic text classes and control tokens for visible headings,
+labels, tables, inputs, buttons and dialogs. When a design needs a custom
+font size, apply `var(--tier0-platform-text-offset, 0px)` to its base size and
+allow long text to wrap. Keep print layouts and custom chart rendering on their
+own layout contracts.
+
+To align an existing App, pin the SDK and update its lockfile, then copy
+`src/lib/platform-text-size.ts` and mount `<PlatformTextSizeSync />` once in
+its root document. Keep the front door script in the root head and adapt the
+existing typography tokens in `src/styles/globals.css`, including mobile
+variants. Open the App through Launchpad and verify S, L and M with an active
+form and a dialog. Verify that a direct open uses the App defaults. Redeploy
+the aligned App through its existing release workflow.
 
 HTTP Sources use `http-api` with `config.role: client | server`. New Source
 configurations omit `configVersion`; native Stream documents use
@@ -192,10 +217,6 @@ import { loadTier0Sdk } from "@/lib/tier0";
 
 const { createClient } = await loadTier0Sdk();
 const tier0 = createClient();
-// This App's own Stream (src/streams/orders.ts, entry "approve"):
-const approve = tier0.streams.requests.use({ stream: "orders", entry: "approve" });
-const approved = await approve.invoke({ orderId });
-// A workspace Stream another team published:
 const request = tier0.streams.requests.use({ code: "pump.start" });
 const contract = await request.describe();
 const result = await request.invoke({ speed: 10 }, { idempotencyKey: commandId });
@@ -206,23 +227,6 @@ await topic.publish({ state: "ready" });
 await subscription.dispose();
 await tier0.dispose();
 ```
-
-`{ stream, entry }` addresses a Stream declared in `src/streams/`. The
-platform deploys a development and a deployed copy of each declaration, with
-different request codes, and injects the map
-`TIER0_STREAM_REQUEST_CODES` (`{"v":1,"codes":{"<stream>/<entry>":"<code>"}}`)
-into Preview and deployments; the SDK reads it on every call. A missing
-entry rejects with `STREAM_REQUEST_ENTRY_UNMAPPED` (`execution: "notStarted"`)
-before any request: deploy the development Stream and restart Preview, or
-publish. `{ code }` stays for Streams this App does not declare.
-
-Development copies of `src/streams/` Streams cannot publish business
-messages, because message topics are shared by the whole workspace: deploying
-a development Stream with a publish declaration
-(`api.stream.messages.use({ topic, access: "publish" })`) is refused with
-`PREVIEW_EXTERNAL_WRITE_DENIED`, while subscriptions work. Keep publishing in
-a Stream of its own, and verify it in the deployed App after publishing;
-Preview cannot exercise it.
 
 Do not configure broker URLs, service tokens, seeds or arbitrary workspace
 identities. Stream requests and messages are fixed capabilities of every App,
@@ -523,7 +527,6 @@ These variables are platform-driven. Local development does not need them.
 | `TIER0_WORKSPACE_ID` | — | Workspace of the App; the SDK uses it for MQTT |
 | `TIER0_LLM_BASE_URL` | `tier0Model()` throws a 503 `HttpError` ("AI is not configured") | The workspace token gateway (OpenAI-compatible, ends in `/v1`); used only by `@/services/ai/provider` |
 | `TIER0_LLM_API_KEY` | Same as `TIER0_LLM_BASE_URL` | A placeholder, not a secret: the platform's egress adds the workspace key, so App code never holds an LLM key |
-| `TIER0_STREAM_REQUEST_CODES` | `streams.requests.use({ stream, entry })` rejects with `STREAM_REQUEST_ENTRY_UNMAPPED` | Not a secret. JSON map from `<stream>/<entry>` of this App's `src/streams/` declarations to the request codes of this environment; absent when none is deployed |
 | `TIER0_RUNTIME` | No `scope` on member queries (local development) | `deployed` or `preview`; selects the member `scope`. Without `TIER0_API_KEY` the SDK would switch to its platform proxy mode, which the platform does not use today; any other value without a key is a configuration error |
 
 Only `TIER0_API_KEY` is a secret; the others are identifiers, addresses or
