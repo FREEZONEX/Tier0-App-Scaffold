@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BackButton, type BackTarget } from "@/components/ui/back-button";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 
 /**
  * PageHeader — compact page opening: optional back button, optional short
@@ -30,9 +31,11 @@ export function PageHeader({
   actions,
   back,
   className,
+  ...rest
 }: PageHeaderProps) {
   return (
     <div
+      {...sourceProps(rest)}
       className={cn(
         "flex min-w-0 flex-col gap-3 pb-1 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-x-6",
         className,
