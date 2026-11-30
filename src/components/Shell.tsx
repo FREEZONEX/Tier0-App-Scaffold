@@ -21,6 +21,7 @@ import { Popover } from "@/components/kit/ui/popover";
 import { Tooltip } from "@/components/kit/ui/tooltip";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import type { AppUser } from "@/lib/users";
 import { APP_ICON, APP_NAME, filterSidebarModules } from "@/lib/app-chrome";
 import { useUiText } from "@/lib/locale";
@@ -195,6 +196,7 @@ export function Shell({
   children,
   /** Gallery / chrome demos: render only the collapsible sidebar rail. */
   sidebarOnly = false,
+  ...rest
 }: {
   modules?: NavModule[];
   user?: AppUser | null;
@@ -572,14 +574,14 @@ export function Shell({
 
   if (sidebarOnly) {
     return (
-      <div className="flex h-full min-h-[560px] overflow-hidden rounded-[4px] border border-border bg-background text-foreground shadow-xs">
+      <div {...sourceProps(rest)} className="flex h-full min-h-[560px] overflow-hidden rounded-[4px] border border-border bg-background text-foreground shadow-xs">
         {renderSidebar({ isCollapsed: collapsed, showCollapseControl: true })}
       </div>
     );
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+    <div {...sourceProps(rest)} className="flex h-dvh overflow-hidden bg-background text-foreground">
       <div className="hidden md:block">
         {renderSidebar({ isCollapsed: collapsed, showCollapseControl: true })}
       </div>

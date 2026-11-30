@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 
 /* ------------------------------------------------------------------ */
 /* Empty                                                               */
@@ -41,10 +42,11 @@ export interface EmptyProps {
   className?: string;
 }
 
-export function Empty({ description = "暂无数据", image, size = "md", children, className }: EmptyProps) {
+export function Empty({ description = "暂无数据", image, size = "md", children, className, ...rest }: EmptyProps) {
   const small = size === "sm";
   return (
     <div
+      {...sourceProps(rest)}
       className={cn(
         "flex flex-col items-center justify-center text-center",
         small ? "gap-1.5 px-3 py-4" : "gap-2 px-4 py-8",
@@ -93,11 +95,12 @@ function Spinner({ size }: { size: "sm" | "md" | "lg" }) {
   );
 }
 
-export function Spin({ spinning = true, size = "md", tip, children, className }: SpinProps) {
+export function Spin({ spinning = true, size = "md", tip, children, className, ...rest }: SpinProps) {
   if (children === undefined) {
     if (!spinning) return null;
     return (
       <span
+        {...sourceProps(rest)}
         role="status"
         aria-live="polite"
         className={cn("inline-flex flex-col items-center justify-center gap-2 text-brand", className)}
@@ -108,7 +111,7 @@ export function Spin({ spinning = true, size = "md", tip, children, className }:
     );
   }
   return (
-    <div className={cn("relative min-w-0", className)} aria-busy={spinning || undefined}>
+    <div {...sourceProps(rest)} className={cn("relative min-w-0", className)} aria-busy={spinning || undefined}>
       <div className={cn("transition-opacity duration-200", spinning && "pointer-events-none opacity-50")}>
         {children}
       </div>

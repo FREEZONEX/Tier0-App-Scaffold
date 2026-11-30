@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { FOCUS_FILL } from "@/lib/interaction";
 import { Select } from "@/components/kit/ui/select";
 
@@ -52,6 +53,7 @@ export function Pagination({
   disabled = false,
   hideOnSinglePage = false,
   className,
+  ...rest
 }: PaginationProps) {
   const [jumpText, setJumpText] = useState("");
   const totalPages = Math.max(1, Math.ceil(Math.max(0, total) / Math.max(1, pageSize)));
@@ -89,6 +91,7 @@ export function Pagination({
 
   return (
     <nav
+      {...sourceProps(rest)}
       aria-label="分页"
       className={cn("flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 text-sm", className)}
     >

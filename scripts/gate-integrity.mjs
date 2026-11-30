@@ -58,6 +58,14 @@ const LOCKED_FILES = [
   "src/lib/visitor.ts",
   "src/lib/server-fn-policy.ts",
   "src/routes/api/auth/me.ts",
+  // Preview source locations (data-tier0-src): dev-only injection, its build
+  // check and the forwarding contract of the shipped components.
+  "scripts/source-locations.mjs",
+  "scripts/source-location-build-check.mjs",
+  "src/lib/source-location.ts",
+  "tests/source-locations.test.mjs",
+  "tests/source-locations-dev.test.mjs",
+  "tests/source-forwarding.test.tsx",
 ];
 
 // Normalize line endings so pins hold across git autocrlf configurations.
