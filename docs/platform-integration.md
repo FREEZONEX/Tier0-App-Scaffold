@@ -449,10 +449,12 @@ the gateway maps each alias to a real model of the workspace:
 
 When unsure, use `default`. Any other alias throws (the type is
 `Tier0ModelAlias`). A string model id (`model: "openai/..."`) would go to the
-AI SDK's own global gateway, not the workspace; never use one. For local
-development export both variables in your shell (an OpenAI-compatible endpoint
-that knows both aliases, and a key of your own); never write them into
-`.env.example` or source.
+AI SDK's own global gateway, not the workspace; never use one. In local git
+development (Tier0 MCP `.env`), the platform never issues workspace LLM keys, so
+`tier0Model()` throws a 503 `HttpError` ("AI is not configured") locally. If you
+want to exercise AI against your own OpenAI-compatible endpoint locally, export
+both variables in your shell (never write them into `.env.example`, `.env`
+committed to git, or source).
 
 ```ts
 // src/services/ai/summary.ts — server only
@@ -542,6 +544,31 @@ resolves to `local-app`, a placeholder that must never be treated as the app's
 identity; Preview and deployed runs always carry the platform value. Tier0 SDK
 variables are injected by the platform during deployment. Do not place them in
 `.env.example`, and do not generate application UI for end users to edit them.
+
+### Local Development (`.env` via Tier0 MCP)
+
+When developing an App locally through the Tier0 git workflow, obtain a
+dedicated local development Key and `.env` from Tier0 MCP
+(`/apps/dev-credentials/create`). The generated `.env` sets `TIER0_API_HOST`,
+`TIER0_APP_ID`, and `TIER0_API_KEY` only:
+
+- **Draft data only**: the dedicated local development Key is a preview-scoped
+  App credential (`usage_type=local_dev`, requires `app.env-split` enabled and
+  fails closed with 403 if disabled). The gateway allowlist permits only this
+  App's draft data operations (`dataAppContext`, `ensure`, draft record/sample
+  reads and writes, plus read-only published reads when a `read` link enables
+  `previewReadsPublished`). Published writes, `schema:replace` / `archive` /
+  `restore`, files, members, notifications, Sources, and Streams are blocked
+  with 403 (`local_dev_key_route_forbidden`).
+- **Do not set `TIER0_RUNTIME`**: it is platform-only. Leaving it unset lets
+  `@tier0/sdk-v2/data` follow `NODE_ENV !== "production"` preview behavior and
+  ensures `appTopic()` throws outside Preview and deployments so local runs
+  cannot connect to cluster MQTT.
+- **No local workspace AI**: the platform never issues workspace LLM keys to
+  local machines; `tier0Model()` throws a 503 `HttpError` locally.
+- **Keep secrets out of git**: `.env*` is gitignored (`!.env.example` only).
+  Never commit `.env`, API keys, git tokens, or private keys; `git push` runs
+  secret scanning across all newly introduced blobs.
 
 ### Agent-registered visual assets
 

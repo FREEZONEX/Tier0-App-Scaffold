@@ -28,7 +28,9 @@ target application instead of being constrained by a fixed template library.
 
 ```bash
 npm install
-export TIER0_API_HOST=<gateway host> TIER0_API_KEY=<personal or external App key>   # local development only
+# Local development only: write the gitignored .env from Tier0 MCP
+# (/apps/dev-credentials/create: TIER0_API_HOST, App ID, TIER0_API_KEY;
+# do NOT set TIER0_RUNTIME) or export TIER0_API_HOST and TIER0_API_KEY in your shell.
 npm run dev               # -> http://localhost:5173
 ```
 
@@ -87,11 +89,20 @@ and disabled policies and verifying effective App access (see `AGENTS.md`). MQTT
 `apps/<App id>/<preview|deployed>/…`; build them with `appTopic()` from
 `@tier0/sdk-v2/mq`.
 
-For local development set `TIER0_API_HOST` and `TIER0_API_KEY` yourself, using a
-personal key or an external App's key. In Preview and deployments the platform
-sets them. Do not set `TIER0_RUNTIME` locally (only the platform sets it; it
-also selects the member scope and the front door behavior), so `appTopic()`
-throws outside Preview and deployments.
+For local git / external-Agent development, request a dedicated local
+development Key and `.env` from the Tier0 MCP (`/apps/dev-credentials/create`,
+providing `TIER0_API_HOST`, the App ID, and `TIER0_API_KEY`; `.env*` is
+gitignored and must never be committed). That key accesses this App's **draft
+data** only (`ensure` and draft record reads/writes, plus read-only published
+reads when a `read` link enables `previewReadsPublished`); published writes,
+`schema:replace` / `archive` / `restore`, files, members, notifications, and
+Streams are blocked (403). In Preview and deployments the platform sets all
+runtime variables automatically. Do **not** set `TIER0_RUNTIME` locally (only
+the platform sets it; it selects member scope and front door behavior, and
+leaving it unset makes `appTopic()` throw to prevent local cluster MQTT
+connections). App AI (`tier0Model()`) is unavailable locally (throws a 503
+`HttpError`) because the platform never issues workspace LLM keys for local
+development.
 
 If the platform explicitly requires browser-side Vite env access, the runtime
 is responsible for injecting `VITE_TIER0_*`. Generated apps should not turn

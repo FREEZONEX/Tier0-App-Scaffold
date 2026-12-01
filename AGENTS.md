@@ -517,6 +517,18 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   itself. Never read, copy, log or return it from App code, put it into
   `.env.example`, collections, pages or user-facing settings, or generate or
   hard-code a key.
+- **Local git development (external Agent)**: request a dedicated local
+  development Key and gitignored `.env` via Tier0 MCP
+  (`/apps/dev-credentials/create`, setting `TIER0_API_HOST`, `TIER0_APP_ID`,
+  and `TIER0_API_KEY`). That key accesses this App's **draft data** only
+  (`ensure` and draft record reads/writes; published writes,
+  `schema:replace`/`archive`/`restore`, files, members, notifications, and
+  Streams are blocked with 403). Never set `TIER0_RUNTIME` locally
+  (platform-only; leaving it unset makes `appTopic()` throw to block local
+  cluster MQTT), and never commit `.env*` files, keys, or secrets (git pushes
+  are scanned across all new blobs). App AI (`tier0Model()`) is unavailable
+  locally (503 `HttpError`) because the platform never issues workspace LLM
+  keys to local machines.
 - Scripts and App code call the platform through the SDK, never with a
   hand-written `fetch` / `curl` to `TIER0_API_HOST`.
 - Every App has the same fixed platform capabilities: members, notifications
