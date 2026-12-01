@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { FOCUS_FILL } from "@/lib/interaction";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Tag } from "@/components/kit/ui/tag";
@@ -101,6 +102,7 @@ export function StatCard({
   onClick,
   active = false,
   className,
+  ...rest
 }: StatCardProps) {
   const interactive = typeof onClick === "function";
   const body = (
@@ -163,6 +165,7 @@ export function StatCard({
   if (interactive) {
     return (
       <button
+        {...sourceProps(rest)}
         type="button"
         data-tone={tone}
         aria-pressed={active}
@@ -175,7 +178,7 @@ export function StatCard({
   }
 
   return (
-    <div data-tone={tone} className={surface}>
+    <div {...sourceProps(rest)} data-tone={tone} className={surface}>
       {body}
     </div>
   );

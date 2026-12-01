@@ -28,8 +28,8 @@
     "scripts/route-smoke.mjs": "da51585d9a8e9db9dc04e5d039f168539bfa89bd7dd51794437a4b62e016507b",
     "scripts/route-nesting.mjs": "3b6b33dda03adcd2083e7f5cbfab02e4fdae98c1991451d7d7d1360dfc42677d",
     "scripts/responsive-contract.mjs": "dcde5d6bf6da9e383dd388f9640a3a751e84ed5e95a2f49e4fa45c5c40cad584",
-    "scripts/post-build-verify.mjs": "b45e7516b08de3218bb7ee9479a503109f5ccce703cada10381ce0de3e534fc9",
-    "scripts/gate-integrity.mjs": "fc78c22eb8d14318804ab307feaebd7c1a8f5715e37d949c1b8fb2de2522e882",
+    "scripts/post-build-verify.mjs": "518f3082ca6c5200fa5bf90a331bdf02bbc62cb480d349522ec1cd53434d7e85",
+    "scripts/gate-integrity.mjs": "966ada11cfd7ba4026ced9d5b45bd1ba39c4bffc06f840ba29f35ae22fb56031",
     "scripts/scaffold-version.mjs": "f1163c8d3c30c9889a248cd57cc2b75313120608ea460842c32761c1479aaef8",
     "scripts/legacy-db-gate.mjs": "14e141fc96e47b57b32f92ef600165d47be337c537a066b35c8d669a28a842cb",
     "src/lib/data/index.ts": "33278612e5cba21e1251ea07014f6360f6878ca5e019204c7023efc4e80c2f5c",
@@ -40,6 +40,12 @@
     "src/lib/auth.ts": "c1db810652b41e057c82ce9e65b60af486e5bf601e738687fdcc3e16bb74ecc6",
     "src/lib/visitor.ts": "ff7e0ff30a0e7c154f885d6c83853a52fcde850ec8e1dd37195ba4e9b15091e8",
     "src/lib/server-fn-policy.ts": "5799ad31eb8641dcbb3324ff425e1c7a3ec5c2a8f8d0651ff6ed75eccea107ee",
-    "src/routes/api/auth/me.ts": "8ba37c255f277a6dd53c6667d3ee2ccab0d21cc1bc0bfce37bbddbb362c8a0d7"
+    "src/routes/api/auth/me.ts": "8ba37c255f277a6dd53c6667d3ee2ccab0d21cc1bc0bfce37bbddbb362c8a0d7",
+    "scripts/source-locations.mjs": "41599b414e56a2a5a15a79427fd156e0e7211303975dfa2c64063e766e031eb8",
+    "scripts/source-location-build-check.mjs": "d0a1c4f5402807546cc00aff04f9fefcee632db20024526ff1b2cf5e0023ce7b",
+    "src/lib/source-location.ts": "f593f5b0a43dbc3ae2c05e4eaac956a960817b5e5f75740ab86ba570a59d605a",
+    "tests/source-locations.test.mjs": "912fa6623d148b97419b6e7f6e524416b0b4e145fe7d0a80a497cad893301deb",
+    "tests/source-locations-dev.test.mjs": "b1b51cfc8f8460c96c89a052e7ea0eebe5100cb01451da8245f728a494517ee6",
+    "tests/source-forwarding.test.tsx": "a1006c8dc3301cc15a74619afd143c3a56a4b8139fbdae538d63a2602fc6161c"
   }
 }

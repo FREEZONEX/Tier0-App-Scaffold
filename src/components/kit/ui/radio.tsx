@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { CONTROL_FIXED_HEIGHT, CONTROL_TEXT, type ControlSize } from "@/components/kit/ui/control-styles";
 import { useControllableState } from "@/components/kit/ui/floating";
 import type { OptionItem } from "@/components/kit/ui/types";
@@ -42,6 +43,7 @@ export function RadioGroup<V extends string | number = string | number>({
   name,
   className,
   "aria-label": ariaLabel,
+  ...rest
 }: RadioGroupProps<V>) {
   const generatedName = useId();
   const groupName = name ?? generatedName;
@@ -55,6 +57,7 @@ export function RadioGroup<V extends string | number = string | number>({
   if (optionType === "button") {
     return (
       <div
+        {...sourceProps(rest)}
         role="radiogroup"
         aria-label={ariaLabel}
         className={cn("inline-flex max-w-full items-stretch", block && "flex w-full", className)}
@@ -109,6 +112,7 @@ export function RadioGroup<V extends string | number = string | number>({
 
   return (
     <div
+      {...sourceProps(rest)}
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(

@@ -151,8 +151,9 @@ artifact.toml                  platform build/run contract
 Do not modify generated `src/routeTree.gen.ts`. Preserve `src/start.ts`,
 `src/router.tsx`, `src/lib/data/**`, Gateway/auth helpers, the health,
 manifest, auth and `api/uns/subscribe` routes, the root document structure,
-production entry, and existing Vite SSR policy unless the user explicitly asks
-for platform/runtime work.
+production entry, existing Vite SSR policy and the Preview source-locations
+plugin (`scripts/source-locations.mjs`) unless the user explicitly asks for
+platform/runtime work.
 
 Write temporary source copies, backups, and reports to `.tier0-output/` at the
 workspace root. It is not committed and is left out of source downloads.
@@ -430,6 +431,12 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   `src/styles/globals.css`, no `tailwind.config.js` or second design system.
 - Never import `gallery/fixtures.ts` into an app; enabled inputs use white
   surfaces, gray fill only for disabled controls.
+- In Preview (`vite dev`) every JSX element of App code carries
+  `data-tier0-src="<path>:<line>:<column>"`. When the user picks an element in
+  the Preview, it reaches you with that location: open that line first. Never
+  write, read or style on `data-tier0-src`; production builds never have it.
+  When you change a shipped component's root element, keep its
+  `{...sourceProps(rest)}` (`src/lib/source-location.ts`).
 
 ## Tier0 SDK and Platform
 
