@@ -68,7 +68,6 @@
     "@eslint/js": "^9.39.0",
     "@tailwindcss/vite": "^4.2.4",
     "@tanstack/eslint-plugin-router": "^1.161.0",
-    "@tanstack/router-plugin": "^1.167.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
