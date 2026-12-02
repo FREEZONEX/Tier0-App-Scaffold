@@ -228,6 +228,21 @@ function RecordForm() {
 
 提交前调用 `formRef.current?.validate()`；通过后由应用保存。表格区块使用 `type: 'table'`，数据放在 `value[section.key]`。明细行的 `__key` 只用于界面，提交时用 `stripRowKeys()` 去除。业务字段计算、提交事务和后端校验仍由应用负责。
 
+## 打印与附件
+
+- **打印**一律用 `PrintSheet`（`@/components/kit/ui/print-sheet`）：A4 纸、12 mm 页边距、每条记录一页，只打印传入的页面，不带页面背景或周围内容。`layout="LABEL"` 是带二维码的标签（`qrValue` 即二维码内容，比如设备编号），`layout="CARD"` 是字段表格加明细表。它不需要数据服务：传 `pages`，再由打印按钮调用 `window.print()`；`preview={false}` 时页面上不显示，只出现在打印输出里。同一时间只渲染一个 `PrintSheet`。按打印模板批量打印用 `PrintDialog`，它内部就是 `PrintSheet`，并需要下文适配器提供 `print-templates` / `print/render`。不要自己写打印 CSS。
+
+```tsx
+import { PrintSheet } from '@/components/kit/ui/print-sheet';
+import { Button } from '@/components/ui/button';
+
+const pages = [{title: '设备标签', qrValue: device.code, header: [{label: '设备编号', value: device.code}, {label: '设备名称', value: device.name}], detail: null}];
+<PrintSheet pages={pages} layout="LABEL" />
+<Button variant="primary" onClick={() => window.print()}>打印标签</Button>
+```
+
+- **附件查看**用 `AttachmentUpload readOnly`（`@/components/kit/ui/upload`）：点文件名时图片打开 `ImagePreview`、PDF 打开 `FilePreview`，其他类型直接下载，每行另有下载按钮。每个附件的 `url` 指向 App 自己的服务端路由，由它按 App 角色检查读取权限后从平台文件存储取文件，预览和下载共用这一个路由；不要把文件存储路径交给浏览器。路由写法见 `docs/platform-integration.md` → Attachments。解除关联、删除等管理操作放在列表之外，按权限显示。
+
 ## 数据与权限适配
 
 纯展示/受控组件不需要服务。关联选择、列表、配置、导入导出与打印等组件需要 `ComponentKitProvider`：

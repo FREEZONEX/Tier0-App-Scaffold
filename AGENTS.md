@@ -400,6 +400,13 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   canvas; do not wrap it in a decorative `Card` / `PageCard`. Keep the single
   `page-shell` inset. Use another composition only when the
   user asks or the workflow does not fit, and record why.
+- Print with `PrintSheet` (`@/components/kit/ui/print-sheet`; A4, 12 mm
+  margins, one page per record, nothing of the surrounding page) or, for
+  template printing, `PrintDialog`; never write print CSS yourself. Show
+  attachments with `AttachmentUpload readOnly` (image and PDF preview,
+  download), each file served by one App route that checks the App role first.
+  See `docs/component-kit.md` → 打印与附件 and `docs/platform-integration.md`
+  → Attachments.
 - Wrap every ordinary `_app` workspace page in
   `<div className="page-shell ...">`; no second outer `px-*` / `py-*` layer.
   Station, review and monitor layouts own their spacing.

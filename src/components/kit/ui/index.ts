@@ -111,6 +111,7 @@ export {
   type ImageThumbsProps,
 } from "@/components/kit/ui/upload";
 export { ImagePreview, FilePreview, type ImagePreviewProps, type FilePreviewProps } from "@/components/kit/ui/preview";
+export { PrintSheet, PRINT_CSS, type PrintSheetProps, type PrintPage, type PrintLayout } from "@/components/kit/ui/print-sheet";
 
 // Shared types & helpers
 export type { OptionItem, MenuItem, TreeNode, TagTone, TabItem } from "@/components/kit/ui/types";
