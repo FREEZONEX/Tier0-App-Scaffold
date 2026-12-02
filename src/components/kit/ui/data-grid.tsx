@@ -199,7 +199,7 @@ interface DisplayRow<Row> {
 }
 
 const BORDER = "border-[var(--tier0-border-secondary)]";
-const HEADER_BG = "bg-[var(--card)]";
+const HEADER_BG = "bg-[color-mix(in_srgb,var(--card)_42%,var(--muted))]";
 
 interface LayoutCell<Row> {
   kind: "selection" | "index" | "data" | "filler";
@@ -700,7 +700,7 @@ export function DataGrid<Row>({
                     scope="col"
                     style={stickyStyle(cell)}
                     className={cn(
-                      "sticky top-0 z-[2] h-10 border-b border-border/80 bg-muted/40 px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-foreground",
+                      "sticky top-0 z-[2] h-10 border-b border-border/80 px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
                       BORDER,
                       HEADER_BG,
                       cell.sticky && "z-[3]",

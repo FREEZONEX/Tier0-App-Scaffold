@@ -59,12 +59,12 @@ export interface ChatDockProps {
 /**
  * ChatDock — ReUI ai-chat-2 / ai-chat-12: assistant beside the page.
  * Desktop keeps a full-height right rail with a drag handle; below md it
- * becomes a Drawer. Collapsing the rail leaves 「打开助手」 on the main pane.
+ * becomes a Drawer. Collapsing the rail leaves 「打开对话」 on the main pane.
  */
 export function ChatDock({
   open,
   onOpenChange,
-  title = "助手",
+  title = "对话",
   children,
   assistant,
   className,
@@ -73,7 +73,7 @@ export function ChatDock({
   maxWidth,
 }: ChatDockProps) {
   const desktop = useDesktopDock();
-  const dockTitle = typeof title === "string" ? title : "助手";
+  const dockTitle = typeof title === "string" ? title : "对话";
   const rootRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(defaultWidth);
   const widthRef = useRef(width);
@@ -167,8 +167,8 @@ export function ChatDock({
               size="icon-sm"
               variant="ghost"
               className="text-muted-foreground hover:text-foreground"
-              aria-label="收起助手"
-              title="收起助手"
+              aria-label="收起对话"
+              title="收起对话"
               onClick={() => onOpenChange(false)}
             >
               <PanelRightClose aria-hidden />
@@ -180,12 +180,12 @@ export function ChatDock({
             size="sm"
             variant="outline"
             className="absolute top-2 right-2 z-10"
-            aria-label="打开助手"
-            title="打开助手"
+            aria-label="打开对话"
+            title="打开对话"
             onClick={() => onOpenChange(true)}
           >
             <PanelRightOpen aria-hidden />
-            打开助手
+            打开对话
           </Button>
         )}
         {children}
@@ -210,7 +210,7 @@ export function ChatDock({
               id={handleId}
               role="separator"
               aria-orientation="vertical"
-              aria-label="调整助手宽度"
+              aria-label="调整对话栏宽度"
               aria-valuemin={minWidth}
               aria-valuenow={width}
               aria-valuetext={`${width} 像素`}

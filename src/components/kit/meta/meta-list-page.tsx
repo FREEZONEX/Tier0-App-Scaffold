@@ -14,7 +14,7 @@ import { useKitApi } from "@/components/kit/provider";
  * props: onCreate, rowActions, batchActions, onOpenRecord, cellRenderers…
  */
 import { CirclePlus, FileInput, FileOutput, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AsyncView } from "@/components/data/async-view";
 import { ConfirmDialog } from "@/components/overlays/confirm-dialog";
@@ -32,7 +32,7 @@ import { errorMessage } from "@/lib/component-kit/api-client";
 import { useRequest } from "@/lib/hooks";
 import { formatFieldValue } from "@/lib/component-kit/format";
 import { defaultColumnWidth, visibleColumns } from "@/lib/component-kit/list-columns";
-import type { SearchValues } from "@/lib/component-kit/query-model";
+import { buildQueryFilters, type SearchValues } from "@/lib/component-kit/query-model";
 import type {
   EffectivePageConfig,
   QueryFilter,
@@ -46,19 +46,12 @@ import { cn } from "@/lib/utils";
 import { resourcePath as apiUrl } from "@/lib/component-kit/api-client";
 import { ExcelLogModal } from "@/components/kit/meta/excel-log-modal";
 import { ExportDialog } from "@/components/kit/meta/export-dialog";
-import { FieldConfigPopover } from "@/components/kit/meta/field-config-popover";
 import { FieldValue } from "@/components/kit/meta/field-value";
 import { ImportDialog } from "@/components/kit/meta/import-dialog";
 import { PRINT_LIMIT, PrintDialog, printLimitMessage } from "@/components/kit/meta/print-dialog";
 import { RowActions } from "@/components/kit/meta/row-actions";
-import { RowHeightMenu } from "@/components/kit/meta/row-height-menu";
-import {
-  ListFilterButton,
-  ListFilterPanel,
-  ListSearchBox,
-  splitSearchConditions,
-} from "@/components/kit/meta/list-filter-bar";
-import { SortPopover } from "@/components/kit/meta/sort-popover";
+import { SearchPanel } from "@/components/kit/meta/search-panel";
+import { ListTableSettings } from "@/components/kit/meta/list-table-settings";
 import type { BatchAction, MetaListApi, RowAction, TopTab } from "@/components/kit/meta/types";
 import { ViewEditorContent } from "@/components/kit/meta/view-editor-drawer";
 import { ViewListContent } from "@/components/kit/meta/view-list-drawer";
@@ -87,6 +80,8 @@ export interface MetaListPageProps {
   batchActions?: (rows: ListRow[]) => BatchAction[];
   /** Click on the primary field (编码链接). */
   onOpenRecord?: (row: ListRow) => void;
+  /** Override header and cell alignment together, keyed by field code. */
+  columnAlignments?: Record<string, DataGridColumn<ListRow>["align"]>;
   /** Cell overrides keyed by field code. */
   cellRenderers?: Record<string, (row: ListRow, context: { rowHeight: RowHeight }) => ReactNode>;
   topTabs?: TopTab[];
@@ -158,6 +153,7 @@ function MetaListBody({
   actionColumnWidth,
   batchActions,
   onOpenRecord,
+  columnAlignments,
   cellRenderers,
   topTabs,
   defaultTopTab,
@@ -235,13 +231,8 @@ function MetaListBody({
   const [deletingView, setDeletingView] = useState<Pick<ViewDef, "code" | "name"> | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterPanelId = `${useId().replaceAll(":", "")}-filters`;
-
-  const searchLayout = useMemo(() => splitSearchConditions(config.searchConditions), [config.searchConditions]);
-  const activeFilterCount = useMemo(() => {
-    const panelCodes = new Set(searchLayout.panel.map((field) => field.code));
-    return new Set(controller.appliedFilters.filter((filter) => panelCodes.has(filter.field)).map((filter) => filter.field)).size;
-  }, [controller.appliedFilters, searchLayout.panel]);
+  const appliedCodes = new Set(buildQueryFilters(config.searchConditions, controller.appliedSearch).map(filter => filter.field));
+  const appliedFields = config.searchConditions.filter(field => appliedCodes.has(field.code));
 
   const openPrint = useCallback((rows: ListRow[]) => {
     if (rows.length === 0) {
@@ -329,7 +320,7 @@ function MetaListBody({
         headerIcon: <FieldTypeIcon kind={resolveFieldIconKind(field, config.primaryField)} />,
         width: defaultColumnWidth({ ...field, width: state.width ?? field.width }, config.primaryField),
         fixed: state.fixed,
-        align: field.type === "NUMBER" ? "right" : "left",
+        align: columnAlignments?.[state.code] ?? (field.type === "NUMBER" ? "right" : "left"),
         ellipsis: !rich,
         tooltip: (row) => formatFieldValue(field, row[state.code], { plain: true }),
         render: (row) => {
@@ -377,6 +368,7 @@ function MetaListBody({
   }, [
     actionColumnWidth,
     cellRenderers,
+    columnAlignments,
     config.primaryField,
     config.statusField,
     controller.columns,
@@ -456,6 +448,10 @@ function MetaListBody({
         />
       ) : null}
 
+      {!batchMode && <SearchPanel conditions={config.searchConditions} values={controller.draft}
+        onValueChange={controller.setDraftValue} onSearch={controller.applySearch} onReset={controller.resetSearch}
+        expanded={filterOpen} onExpandedChange={setFilterOpen} loading={query.isLoading && query.data !== null} />}
+
       {batchMode ? (
         <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2" role="toolbar" aria-label="批量操作">
           <span className="mr-1 text-sm text-text-secondary">
@@ -488,27 +484,6 @@ function MetaListBody({
         </div>
       ) : (
         <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-4 gap-y-2" role="toolbar" aria-label="列表工具栏">
-          {searchLayout.keyword || searchLayout.panel.length ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="搜索与筛选">
-              {searchLayout.keyword ? (
-                <ListSearchBox
-                  field={searchLayout.keyword}
-                  value={controller.draft[searchLayout.keyword.code]}
-                  onChange={(value) => controller.setDraftValue(searchLayout.keyword!.code, value)}
-                  onSearch={controller.applySearch}
-                  className="w-full sm:w-56"
-                />
-              ) : null}
-              {searchLayout.panel.length ? (
-                <ListFilterButton
-                  open={filterOpen}
-                  activeCount={activeFilterCount}
-                  controls={filterPanelId}
-                  onToggle={() => setFilterOpen((open) => !open)}
-                />
-              ) : null}
-            </div>
-          ) : null}
           {canCreate || canImport || canExport || toolbarExtra ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="业务操作">
               {canCreate ? (
@@ -542,39 +517,20 @@ function MetaListBody({
               {toolbarFilters}
             </div>
           ) : null}
-          {/* Table settings sit apart on the right as plain text buttons: no tray, so they never
-              read as another tab group next to the scope / view switches. */}
-          <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto" role="group" aria-label="表格设置">
-            <FieldConfigPopover
-              states={controller.columnStates}
-              primaryField={config.primaryField}
-              onChange={(states) => void controller.saveColumns(states).catch(reportPrefsError)}
-            />
-            <SortPopover
-              key={`${config.activeView?.code ?? ""}`}
-              fields={sortFields}
-              value={controller.sorts}
-              isDefault={controller.sortsAreDefault}
-              onChange={(sorts) => void controller.saveSorts(sorts).catch(reportPrefsError)}
-            />
-            <RowHeightMenu value={controller.rowHeight} onChange={(next) => void controller.saveRowHeight(next).catch(reportPrefsError)} />
-          </div>
+          <ListTableSettings columns={{states:controller.columnStates, primaryField:config.primaryField,
+            onChange:states=>void controller.saveColumns(states).catch(reportPrefsError)}}
+            sort={{fields:sortFields, value:controller.sorts, isDefault:controller.sortsAreDefault,
+              onChange:sorts=>void controller.saveSorts(sorts).catch(reportPrefsError)}}
+            height={{value:controller.rowHeight, onChange:height=>void controller.saveRowHeight(height).catch(reportPrefsError)}}/>
         </div>
       )}
 
-      {!batchMode && filterOpen && searchLayout.panel.length ? (
-        <ListFilterPanel
-          id={filterPanelId}
-          fields={searchLayout.panel}
-          values={controller.draft}
-          onValueChange={controller.setDraftValue}
-          onSearch={controller.applySearch}
-          onReset={controller.resetSearch}
-          onCollapse={() => setFilterOpen(false)}
-          loading={query.isLoading && query.data !== null}
-        />
-      ) : null}
-
+      {!batchMode && appliedFields.length > 0 && <div aria-label="已应用筛选" className="flex flex-wrap gap-2">
+        {appliedFields.map(field => <button type="button" key={field.code} aria-label={"移除筛选：" + field.name}
+          onClick={() => controller.removeFilter(field.code)} className="inline-flex items-center gap-2 rounded border bg-muted/40 px-2 py-1 text-xs hover:bg-muted">
+          {field.name}{typeof controller.appliedSearch[field.code] === "string" && " · " + controller.appliedSearch[field.code]}<span aria-hidden>×</span>
+        </button>)}
+      </div>}
       {toolbarNote ? <div className="text-sm text-muted-foreground">{toolbarNote}</div> : null}
 
       <AsyncView result={query} isEmpty={() => false}>

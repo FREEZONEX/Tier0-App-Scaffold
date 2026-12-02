@@ -98,7 +98,7 @@ export function StatusBadge({
           <span className="relative size-1.5 rounded-full bg-current" />
         </span>
       ) : null}
-      {label}
+      <span className="min-w-0 truncate" title={typeof label === "string" ? label : undefined}>{label}</span>
     </span>
   );
 }

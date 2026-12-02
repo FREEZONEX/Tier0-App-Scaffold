@@ -1355,7 +1355,7 @@
     {
       "name": "ChatThread",
       "label": "对话线程",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-thread",
       "reason": "",
@@ -1373,7 +1373,7 @@
     {
       "name": "ChatMessage",
       "label": "消息",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-message",
       "reason": "",
@@ -1391,7 +1391,7 @@
     {
       "name": "ChatComposer",
       "label": "对话输入",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-composer",
       "reason": "",
@@ -1409,7 +1409,7 @@
     {
       "name": "StreamText",
       "label": "流式文本",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/stream-text",
       "reason": "",
@@ -1427,7 +1427,7 @@
     {
       "name": "ChatPanel",
       "label": "整页对话",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-panel",
       "reason": "",
@@ -1444,15 +1444,15 @@
     },
     {
       "name": "ChatDock",
-      "label": "侧栏助手",
-      "category": "AI 对话",
+      "label": "侧栏对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-dock",
       "reason": "",
       "samples": [
         {
           "name": "ChatDock",
-          "label": "ChatDock",
+          "label": "侧栏对话",
           "engine": "library",
           "importPath": "@/components/ui/chat-dock",
           "source": "src/components/ui/chat-dock.tsx"
@@ -1462,15 +1462,15 @@
     },
     {
       "name": "ChatLauncher",
-      "label": "角落助手",
-      "category": "AI 对话",
+      "label": "角落对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-launcher",
       "reason": "",
       "samples": [
         {
           "name": "ChatLauncher",
-          "label": "ChatLauncher",
+          "label": "角落对话",
           "engine": "library",
           "importPath": "@/components/ui/chat-launcher",
           "source": "src/components/ui/chat-launcher.tsx"
@@ -1481,7 +1481,7 @@
     {
       "name": "ChatReasoning",
       "label": "核对过程",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-reasoning",
       "reason": "",
@@ -1499,7 +1499,7 @@
     {
       "name": "ChatCodeBlock",
       "label": "代码块",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-code-block",
       "reason": "",
@@ -1517,7 +1517,7 @@
     {
       "name": "ChatStatus",
       "label": "生成状态",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-status",
       "reason": "",
@@ -1542,7 +1542,7 @@
     {
       "name": "ChatHistory",
       "label": "历史对话",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-history",
       "reason": "",
@@ -1574,7 +1574,7 @@
     {
       "name": "ChatToolCall",
       "label": "工具调用",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-tool-call",
       "reason": "",
@@ -1599,7 +1599,7 @@
     {
       "name": "ChatMetricCard",
       "label": "对话指标",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-metric",
       "reason": "",
@@ -1624,7 +1624,7 @@
     {
       "name": "ChatActionPanel",
       "label": "对话操作",
-      "category": "AI 对话",
+      "category": "流式问答",
       "layer": "extension",
       "detail": "@/components/ui/chat-action-panel",
       "reason": "",

@@ -122,6 +122,12 @@ test('StatCard keeps numeric precision on first render and after a live update',
   for (const [value, text] of [[0.04, '0.04'], [1.25, '1.25'], [99.99, '99.99'], [12, '12'], [0.000123, '0.000123']] as const) {
     assert.match(renderToString(createElement(StatCard, { label: 'metric', value })), new RegExp(`>${text.replace('.', '\\.')}<`));
   }
+  for (const tiny of [1e-21, -1e-21, Number.MIN_VALUE, 1.2345678901234567e-8]) {
+    const printed = formatAnimatedNumber(tiny, [1, tiny], undefined, 'en-US');
+    assert.equal(Number(printed), tiny);
+    assert.match(renderToString(createElement(StatCard, { label: 'metric', value: tiny })), /E-/);
+    assert.equal(formatAnimatedNumber(1, [tiny, 1], undefined, 'en-US'), '1');
+  }
   assert.equal(fractionDigitsOf(1.5e-7), 8);
   // Landing frame of a roll (exact target) and a mid-roll frame both keep the business precision.
   assert.equal(formatAnimatedNumber(99.99, [0.04, 99.99], undefined, 'en-US'), '99.99');
@@ -243,6 +249,34 @@ function findElement(node: unknown, match: (props: Record<string, unknown>) => b
  return findElement(element.props.children, match);
 }
 
+test('chart placeholders appear only on the first pending read and never represent observations', async () => {
+  const { AsyncView } = await import('../src/components/data/async-view');
+  const { ChartSkeleton } = await import('../src/components/charts/chart-skeleton');
+  const { ApiRequestError } = await import('../src/lib/utils');
+  const view = (data: number[] | null, isLoading: boolean, error: Error | null = null) => {
+    const props = {
+      result: { data, isLoading, error, refresh: () => {} },
+      loading: createElement(ChartSkeleton, { variant: 'ring', label: 'Loading chart' }),
+      children: (values: number[]) => values.join(','),
+      empty: 'No records',
+      forbidden: 'No access',
+    };
+    return renderToString(createElement(AsyncView<number[]>, props));
+  };
+  const pending = view(null, true);
+  assert.match(pending, /role="status"/);
+  assert.match(pending, /Loading chart/);
+  assert.doesNotMatch(pending, /progressbar|aria-valuenow|%/);
+  assert.equal(view([0], false), '0');
+  assert.equal(view([4], true), '4');
+  assert.equal(view([], false), 'No records');
+  assert.equal(view(null, false), 'No records');
+  assert.equal(view([4], true, new ApiRequestError(403, '/metrics', 'denied')), 'No access');
+  const retry = view(null, true, new Error('temporarily unavailable'));
+  assert.match(retry, /role="alert"/);
+  assert.doesNotMatch(retry, /Loading chart/);
+});
+
 test('AsyncView failure is one quiet line; the raw message waits behind Details', async () => {
  const { ApiRequestError } = await import('../src/lib/utils');
  const error = new ApiRequestError(500, '/api/orders', 'relation "app_orders" does not exist');
@@ -274,6 +308,16 @@ test('AsyncView names only transient platform codes, never guesses from text or 
  }
 });
 
+test('forbidden reads hide stale data and explain access without retry', async () => {
+ const { ApiRequestError } = await import('../src/lib/utils');
+ const denied = new ApiRequestError(403, '/api/orders', 'forbidden');
+ for (const data of [undefined, ['old result']]) {
+  const { html } = await renderFailure(denied, {data});
+  assert.ok(html.includes(await copy('forbiddenHint')));
+  assert.ok(!html.includes(await copy('retry')) && !html.includes('LOADED'));
+ }
+});
+
 test('AsyncView Retry calls refresh and shows the retry in flight', async () => {
  const isRetry = (props: Record<string, unknown>) => (props.children as {type?: unknown; props?: {id?: string}} | undefined)?.type === UiText && (props.children as {props: {id: string}}).props.id === 'retry' && typeof props.onClick === 'function';
  const idle = await renderFailure(new Error('HTTP 500 /api/orders'));
@@ -298,4 +342,70 @@ test('AsyncView never shows a failed load as empty or loaded', async () => {
  // Data already on screen stays there when a later refresh fails.
  const stale = await renderFailure(new Error('HTTP 500 /api/orders'), {data: [1]});
  assert.equal(stale.html, 'LOADED');
+});
+
+test('category shares distinguish an empty series, zero observations and invalid input', async () => {
+  const { CategoryMix } = await import('../src/components/charts/comparison-panels');
+  const mix = (...values: number[]) => renderToString(createElement(CategoryMix, {
+    label: '来源', unit: '席', items: values.map((value, index) => ({
+      id: String(index), label: String(index), value, color: 'currentColor',
+    })),
+  }));
+  assert.match(mix(), /暂无分类数据/);
+  assert.doesNotMatch(mix(0, 0), /stroke-dasharray|NaN|Infinity|暂无分类数据/);
+  assert.match(mix(3, 1), />75%<\/small>/);
+  for (const value of [-1, NaN, Infinity]) assert.match(mix(3, value), /无法汇总/);
+});
+
+test('contribution targets keep overachievement visible and skip undefined denominators', async () => {
+  const { ContributionPanel } = await import('../src/components/charts/comparison-panels');
+  const panel = (target?: number) => renderToString(createElement(ContributionPanel, {
+    title: '累计使用席时', items: [{ id: 'north', label: '北区', value: 12, color: 'currentColor' }], unit: '席时', target,
+  }));
+  assert.match(panel(10), />120%<\/span>/);
+  for (const target of [undefined, 0, NaN]) assert.doesNotMatch(panel(target), /role="progressbar"/);
+});
+
+test('canvas revisions preserve existing order and references across additions, field edits and removals', async () => {
+  const { patchCanvasScene } = await import('../src/components/visualization/canvas-scene');
+  const node = (id: string, x: number) => ({ id, x, y: 0, width: 30, height: 20, label: id, reading: 7 });
+  const edge = (id: string, from: string, to: string) => ({
+    id, from: { node: from, anchor: 'bottom' as const }, to: { node: to, anchor: 'top' as const }, arrow: true,
+  });
+  const base = {
+    width: 200, height: 120, nodes: [node('a', 10), node('b', 60)], edges: [edge('ab', 'a', 'b')],
+    annotations: [{ id: 'note', at: [12, 24] as const, text: '读数' }],
+  };
+  const addition = { nodes: { put: [node('c', 80)] }, edges: { put: [edge('bc', 'b', 'c')] } };
+  const next = patchCanvasScene(base, addition);
+  assert.equal(next.nodes[0], base.nodes[0]);
+  assert.equal(next.edges?.[0], base.edges[0]);
+  assert.equal(next.annotations, base.annotations);
+  assert.equal(base.nodes.length, 2);
+  assert.deepEqual(patchCanvasScene(next, addition), next);
+  const edited = patchCanvasScene(next, {
+    nodes: { update: [{ id: 'b', y: 50 }] },
+    edges: { update: [{ id: 'bc', dashed: true, tone: 'danger' }] },
+    annotations: { update: [{ id: 'note', text: '新读数' }] },
+  });
+  assert.deepEqual(edited.nodes[1], { ...base.nodes[1], y: 50 });
+  assert.deepEqual(edited.edges?.[1], { ...addition.edges.put[0], dashed: true, tone: 'danger' });
+  assert.deepEqual(edited.annotations?.[0], { ...base.annotations[0], text: '新读数' });
+  const pruned = patchCanvasScene(edited, { nodes: { remove: ['c'] }, annotations: { remove: ['note'] } });
+  assert.deepEqual(pruned.edges, base.edges);
+  assert.deepEqual(pruned.annotations, []);
+  assert.throws(() => patchCanvasScene(base, { nodes: { update: [{ id: 'missing', x: 0 }] } }), /missing/);
+});
+
+test('dense and extreme metric inputs keep geometry finite and preserve isolated peaks', async () => {
+  const { MetricHistory, MetricTarget } = await import('../src/components/ui/metric-history');
+  const values = new Array<number>(125001).fill(0);
+  values[70001] = Number.MAX_VALUE;
+  values[70002] = -Number.MAX_VALUE;
+  const html = renderToString(createElement(MetricHistory, { values, label: '历史读数' }));
+  const points = /<polyline points="([^"]+)"/.exec(html)?.[1].split(' ');
+  assert.ok(points && points.length <= 202);
+  assert.ok(points.some(p => p.endsWith(',4')) && points.some(p => p.endsWith(',32')));
+  assert.doesNotMatch(html, /NaN|Infinity/);
+  assert.equal(renderToString(createElement(MetricTarget, { value: 1e308, target: 1e-308, unit: '件' })), '');
 });

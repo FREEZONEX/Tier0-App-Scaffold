@@ -114,9 +114,10 @@ Management pages use `WorkbenchLayout`: title → KPI cards → primary work +
 optional aside. Do not flatten these into one undifferentiated canvas.
 
 - **KPI strip**: independent `StatCard`s (never a divider strip). Large
-  tabular number, 36px gray icon tile. Add a trend Tag (`↑2%` / `+18`)
-  only when the metric has a real delta — do not invent one. White card;
-  do not wash the tile.
+  tabular number. Default cards are white with a muted gray icon (no fill).
+  When a card maps 1:1 to a status/tag below, use
+  that family's pastel wash and main-color icon (`tone`). Add a trend Tag
+  (`↑2%` / `+18`) only when the metric has a real delta — do not invent one.
 - **Card chrome**: headers stay compact (`min-h-10`, extra top padding)
   and unfilled, with no hairline under the title. The pane to the right of the sidebar uses
   `--workspace` (sidebar gray mixed 60% with white).
@@ -128,6 +129,8 @@ optional aside. Do not flatten these into one undifferentiated canvas.
   Card header extras and repeating row actions ("处理", "查看台账") use
   `Button variant="outline" size="sm"`. Do not use brand-green `TextButton`
   / underline text as the default secondary control.
+- **Progress**: use a solid brand-green fill and a neutral gray track in both themes; a domain
+  `alarmThreshold` turns the bar red. Do not invent a global alarm line.
 - **Anti-pattern**: equal-weight white boxes, unlabeled icon soup, filters
   mixed into the page title, charts and forms sharing one header band.
 
@@ -200,13 +203,20 @@ external systems). Call `refresh()` after a successful mutation and for error re
 form drafts separate from fetched data so background updates cannot erase edits;
 immutable reads can disable `refetchOnWindowFocus` / `refetchOnReconnect`.
 
-## AI conversation
+## Streaming and Q&A primitives
 
-When a generated app needs Q&A or streaming answers, compose
-`ChatThread` + `ChatMessage` + `ChatComposer` + `StreamText`. Place them with
-`ChatPanel` (full page), `ChatDock` (beside the work), or `ChatLauncher`
-(corner window). Do not `shadcn add` ReUI Pro chat pages — they overwrite
-Button and pull Next / Shiki / Motion.
+The platform and scaffold do **not** recommend embedding a built-in AI
+assistant in an App, and the template library does **not** ship a
+conversation-assistant scene or case. The platform UNS agent remains the
+shared system assistant. When generation still needs these surfaces
+(thread, composer, streaming text, citations, tool traces), compose the
+shipped primitives — do not invent a second chat kit, and do not
+`shadcn add` ReUI Pro chat pages (they overwrite Button and pull Next /
+Shiki / Motion).
+
+Compose `ChatThread` + `ChatMessage` + `ChatComposer` + `StreamText`. Place
+them with `ChatPanel` (full page), `ChatDock` (beside the work), or
+`ChatLauncher` (corner window).
 
 - Size the surface from the layout (`h-full` inside page-shell / dock), never
   ReUI's `h-svh`. `ChatPanel` is one card — not Frame nested in FramePanel.
@@ -232,8 +242,8 @@ Button and pull Next / Shiki / Motion.
   ray + shimmer); the AI mark is `ChatSpark` (Arc ai-spark mapped);
   knowledge-base ticks are `ChatRetrieval`; copyable artifacts are
   `ChatCodeBlock` (no Shiki). Tool traces are `ChatToolCall` /
-  `ChatToolGroup`; in-reply KPIs are `ChatMetricCard` (compact, pastel
-  green wash on default — not dashboard `StatCard`); operator commands are `ChatActionPanel`
+  `ChatToolGroup`; in-reply KPIs are `ChatMetricCard` (compact white
+  tile, not dashboard `StatCard`); operator commands are `ChatActionPanel`
   (one primary, irreversible verbs through `ConfirmDialog`). Past threads
   are `ChatHistorySelect` in the title slot (dropdown of past threads),
   not a product name and not a recents chip list.

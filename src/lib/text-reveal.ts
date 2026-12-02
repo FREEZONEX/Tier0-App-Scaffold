@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useIntervalTick } from "@/lib/hooks";
 
 /** One reveal tick. Every tick grows the transcript and may autoscroll. */
 export const REVEAL_TICK_MS = 50;
@@ -68,32 +69,20 @@ export function shouldSubmitComposerKey(event: {
  * Reduced-motion users get the whole string on the first tick.
  * Pass `active=false` to freeze the current slice (Stop).
  */
-export function useSimulatedStream(source: string | null, active: boolean) {
+export function useSimulatedStream(source: string | null, active: boolean, run = 0) {
   const [budget, setBudget] = useState(0);
 
+  const length = source?.length ?? 0;
+  const step = revealRate(length);
+  const reduceMotion = prefersReducedMotion();
   useEffect(() => {
-    if (!source) {
-      setBudget(0);
-      return;
-    }
-    if (!active) return;
-    if (prefersReducedMotion()) {
-      setBudget(source.length);
-      return;
-    }
-    const step = revealRate(source.length);
-    setBudget(step);
-    const timer = window.setInterval(() => {
-      setBudget((current) => {
-        if (current >= source.length) {
-          window.clearInterval(timer);
-          return source.length;
-        }
-        return Math.min(source.length, current + step);
-      });
-    }, REVEAL_TICK_MS);
-    return () => window.clearInterval(timer);
-  }, [source, active]);
+    if (!source) setBudget(0);
+    else if (active) setBudget(reduceMotion ? length : Math.min(step, length));
+  }, [source, active, run, length, step, reduceMotion]);
+  useIntervalTick(
+    () => setBudget(current => Math.min(length, current + step)),
+    active && !reduceMotion && budget < length ? REVEAL_TICK_MS : null,
+  );
 
   const text = source ? sliceRevealedText(source, budget) : "";
   return {

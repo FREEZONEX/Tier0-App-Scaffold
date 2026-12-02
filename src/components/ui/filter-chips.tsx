@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * StatusFilterChips — the professional list-page filter row: one chip per
- * status with a live count, single-select. The active chip uses the pastel
- * green KPI wash. Feed counts from the loaded dataset (or a server
+ * status with a live count, single-select. The active chip uses the pale
+ * lime KPI wash. Feed counts from the loaded dataset (or a server)
  * aggregate); never invent numbers.
  *
  * Example:

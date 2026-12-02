@@ -1,3 +1,10 @@
+import { MetricHistory, MetricTarget } from "@/components/ui/metric-history";
+import { WarehouseCount } from "./scenarios/warehouse-count";
+import { MeterTopology, WorkcellLayout } from "./scenarios/svg-acceptance";
+import { SeatDashboard } from "./scenarios/seat-dashboard";
+import { ChartStates, ComparisonPanels, MetricPanels } from "./scenarios/metric-panels";
+import { BatchWorkspace } from "./scenarios/batch-workspace";
+import { ArchitectureDrawing, EnergyDrawing, EnergyOverview, LetterDrawing, StationDrawing, ProcessDrawing } from "./scenarios/svg-canvas";
 import { useState, useRef, type ReactNode } from 'react';
 import {
   ChatActionPanel,
@@ -60,13 +67,15 @@ const STREAM_SAMPLE = `**ALM-4412** 表示装配二线工位 A-03 扭矩超限�
 function StreamTextDemo() {
   const [active, setActive] = useState(false);
   const [source, setSource] = useState<string | null>(null);
-  const { text, done } = useSimulatedStream(source, active);
+  const [run, setRun] = useState(0);
+  const { text, done } = useSimulatedStream(source, active, run);
   return (
     <div className="w-full max-w-xl space-y-3">
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
           onClick={() => {
+            setRun(current => current + 1);
             setSource(STREAM_SAMPLE);
             setActive(true);
           }}
@@ -181,8 +190,8 @@ function ChatDockDemo() {
                   size="icon-sm"
                   variant="ghost"
                   className="text-muted-foreground hover:text-foreground"
-                  aria-label={open ? "收起助手" : "打开助手"}
-                  title={open ? "收起助手" : "打开助手"}
+                  aria-label={open ? "收起对话" : "打开对话"}
+                  title={open ? "收起对话" : "打开对话"}
                   onClick={() => setOpen((current) => !current)}
                 >
                   {open ? <PanelRightClose /> : <PanelRightOpen />}
@@ -191,7 +200,7 @@ function ChatDockDemo() {
             }
             composer={<ChatComposer value={value} onChange={setValue} onSubmit={() => setValue("")} />}
           >
-            <ChatMessage role="assistant" name="工艺助手" text="点「写入草稿」会把这段说明追加到左侧。" />
+            <ChatMessage role="assistant" name="回复" text="点「写入草稿」会把这段说明追加到左侧。" />
           </ChatPanel>
         }
       >
@@ -210,7 +219,7 @@ function ChatLauncherDemo() {
   const history = useDemoHistory();
   return (
     <div className="relative h-[28rem] w-full max-w-xl overflow-hidden rounded-[4px] border border-border bg-workspace">
-      <p className="p-4 text-sm leading-6">SOP-扭矩校准正文。右下角是助手窗口。</p>
+      <p className="p-4 text-sm leading-6">SOP-扭矩校准正文。右下角是对话窗口。</p>
       <ChatLauncher
         mode={mode}
         onModeChange={setMode}
@@ -223,7 +232,7 @@ function ChatLauncherDemo() {
           <div className="flex min-h-0 flex-1 flex-col">
             <ChatThread>
               <ChatMessage role="user" name="操作员" text="这条告警是什么意思" />
-              <ChatMessage role="assistant" name="工艺助手" text="ALM-4412：扭矩连续 3 拍超上限，本工位件需隔离。" />
+              <ChatMessage role="assistant" name="回复" text="ALM-4412：扭矩连续 3 拍超上限，本工位件需隔离。" />
             </ChatThread>
             <ChatComposer value={value} onChange={setValue} onSubmit={() => setValue("")} />
           </div>
@@ -328,6 +337,23 @@ export function Sample({name}:{name:string}){
  const footer=<><Button variant="outline" onClick={()=>setOpen(false)}>取消</Button><Button onClick={done}>确认</Button></>;
  let body:ReactNode;
  switch(name){
+ case "SeatDashboard": return <SeatDashboard />;
+ case "ComparisonPanels": return <ComparisonPanels />;
+ case "ChartStates": return <ChartStates />;
+ case "MetricPanels": return <MetricPanels />;
+ case "SceneWarehouseCount": return <WarehouseCount/>;
+ case "SceneBatchFlow": return <BatchWorkspace/>;
+ case "SceneEnergyNetwork": return <EnergyOverview networkFirst/>;
+ case "BatchWorkspace": return <BatchWorkspace />;
+ case "MeterTopologyInitial": return <MeterTopology />;
+ case "MeterTopologyRevised": return <MeterTopology revisedView />;
+ case "WorkcellLayout": return <WorkcellLayout />;
+ case "ArchitectureDrawing": return <ArchitectureDrawing />;
+ case "LetterDrawing": return <LetterDrawing />;
+ case "EnergyOverview": return <EnergyOverview />;
+ case "EnergyDrawing": return <EnergyDrawing />;
+ case "StationDrawing": return <StationDrawing />;
+ case "ProcessDrawing": return <ProcessDrawing />;
  case 'Button':body=<><div className="flex flex-wrap gap-3">{(['primary','highlight','secondary','outline','ghost'] as const).map(v=><Button key={v} variant={v} onClick={()=>setValue(v)}>{v}</Button>)}<Button disabled>禁用</Button><Button size="sm" onClick={()=>setValue('sm')}>小尺寸</Button></div><p className="caption">已点击：{value||'—'}</p></>;break;
  case 'Card':body=<Card title="任务信息" accent="running" actions={<Button size="sm" variant="outline" onClick={()=>setCount(c=>c+1)}>更新</Button>} footer={`更新次数：${count}`}><p>巡检任务 WO-001</p><StatusBadge tone="running">执行中</StatusBadge></Card>;break;
  case 'PageHeader':body=<PageHeader eyebrow="现场作业" title="巡检任务" actions={<Button onClick={()=>setCount(c=>c+1)}>新建任务 {count||''}</Button>}/>;break;
@@ -335,7 +361,12 @@ export function Sample({name}:{name:string}){
  case 'StatusFilterChips':body=<><StatusFilterChips items={[{key:'all',label:'全部',count:2},{key:'pending',label:'待处理',count:1},{key:'running',label:'执行中',count:1}]} value={filter} onChange={setFilter}/><p>当前选择：{filter}</p></>;break;
  case 'RiskBanner':body=<>{(['info','warning','error'] as const).map(s=><RiskBanner key={s} severity={s} action={<Button size="sm" variant="outline" onClick={()=>setValue(s)}>查看</Button>}>{s==='info'?'有一条新记录':s==='warning'?'一项检查即将到期':'温度超出范围'}</RiskBanner>)}<p className="caption">已查看：{value||'—'}</p></>;break;
  case 'EmptyState':body=count?<Table/>:<EmptyState title="暂无任务" description="创建一条示例记录" icon={<Package/>} action={<Button onClick={done}>创建示例</Button>}/>;break;
- case 'StatCard':body=<div className="grid grid-cols-2 gap-4"><StatCard label="今日完成" value={24} unit="项" tone="running" trend={{direction:'up',label:'+4',intent:'positive'}} icon={<Activity/>}/><StatCard label="异常记录" value={2} unit="项" tone="error" trend={{direction:'up',label:'+2',intent:'negative'}} icon={<Package/>} footer="样例数据"/></div>;break;
+ case 'StatCard':body=<div className="@container w-full"><div className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4">
+   <StatCard label="已完成工单" value={24} unit="项" tone="running" trend={{direction:'up',label:'较昨日多 4 项',intent:'positive'}} icon={<ClipboardList/>}/>
+   <StatCard label="巡检达成" value={18} unit="项" tone="info" icon={<Monitor/>} footer={<MetricTarget value={18} target={24} unit="项"/>}/>
+   <StatCard label="近班次产量" value={86} unit="件" icon={<Package/>} footer={<MetricHistory label="六个班次的产量" values={[60,75,70,82,76,86]}/>}/>
+   <StatCard label="待复核异常" value={2} unit="项" tone="paused" icon={<Activity/>} footer="等待值班人员复核"/>
+ </div></div>;break;
  case 'FieldGroup':body=<>{field}<FieldGroup label="检查结果" error="请输入检查结果"><input aria-label="检查结果" aria-invalid="true" className="w-full max-w-sm"/></FieldGroup></>;break;
  case 'FieldLabel':body=<><FieldLabel htmlFor="label-input" required>设备名称</FieldLabel><input id="label-input" className="w-full max-w-sm" placeholder="点击标签可聚焦"/></>;break;
  case 'RequiredMark':body=<p>设备编号 <RequiredMark/> <span className="caption">仅必填标记，不提供校验</span></p>;break;
@@ -365,7 +396,7 @@ export function Sample({name}:{name:string}){
  case 'Toaster':body=<><Button onClick={()=>toast.success('示例操作已完成')}>显示消息提示</Button><Toaster/></>;break;
  case 'RouteErrorBoundary':body=<><p>此组件按设计不渲染可见错误界面。点击后会挂载隐藏错误标记并发送 Preview 消息。</p><Button onClick={done}>触发示例错误</Button>{count>0&&<RouteErrorBoundary error={new Error('Gallery sample error')} scope="gallery-example"/>}<p className="caption">触发次数：{count}。本页不是 Builder 错误卡片宿主。</p></>;break;
  case 'TemplatePreviewPlaceholder':body=<><p className="caption">原组件默认隐藏；开关只在本样例中开启展示。</p><Button onClick={()=>setOpen(!open)}>{open?'隐藏':'显示'}占位预览</Button>{open&&<div className="gallery-placeholder"><TemplatePreviewPlaceholder/></div>}</>;break;
- case 'ChatThread':case 'ChatMessage':body=<div className="flex h-[28rem] w-full max-w-xl flex-col overflow-hidden rounded-[4px] border border-border bg-card"><ChatThread><ChatMessage role="user" name="操作员" text="这条告警是什么意思"/><ChatMessage role="assistant" name="工艺助手" text={"**ALM-4412** 表示扭矩读数连续 3 拍超出上限。\n\n- 当前 **48.6 N·m**，上限 **42.0 N·m**\n- 本工位件需隔离"} citations={[{id:'sop',label:'SOP-扭矩校准',onOpen:()=>toast.success('已打开 SOP-扭矩校准')}]}/></ChatThread></div>;break;
+ case 'ChatThread':case 'ChatMessage':body=<div className="flex h-[28rem] w-full max-w-xl flex-col overflow-hidden rounded-[4px] border border-border bg-card"><ChatThread><ChatMessage role="user" name="操作员" text="这条告警是什么意思"/><ChatMessage role="assistant" name="回复" text={"**ALM-4412** 表示扭矩读数连续 3 拍超出上限。\n\n- 当前 **48.6 N·m**，上限 **42.0 N·m**\n- 本工位件需隔离"} citations={[{id:'sop',label:'SOP-扭矩校准',onOpen:()=>toast.success('已打开 SOP-扭矩校准')}]}/></ChatThread></div>;break;
  case 'ChatComposer':body=<ChatComposerDemo/>;break;
  case 'StreamText':body=<StreamTextDemo/>;break;
  case 'ChatPanel':body=<ChatPanelDemo/>;break;

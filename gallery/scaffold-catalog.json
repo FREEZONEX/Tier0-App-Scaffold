@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "c256f295e534ef66c2fcb71dc34dfa093bd4e766",
+  "sourceCommit": "48ce1ce33c487038df269eff5fea5eb195c0b8ca",
   "items": [
     {
       "id": "Button",
@@ -716,7 +716,7 @@
     {
       "id": "ChatThread",
       "label": "对话线程",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatThread",
@@ -728,7 +728,7 @@
     {
       "id": "ChatMessage",
       "label": "消息",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatMessage",
@@ -740,7 +740,7 @@
     {
       "id": "ChatComposer",
       "label": "对话输入",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatComposer",
@@ -752,7 +752,7 @@
     {
       "id": "StreamText",
       "label": "流式文本",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "StreamText",
@@ -764,7 +764,7 @@
     {
       "id": "ChatPanel",
       "label": "整页对话",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatPanel",
@@ -775,8 +775,8 @@
     },
     {
       "id": "ChatDock",
-      "label": "侧栏助手",
-      "category": "AI 对话",
+      "label": "侧栏对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatDock",
@@ -787,8 +787,8 @@
     },
     {
       "id": "ChatLauncher",
-      "label": "角落助手",
-      "category": "AI 对话",
+      "label": "角落对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatLauncher",
@@ -800,7 +800,7 @@
     {
       "id": "ChatReasoning",
       "label": "核对过程",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatReasoning",
@@ -812,7 +812,7 @@
     {
       "id": "ChatCodeBlock",
       "label": "代码块",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatCodeBlock",
@@ -824,7 +824,7 @@
     {
       "id": "ChatStatus",
       "label": "生成状态",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatStatus",
@@ -840,8 +840,8 @@
     },
     {
       "id": "ChatSpark",
-      "label": "助手标记",
-      "category": "AI 对话",
+      "label": "生成标记",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ChatSpark",
@@ -853,80 +853,12 @@
     {
       "id": "ThinkingLoader",
       "label": "思考指示",
-      "category": "AI 对话",
+      "category": "流式问答",
       "examples": [
         {
           "name": "ThinkingLoader",
           "source": "src/components/ui/thinking-loader.tsx",
           "importPath": "@/components/ui/thinking-loader"
-        }
-      ]
-    },
-    {
-      "id": "ChatHistory",
-      "label": "历史对话",
-      "category": "AI 对话",
-      "examples": [
-        {
-          "name": "ChatHistory",
-          "source": "src/components/ui/chat-history.tsx",
-          "importPath": "@/components/ui/chat-history"
-        },
-        {
-          "name": "ChatHistoryButton",
-          "source": "src/components/ui/chat-history.tsx",
-          "importPath": "@/components/ui/chat-history"
-        },
-        {
-          "name": "ChatHistorySelect",
-          "source": "src/components/ui/chat-history.tsx",
-          "importPath": "@/components/ui/chat-history"
-        }
-      ]
-    },
-    {
-      "id": "ChatToolCall",
-      "label": "工具调用",
-      "category": "AI 对话",
-      "examples": [
-        {
-          "name": "ChatToolCall",
-          "source": "src/components/ui/chat-tool-call.tsx",
-          "importPath": "@/components/ui/chat-tool-call"
-        },
-        {
-          "name": "ChatToolGroup",
-          "source": "src/components/ui/chat-tool-call.tsx",
-          "importPath": "@/components/ui/chat-tool-call"
-        }
-      ]
-    },
-    {
-      "id": "ChatMetricCard",
-      "label": "对话指标",
-      "category": "AI 对话",
-      "examples": [
-        {
-          "name": "ChatMetricCard",
-          "source": "src/components/ui/chat-metric.tsx",
-          "importPath": "@/components/ui/chat-metric"
-        },
-        {
-          "name": "ChatMetricRow",
-          "source": "src/components/ui/chat-metric.tsx",
-          "importPath": "@/components/ui/chat-metric"
-        }
-      ]
-    },
-    {
-      "id": "ChatActionPanel",
-      "label": "对话操作",
-      "category": "AI 对话",
-      "examples": [
-        {
-          "name": "ChatActionPanel",
-          "source": "src/components/ui/chat-action-panel.tsx",
-          "importPath": "@/components/ui/chat-action-panel"
         }
       ]
     },
@@ -1348,6 +1280,11 @@
     {
       "name": "WorkbenchLayout",
       "source": "@/components/ui/workbench-layout",
+      "reason": "辅助构件、应用布局或尚未独立整理的扩展；不冒充基础组件"
+    },
+    {
+      "name": "ChatActionPanel",
+      "source": "@/components/ui/chat-action-panel",
       "reason": "辅助构件、应用布局或尚未独立整理的扩展；不冒充基础组件"
     }
   ]

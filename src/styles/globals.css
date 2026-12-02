@@ -148,6 +148,9 @@
   --foreground: var(--tier0-text-color);
   /* Soft gray for hover/selected rows — must not equal white card. */
   --muted: var(--tier0-fill-hover);
+  --progress-track: #eef0f2;
+  --progress-thickness: 6px;
+  --progress-fill: #659900;
   --muted-foreground: var(--tier0-text-tertiary);
   --border: var(--tier0-border);
   --border-strong: #cfcfcf;
@@ -207,11 +210,13 @@
   --state-paused-wash: color-mix(in srgb, var(--state-paused-bg) 40%, var(--tier0-bg-color));
   --state-error-wash: color-mix(in srgb, var(--state-error-bg) 40%, var(--tier0-bg-color));
   --state-info-wash: color-mix(in srgb, var(--state-info-bg) 40%, var(--tier0-bg-color));
-  /* Pastel KPI emphasis (Threshold-style peach → brand lime). Softer than
-     badge fills so a strip of cards stays readable. */
-  --kpi-emphasis-bg: color-mix(in srgb, var(--tier0-cta) 22%, var(--card));
-  --kpi-emphasis-border: color-mix(in srgb, var(--tier0-cta) 42%, var(--tier0-border));
-  --kpi-emphasis-icon: color-mix(in srgb, var(--tier0-cta) 48%, var(--card));
+  /* Semantic-tone KPI icons + chip emphasis. Default StatCard icons are
+     muted gray with no fill. */
+  --kpi-icon-bg: color-mix(in srgb, var(--tier0-cta) 36%, var(--card));
+  --kpi-icon: var(--tier0-brand);
+  --kpi-emphasis-bg: var(--kpi-icon-bg);
+  --kpi-emphasis-border: color-mix(in srgb, var(--tier0-brand) 22%, var(--card));
+  --kpi-emphasis-icon: var(--kpi-icon-bg);
 
   --gantt-planned-fg: var(--tier0-highlight-foreground);
   --gantt-planned-bg: var(--tier0-highlight-bg-accent);
@@ -762,6 +767,8 @@ body {
     white-space: nowrap;
     border-bottom: 1px solid var(--border);
   }
+
+  table thead th { color: var(--muted-foreground); }
 
   table thead {
     background-color: var(--tier0-bg-tertiary);
@@ -1702,6 +1709,8 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
   --background: #0c0d0f;
   --foreground: #f4f4f5;
   --muted: #1a1b1e;
+  --progress-track: #484d52;
+  --progress-fill: var(--tier0-cat-1);
   --muted-foreground: #a1a1aa;
   --border: #2e2f33;
   --border-strong: #3f3f46;
@@ -1727,9 +1736,11 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
   --secondary-foreground: #d4d4d8;
   --primary: var(--tier0-primary);
   --primary-foreground: var(--tier0-on-primary);
-  --kpi-emphasis-bg: color-mix(in srgb, var(--tier0-cta) 16%, var(--card));
-  --kpi-emphasis-border: color-mix(in srgb, var(--tier0-cta) 28%, var(--tier0-border));
-  --kpi-emphasis-icon: color-mix(in srgb, var(--tier0-cta) 26%, var(--card));
+  --kpi-icon-bg: color-mix(in srgb, var(--tier0-cta) 18%, var(--card));
+  --kpi-icon: var(--tier0-brand);
+  --kpi-emphasis-bg: var(--kpi-icon-bg);
+  --kpi-emphasis-border: color-mix(in srgb, var(--tier0-brand) 28%, var(--card));
+  --kpi-emphasis-icon: var(--kpi-icon-bg);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
   --shadow-md: 0 8px 24px -12px rgb(0 0 0 / 0.55), 0 2px 6px -2px rgb(0 0 0 / 0.4);
   --shadow-lg: 0 18px 40px -20px rgb(0 0 0 / 0.65), 0 4px 12px -4px rgb(0 0 0 / 0.45);
@@ -1835,7 +1846,50 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
   --color-cat-6-soft: var(--tier0-cat-6-soft);
 }
 
+/* StatCard: default stays white. A tone that maps 1:1 to a status/tag uses
+   that family's pastel wash + main color for the icon. */
+[data-slot="stat-card"][data-tone="running"] {
+  --kpi-wash: color-mix(in srgb, var(--state-running-bg) 38%, var(--card));
+  --kpi-icon: var(--state-running-fg);
+}
+[data-slot="stat-card"][data-tone="paused"] {
+  --kpi-wash: color-mix(in srgb, var(--state-paused-bg) 38%, var(--card));
+  --kpi-icon: var(--state-paused-fg);
+}
+[data-slot="stat-card"][data-tone="error"] {
+  --kpi-wash: color-mix(in srgb, var(--state-error-bg) 38%, var(--card));
+  --kpi-icon: var(--state-error-fg);
+}
+[data-slot="stat-card"][data-tone="info"] {
+  --kpi-wash: color-mix(in srgb, var(--state-info-bg) 38%, var(--card));
+  --kpi-icon: var(--state-info-fg);
+}
+
 /* Sidebar current page: light keeps bg-muted; dark uses the deeper selection fill. */
 .dark nav.bg-sidebar [aria-current="page"] {
   background-color: var(--tier0-sidebar-selected);
 }
+
+/* Optional metric hierarchy. Semantic status remains scoped to the icon and delta. */
+[data-slot="stat-card"][data-surface="featured"] {
+  background-color: color-mix(in srgb, var(--tier0-highlight) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--tier0-highlight-deep) 25%, var(--border));
+}
+[data-slot="stat-card"][data-surface="muted"] {
+  background-color: color-mix(in srgb, var(--foreground) 2%, var(--card));
+}
+
+/* Reveal only the plotted marks. Labels, tracks and hit targets stay stable. */
+@media (prefers-reduced-motion: no-preference) {
+  .chart-series-reveal { animation: chart-series-reveal 250ms ease-out; }
+  .chart-bar-enter { transform-origin: left; animation: chart-bar-enter 250ms ease-out; }
+  .chart-slice-enter { animation: chart-slice-enter 250ms ease-out; }
+  .chart-ring-enter { animation: chart-ring-enter 250ms ease-out; }
+}
+@keyframes chart-series-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes chart-bar-enter { from { transform: scaleX(0); } }
+@keyframes chart-slice-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chart-ring-enter { from { stroke-dashoffset: 100; } }

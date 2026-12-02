@@ -28,9 +28,10 @@ import { cn } from "@/lib/utils";
 export interface DataTableProps extends TableHTMLAttributes<HTMLTableElement> {
   /** Remove the raised card frame (e.g. when already inside a Card). */
   bare?: boolean;
+  striped?: boolean;
 }
 
-export function DataTable({ bare = false, className, children, ...props }: DataTableProps) {
+export function DataTable({ bare = false, striped = false, className, children, ...props }: DataTableProps) {
   return (
     <div
       data-table-scroll="true"
@@ -39,7 +40,7 @@ export function DataTable({ bare = false, className, children, ...props }: DataT
         !bare && "rounded-[4px] border border-border bg-card shadow-sm",
       )}
     >
-      <table className={cn("w-full", className)} {...props}>
+      <table className={cn("w-full [&_thead_th]:bg-muted/55 [&_thead_th]:text-muted-foreground", striped && "[&_tbody_tr:nth-child(even)]:bg-muted/25", className)} {...props}>
         {children}
       </table>
     </div>

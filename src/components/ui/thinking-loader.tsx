@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useIntervalTick } from "@/lib/hooks";
+import { prefersReducedMotion } from "@/lib/text-reveal";
 import { ChatSpark } from "@/components/ui/chat-spark";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +36,10 @@ export function ThinkingLoader({
   const list = label ? [label] : phases.length ? phases : DEFAULT_PHASES;
   const [step, setStep] = useState(0);
 
-  useEffect(() => {
-    if (list.length < 2) return;
-    const id = window.setInterval(() => {
-      setStep((current) => (current + 1) % list.length);
-    }, interval);
-    return () => window.clearInterval(id);
-  }, [list, interval]);
+  useIntervalTick(
+    () => setStep(current => (current + 1) % list.length),
+    list.length > 1 && !prefersReducedMotion() ? interval : null,
+  );
 
   const text = list[Math.min(step, list.length - 1)] ?? list[0];
   const sparkSize = size === "sm" ? 13 : 15;

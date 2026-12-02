@@ -80,6 +80,7 @@ export interface FloatingPositionOptions {
   open: boolean;
   anchorRef: RefObject<HTMLElement | null>;
   floatingRef: RefObject<HTMLElement | null>;
+  pointerAnchor?: RefObject<DOMRect | null>;
   placement?: Placement;
   /** Gap between anchor and panel in px. */
   offset?: number;
@@ -178,6 +179,7 @@ export function useFloatingPosition({
   open,
   anchorRef,
   floatingRef,
+  pointerAnchor,
   placement = "bottom-start",
   offset = 4,
   sameWidth = false,
@@ -194,7 +196,7 @@ export function useFloatingPosition({
     const anchorEl = anchorRef.current;
     const floatingEl = floatingRef.current;
     if (!anchorEl || !floatingEl) return;
-    const anchorRect = anchorEl.getBoundingClientRect();
+    const anchorRect = pointerAnchor?.current ?? anchorEl.getBoundingClientRect();
     const widthStyle: CSSProperties =
       sameWidth === true
         ? { width: anchorRect.width }
@@ -207,7 +209,7 @@ export function useFloatingPosition({
     const next = computeFloatingPosition(
       anchorRect,
       { width: floatingEl.offsetWidth, height: floatingEl.offsetHeight },
-      placement,
+      pointerAnchor?.current ? "right-start" : placement,
       offset,
       viewportPadding,
       { width: window.innerWidth, height: window.innerHeight },
@@ -232,7 +234,7 @@ export function useFloatingPosition({
       }
       return { style, placement: next.placement };
     });
-  }, [anchorRef, floatingRef, placement, offset, sameWidth, viewportPadding, zIndex]);
+  }, [anchorRef, floatingRef, pointerAnchor, placement, offset, sameWidth, viewportPadding, zIndex]);
 
   useIsoLayoutEffect(() => {
     // Closing keeps the last position so FloatingLayer can play its exit
@@ -255,6 +257,12 @@ export function useFloatingPosition({
       });
     }
 
+    const anchor = anchorRef.current;
+    if (pointerAnchor) {
+      anchor?.addEventListener("pointermove", schedule);
+      anchor?.addEventListener("keydown", schedule);
+      anchor?.addEventListener("focusin", schedule);
+    }
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", schedule, true);
     const observer =
@@ -264,6 +272,11 @@ export function useFloatingPosition({
       if (floatingRef.current) observer.observe(floatingRef.current);
     }
     return () => {
+      if (pointerAnchor) {
+        anchor?.removeEventListener("pointermove", schedule);
+        anchor?.removeEventListener("keydown", schedule);
+        anchor?.removeEventListener("focusin", schedule);
+      }
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
       observer?.disconnect();

@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Tier0-design-system
-description: "A readable enterprise product design system for Tier0: calm operational surfaces, signal-green primary actions, muted-gray fills for selected navigation, pastel green washes on one emphasis KPI per strip, and density chosen by layout (workspace / station / review / monitor). Management workspaces are product-focused; station, review, and monitor keep purpose-built density and chrome."
+description: "A readable enterprise product design system for Tier0: calm operational surfaces, signal-green primary actions, muted-gray fills for selected navigation, white KPI cards (semantic pastel only when a card maps 1:1 to a status/tag), and density chosen by layout (workspace / station / review / monitor). Management workspaces are product-focused; station, review, and monitor keep purpose-built density and chrome."
 
 colors:
   primary: "var(--tier0-primary)"
@@ -126,7 +126,7 @@ spacing:
 # - identifiers (doc/lot/location codes) render in font-mono
 # - highlight lime is a fill / ring / primary-button color; text accents use brand (≥4.5:1)
 # - status = StatusBadge; card accent bar is for a single status object, not a list shell
-# - one emphasis KPI uses a pastel green wash; problem KPIs get a light semantic wash
+# - KPI cards stay white with a muted gray icon (no fill); a 1:1 status/tag card uses that family's pastel + main-color icon
 # - exception rows use a left bar (red / amber / blue) without a nested ring
 # - routine work cards stay white
 # - StatCard: large number, circular icon, optional spark ticks, trend as Tag
@@ -248,12 +248,12 @@ shifts and on shared terminals without becoming a dark control-room theme.
 - Workspace: neutral canvas, raised white surfaces, compact information rhythm.
 - Primary actions: signal green (`Button` `primary` and `highlight` — CTA lime
   fill with ink text). Navigation selection: `bg-muted text-foreground` with
-  no border or shadow. Progress fills and KPI sparks use the same lime family.
+  no border or shadow. Progress bars use a solid brand-green fill on a neutral gray track. An explicit
+  domain alarm can switch the fill to red.
   Text and icon accents on the canvas: `--tier0-brand` / `text-brand` (≥4.5:1);
   never use `--tier0-highlight`, `--tier0-highlight-text`, or
   `--tier0-highlight-deep` for body or label text on white. Urgency: semantic
-  status colors. One KPI per strip may use a pastel green wash
-  (`tone="running"`); do not flood every card.
+  status colors. Use white for routine KPIs, a flat pale brand tint for the leading KPI, and a near-white neutral tint for supporting context.
 - Station: larger touch targets. Review: evidence-first. Monitor: fixed,
   distance-readable composition.
 - Hierarchy comes from typography, borders, restrained surface changes, and
@@ -337,13 +337,13 @@ canvas, unclear actions, filters/charts/forms in the title row).
 1. **Title row** — `PageHeader`: title + at most one primary action (and
    optional secondary outline). No filters, charts, forms, or data boards.
 2. **KPI row** — `StatCard` in `WorkbenchLayout` `metrics`. Default cards
-   stay white. The number is the largest type on the tile (32–36px,
-   tabular, neutral ink). The top-right icon is a 36px circle (muted on
-   white cards, tinted on washes). One emphasis metric uses
-   `tone="running"` (pastel green `--kpi-emphasis-*` wash). Problem KPIs
-   (`error` / `paused`) use a light semantic wash. Optional `spark` ticks
-   at the footer use CTA lime. Period deltas render as a Tag beside the
-   number: semantic fill (green / red / blue), no stroke, never gray.
+   stay white; the top-right icon is muted gray with no fill. When a
+   card maps 1:1 to a status/tag below
+   (`error` / `paused` / `info` / `running`), use that family's pastel
+   wash and the family's main color on the icon — do not invent a
+   rainbow cycle. The number is the largest type on the tile (32–36px,
+   tabular, neutral ink). Period deltas render as a Tag beside the number:
+   semantic fill (green / red / blue), no stroke, never gray.
    RiskBanner and exception rows share `--state-*-wash`. Do not put
    filters on StatCards. Only add a `trend` / `spark` when the metric has
    a real series.
@@ -363,8 +363,8 @@ single **outline** control on the tile. Card header extras (维保中心 /
 `TextButton` is only for sparse chrome (toolbar 字段配置 / 排序 / 行高,
 in-form "delete field") and in-copy links. Empty, filter-miss and 403
 share `EmptyState` (nested cards use `size="sm"`; 403 has no Retry).
-Status color lives on tags, chips, chart series, and at most one
-emphasis KPI wash — not on the page canvas or every card.
+Status color lives on tags, chips, and chart series — not on the page
+canvas or every card.
 
 The shipped component families are a discoverable toolkit, not a mandatory
 screen recipe:

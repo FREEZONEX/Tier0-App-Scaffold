@@ -4,7 +4,7 @@ import { AlertCircle, ChevronDown } from "lucide-react";
 import { UiText } from "@/lib/locale";
 import type { RequestResult } from "@/lib/hooks";
 import { Button, EmptyState } from "@/components/ui";
-import { cn, isTransientFailure } from "@/lib/utils";
+import { cn, isForbiddenError, isTransientFailure } from "@/lib/utils";
 import { ENTER_FADE, SKELETON_SHIMMER } from "@/lib/interaction";
 
 /**
@@ -12,7 +12,8 @@ import { ENTER_FADE, SKELETON_SHIMMER } from "@/lib/interaction";
  * three states a data view actually has so pages never hand-roll
  * `if (!data) return null` (which stalls on an error as a fake "loading"):
  *
- *   - error with no data → one compact line: what failed + Retry (calls
+ *   - permission refused → hide previous data and show the access message
+ *   - other error with no data → one compact line: what failed + Retry (calls
  *                          result.refresh); the technical message sits behind
  *                          "Details". It stays inside the AsyncView's own area.
  *   - loading            → skeleton (only while in flight — a settled request
@@ -36,6 +37,10 @@ export interface AsyncViewProps<T> {
   isEmpty?: (data: T) => boolean;
   /** Shown when data is empty. Defaults to a neutral EmptyState. */
   empty?: ReactNode;
+  /** First request only. Supply a chart-shaped placeholder for an analytical view. */
+  loading?: ReactNode;
+  /** Body for a permission refusal, including after a previously successful read. */
+  forbidden?: ReactNode;
   className?: string;
 }
 
@@ -44,10 +49,18 @@ export function AsyncView<T>({
   children,
   isEmpty,
   empty,
+  loading,
+  forbidden,
   className,
 }: AsyncViewProps<T>) {
   const { data, error, isLoading, refresh } = result;
   const emptyView = empty ?? <EmptyState title={<UiText id="empty" />} />;
+
+  if (isForbiddenError(error)) {
+    return <>{forbidden ?? (
+      <EmptyState title={<UiText id="loadError" />} description={<UiText id="forbiddenHint" />} />
+    )}</>;
+  }
 
   if (error && data == null) {
     return (
@@ -64,6 +77,7 @@ export function AsyncView<T>({
   // with no data (e.g. `enabled: false`) falls through to the empty view —
   // never an infinite skeleton, which is the fake-loading bug in disguise.
   if (data == null && isLoading) {
+    if (loading !== undefined) return <>{loading}</>;
     return (
       <div
         className={cn(

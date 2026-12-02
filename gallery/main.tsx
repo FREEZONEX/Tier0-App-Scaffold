@@ -1,5 +1,5 @@
 import { RecordSelect } from "@/components/forms/record-select";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -37,6 +37,7 @@ type SampleMeta = {
   label: string;
   engine: string;
   importPath?: string;
+  exportName?: string;
   source?: string;
 };
 type Item = {
@@ -60,7 +61,7 @@ const componentCategories = [
   "数据录入",
   "数据展示",
   "反馈",
-  "AI 对话",
+  "流式问答",
   "高级组件",
   "重型组件",
 ];
@@ -145,6 +146,31 @@ function centerThumb(frame: HTMLIFrameElement, scene: boolean, theme: GalleryThe
   doc.head.appendChild(style);
 }
 
+// A sample can advance to another saved revision in place. Preserve its DOM until
+// the user explicitly reloads or selects another scenario from the toolbar.
+function ScenarioFrame({ sample, theme, title, width, onRevision }: {
+  sample: SampleMeta; theme: GalleryTheme; title: string; width: string;
+  onRevision: (name: string) => void;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [src] = useState(() => sampleUrl(sample, theme));
+  useEffect(() => {
+    if (frame.current) syncFrameTheme(frame.current, theme);
+  }, [theme]);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin === location.origin && event.source === frame.current?.contentWindow &&
+          event.data?.type === "gallery-sample-revision" && typeof event.data.sample === "string") {
+        onRevision(event.data.sample);
+      }
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [onRevision]);
+  return <iframe ref={frame} title={title} style={{ width }} src={src}
+    onLoad={event => syncFrameTheme(event.currentTarget, theme)} />;
+}
+
 function Thumb({ item, theme }: { item: Item; theme: GalleryTheme }) {
   const sample = item.samples[0];
   // Freeze initial src so theme toggles sync via class, not iframe reload.
@@ -171,8 +197,10 @@ function Gallery() {
   const [filter, setFilter] = useState(initialView);
   const [query, setQuery] = useState("");
   const [navQuery, setNavQuery] = useState("");
-  const [selected, setSelected] = useState<Item | null>(null);
-  const [scenario, setScenario] = useState(0);
+  const [selected, setSelected] = useState<Item | null>(() => mergedCatalog.find(item => item.name === params.get("item") || (item.layer === "business" && item.samples.some(sample => sample.name === params.get("item")))) ?? null);
+  const [scenario, setScenario] = useState(() => Math.max(0,
+    selected?.samples.findIndex(sample => sample.name === (params.get("scene") ?? params.get("item"))) ?? 0
+  ));
   const [device, setDevice] = useState<string>("100%");
   const [revision, setRevision] = useState(0);
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -195,7 +223,7 @@ function Gallery() {
       activeCatalog.filter(
         (item) =>
           matches(item, filter) &&
-          `${item.label} ${item.name} ${item.detail ?? ""} ${item.samples.map((s) => s.name).join(" ")}`
+          `${item.label} ${item.name} ${item.detail ?? ""} ${item.samples.map((s) => `${s.name} ${s.label}`).join(" ")}`
             .toLowerCase()
             .includes(query.trim().toLowerCase()),
       ),
@@ -212,13 +240,32 @@ function Gallery() {
   const index = selected ? siblings.findIndex((i) => i.name === selected.name) : -1;
   const current = selected?.samples[scenario] ?? selected?.samples[0];
 
+  function closeDetail() {
+    setSelected(null);
+    const url = new URL(location.href);
+    url.searchParams.delete("item");
+    url.searchParams.delete("scene");
+    history.replaceState(null, "", url);
+  }
   function open(item: Item | undefined) {
     if (!item) return;
     setSelected(item);
+    const url = new URL(location.href);
+    url.searchParams.set("item", item.name);
+    url.searchParams.delete("scene");
+    history.replaceState(null, "", url);
     setScenario(0);
     setRevision((r) => r + 1);
     setNavigationOpen(false);
     window.scrollTo({ top: 0 });
+  }
+  function selectScenario(name: string | undefined) {
+    const next = selected?.samples.findIndex(sample => sample.name === name) ?? -1;
+    if (!name || next < 0) return;
+    const url = new URL(location.href);
+    url.searchParams.set("scene", name);
+    history.replaceState(null, "", url);
+    setScenario(next);
   }
   function choose(key: string) {
     setFilter(key);
@@ -227,6 +274,8 @@ function Gallery() {
     setSelected(null);
     setNavigationOpen(false);
     const url = new URL(location.href);
+    url.searchParams.delete("item");
+    url.searchParams.delete("scene");
     if (key === "all") url.searchParams.delete("view");
     else url.searchParams.set("view", key);
     history.replaceState(null, "", url);
@@ -234,7 +283,7 @@ function Gallery() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") closeDetail();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -364,7 +413,7 @@ function Gallery() {
       <main className="doc-main">
         {selected ? (
           <article className="doc-detail" key={selected.name}>
-            <button type="button" className="doc-back" onClick={() => setSelected(null)}>
+            <button type="button" className="doc-back" onClick={closeDetail}>
               <ArrowLeft size={15} />
               {copy.back} {categoryLabel(locale, filter)}
             </button>
@@ -382,7 +431,7 @@ function Gallery() {
                     value={String(scenario)}
                     placeholder=""
                     onChange={(e) => {
-                      setScenario(Number(e.target.value));
+                      selectScenario(selected.samples[Number(e.target.value)]?.name);
                       setRevision((r) => r + 1);
                     }}
                     options={selected.samples.map((s, i) => ({
@@ -442,19 +491,17 @@ function Gallery() {
 
             {current?.importPath ? (
               <pre className="doc-import">
-                <code>{`import { ${current.name} } from '${current.importPath}';`}</code>
+                <code>{`import { ${current.exportName ?? current.name} } from '${current.importPath}';`}</code>
                 {current.source ? <span className="doc-source-path">{current.source}</span> : null}
               </pre>
             ) : null}
 
             <div className="doc-stage">
-              <iframe
-                key={`${selected.name}-${scenario}-${revision}`}
+              {current && <ScenarioFrame
+                key={`${selected.name}-${revision}`}
                 title={`${itemTitle(locale, selected)} ${copy.preview}`}
-                style={{ width: device }}
-                src={sampleUrl(selected.samples[scenario], theme)}
-                onLoad={(e) => syncFrameTheme(e.currentTarget, theme)}
-              />
+                width={device} sample={current} theme={theme} onRevision={selectScenario}
+              />}
             </div>
           </article>
         ) : (
@@ -476,7 +523,7 @@ function Gallery() {
             </div>
 
             {filtered.length ? (
-              <div className="doc-grid">
+              <div className={filter === "business" ? "doc-grid doc-business-grid" : "doc-grid"}>
                 {filtered.map((item) => (
                   <button
                     key={item.name}
@@ -506,7 +553,7 @@ function Gallery() {
                       </span>
                       <span className="doc-card-foot">
                         <span>
-                          <b>{item.samples.length}</b> {copy.scenesUnit}
+                          <b>{item.samples.length}</b> {item.layer === "business" ? "个工作视图" : copy.scenesUnit}
                         </span>
                         <span className="doc-card-go">
                           {copy.preview} <ArrowRight size={14} />

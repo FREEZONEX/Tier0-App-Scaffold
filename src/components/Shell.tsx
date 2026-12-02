@@ -1,6 +1,7 @@
 "use client";
 
-import { Link, useRouterState } from "@tanstack/react-router";
+import { SidebarRail, SidebarRailHeader, SidebarRailMenu } from "@/components/layouts/sidebar-rail";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   createElement,
   useState,
@@ -16,7 +17,8 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { Avatar } from "@/components/kit/ui/avatar";
+import { AccountSummary } from "@/components/ui/account-summary";
+import { getEffectiveActions } from "@/lib/permissions";
 import { Popover } from "@/components/kit/ui/popover";
 import { Tooltip } from "@/components/kit/ui/tooltip";
 import { OfflineBanner } from "@/components/ui/offline-banner";
@@ -24,7 +26,8 @@ import { cn } from "@/lib/utils";
 import { sourceProps } from "@/lib/source-location";
 import type { AppUser } from "@/lib/users";
 import { APP_ICON, APP_NAME, filterSidebarModules } from "@/lib/app-chrome";
-import { useUiText } from "@/lib/locale";
+import { NavigationSearch } from "@/components/ui/navigation-search";
+import { useLocale, useUiText } from "@/lib/locale";
 import { resolveNavIconComponent } from "./nav-icons";
 import { getRoleMetadata } from "@/lib/role-metadata";
 import {
@@ -43,7 +46,7 @@ const sidebarItemActive =
   "bg-muted text-foreground";
 // Hover is a lighter fill than the selection, so hovering never looks like the current page.
 const sidebarItemInactive =
-  "text-secondary-foreground hover:bg-muted/50 hover:text-foreground active:translate-x-px";
+  "text-muted-foreground hover:bg-muted/50 hover:text-foreground active:translate-x-px";
 function normalizeMenuPath(value: string): string {
   if (!value) {
     return "/";
@@ -161,6 +164,9 @@ function navTitle(module: NavModule): string {
   return module.disabledReason ? `${module.label}：${module.disabledReason}` : module.label;
 }
 
+const navIconMotion =
+  "transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]";
+
 function NavIcon({
   icon,
   label,
@@ -174,15 +180,16 @@ function NavIcon({
   if (component) {
     return createElement(component, {
       "aria-hidden": true,
-      className: cn(className, "shrink-0 transition-transform duration-200 group-hover:scale-105"),
+      className: cn("shrink-0", navIconMotion, className),
     });
   }
   return (
     <span
       aria-hidden="true"
       className={cn(
-        className,
         "inline-flex shrink-0 items-center justify-center rounded-[3px] border border-current text-[10px] font-semibold leading-none",
+        navIconMotion,
+        className,
       )}
     >
       {Array.from(label.trim())[0] ?? "·"}
@@ -207,6 +214,8 @@ export function Shell({
     select: (state) => state.location.pathname,
   });
   const uiText = useUiText();
+  const locale = useLocale();
+  const navigate = useNavigate();
   validateNavigationModules(modules);
   const sidebarModules = filterVisibleModules(
     filterSidebarModules(modules),
@@ -240,6 +249,13 @@ export function Shell({
     }));
   }
 
+  function destinations(modules: NavModule[], group?: string): { id: string; label: string; group?: string; open: () => void }[] {
+    return modules.filter(mod => !mod.locked).flatMap(mod => [
+      ...(mod.href ? [{id: mod.key, label: mod.label, group, open: () => {setMobileOpen(false); void navigate({to: mod.href as never});}}] : []),
+      ...destinations(mod.children ?? [], mod.label),
+    ]);
+  }
+
   /** One child entry; used by the expanded group list and by the collapsed-rail flyout. */
   function renderChildLink(child: NavModule, onNavigate: () => void, nested = false) {
     const childTitle = navTitle(child);
@@ -271,7 +287,10 @@ export function Shell({
           child.locked ? "opacity-70" : "",
         )}
       >
-        <span className={cn("min-w-0 truncate whitespace-nowrap", isChildActive && "font-semibold")}>
+        {!nested && (
+          <NavIcon icon={child.icon} label={child.label} className="size-3.5 shrink-0 text-muted-foreground" />
+        )}
+        <span className={cn("min-w-0 truncate whitespace-nowrap", isChildActive && "font-normal")}>
           {child.label}
         </span>
         {child.badge ? (
@@ -303,26 +322,11 @@ export function Shell({
     const showBrandIdentity = !isCollapsed || showCloseControl;
 
     return (
-      <nav
-        className={cn(
-          "flex h-full shrink-0 flex-col bg-sidebar transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-          showCloseControl
-            ? "w-full overflow-hidden rounded-[4px] border border-sidebar-border shadow-lg"
-            : "border-r border-sidebar-border",
-          !showCloseControl && isCollapsed ? "w-16" : "",
-          !showCloseControl && !isCollapsed ? "w-60" : "",
-        )}
-      >
-        {/* Brand mark */}
-        <div
-          className={cn(
-            "flex min-h-14 items-center overflow-hidden px-3 py-2.5 transition-[gap,padding] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-            showBrandIdentity ? "gap-3" : "justify-center gap-0",
-          )}
-        >
+      <SidebarRail collapsed={isCollapsed} drawer={showCloseControl}>
+        <SidebarRailHeader collapsed={!showBrandIdentity}>
           {showBrandIdentity && (
             <div className="flex shrink-0 items-center">
-              <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[4px]">
+              <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-sidebar-primary">
                 <img
                   src={APP_ICON}
                   alt={`${APP_NAME} icon`}
@@ -382,10 +386,11 @@ export function Shell({
               )}
             </div>
           )}
-        </div>
+        </SidebarRailHeader>
 
         {/* Modules */}
-        <div className="flex-1 overflow-y-auto px-2 pb-2.5 pt-4">
+        {destinations(sidebarModules).length > 5 && <div className="px-2 pt-2"><NavigationSearch destinations={destinations(sidebarModules)} english={locale==="en"} compact={isCollapsed}/></div>}
+        <SidebarRailMenu>
           {sidebarModules.map((mod) => {
             const hasChildren = Boolean(mod.children?.length);
             const isDirectActive = mod.key === activeModuleKey;
@@ -441,14 +446,14 @@ export function Shell({
                       "min-h-10 w-full",
                       isDirectActive || (hasActiveDescendant && !isExpanded) ? sidebarItemActive : sidebarItemInactive,
                       mod.locked ? "opacity-70" : "",
-                      isCollapsed ? "justify-center px-0" : "gap-2.5 overflow-hidden pl-4 pr-3",
+                      isCollapsed ? "justify-center px-0" : "gap-2.5 pl-4 pr-3",
                     )}
                   >
-                    <NavIcon icon={mod.icon} label={mod.label} className={cn("size-4", isDirectActive || (hasActiveDescendant && !isExpanded) ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+                    <NavIcon icon={mod.icon} label={mod.label} className="size-4 shrink-0 text-muted-foreground" />
                     <span
                       className={cn(
                         "min-w-0 flex-1 truncate whitespace-nowrap text-left transition-[max-width,opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-                        isDirectActive || (hasActiveDescendant && !isExpanded) ? "font-semibold" : "",
+                        isDirectActive || (hasActiveDescendant && !isExpanded) ? "font-normal" : "",
                         isCollapsed
                           ? "max-w-0 -translate-x-1 opacity-0"
                           : "max-w-36 translate-x-0 opacity-100",
@@ -521,14 +526,14 @@ export function Shell({
                   "mb-1 min-h-10 w-full",
                   isDirectActive ? sidebarItemActive : sidebarItemInactive,
                   mod.locked ? "opacity-70" : "",
-                  isCollapsed ? "justify-center px-0" : "gap-2.5 overflow-hidden pl-4 pr-3",
+                  isCollapsed ? "justify-center px-0" : "gap-2.5 pl-4 pr-3",
                 )}
               >
-                <NavIcon icon={mod.icon} label={mod.label} className={cn("size-4", isDirectActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+                <NavIcon icon={mod.icon} label={mod.label} className="size-4 shrink-0 text-muted-foreground" />
                 <span
                   className={cn(
                     "min-w-0 truncate whitespace-nowrap transition-[max-width,opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-                    isDirectActive && "font-semibold",
+                    isDirectActive && "font-normal",
                     isCollapsed
                       ? "max-w-0 -translate-x-1 opacity-0"
                       : "max-w-40 translate-x-0 opacity-100",
@@ -554,28 +559,17 @@ export function Shell({
               </Tooltip>
             );
           })}
-        </div>
+        </SidebarRailMenu>
 
         {/* Account — always visible at the bottom of the rail. */}
         <div className={cn("shrink-0 border-t border-sidebar-border bg-sidebar py-3", isCollapsed ? "px-2" : "px-3")}>
-          <div className={cn("flex min-w-0 items-center overflow-hidden", isCollapsed ? "justify-center" : "gap-2.5")}>
-            {/* The name is in the text beside it (sr-only when collapsed); the avatar's title shows it on hover. */}
-            <span aria-hidden="true" className="inline-flex shrink-0">
-              <Avatar name={user?.displayName} src={user?.avatarUrl} />
-            </span>
-            <div className={isCollapsed ? "sr-only" : "min-w-0 overflow-hidden"}>
-              <p className="truncate text-sm font-medium leading-5">
-                {user?.displayName ?? uiText("loading")}
-              </p>
-              {roleLabel && (
-                <p className="mt-0.5 truncate font-mono text-xs uppercase leading-4 text-muted-foreground" title={roleLabel}>
-                  {roleLabel}
-                </p>
-              )}
-            </div>
-          </div>
+          <AccountSummary name={user?.displayName ?? uiText("loading")} avatar={user?.avatarUrl}
+            compact={isCollapsed} role={roleLabel} title={uiText("roleDetails")}>
+            <p className="mb-2 text-sm font-medium">{uiText("permissions")}</p>
+            {getEffectiveActions(assignedRoles).length ? <ul className="space-y-1 text-sm">{getEffectiveActions(assignedRoles).map(action => <li key={action}>{action}</li>)}</ul> : <p className="text-sm text-muted-foreground">{uiText("noPermissions")}</p>}
+          </AccountSummary>
         </div>
-      </nav>
+      </SidebarRail>
     );
   }
 

@@ -38,7 +38,7 @@ export interface ChatLauncherProps {
   className?: string;
 }
 
-const ANCHOR = "pointer-events-auto absolute right-4 bottom-4 origin-bottom-right";
+const ANCHOR = "absolute right-4 bottom-4 origin-bottom-right";
 
 function LauncherFab({
   unread,
@@ -48,10 +48,10 @@ function LauncherFab({
   onOpen: () => void;
 }) {
   return (
-    <Tooltip title="AI 助手" placement="left" anchorClassName="inline-flex">
+    <Tooltip title="打开对话" placement="left" anchorClassName="inline-flex">
       <button
         type="button"
-        aria-label="打开 AI 助手"
+        aria-label="打开对话"
         onClick={onOpen}
         className={cn(
           "relative size-12 rounded-full",
@@ -75,12 +75,12 @@ function LauncherFab({
 /**
  * ChatLauncher — corner popup. The window and the FAB are two layers:
  * the panel scales from bottom-right; closed / minimized are the same
- * circular ChatAvatar with an 「AI 助手」 hover tip. No layout-size morph.
+ * circular ChatAvatar with an 「打开对话」 hover tip. No layout-size morph.
  */
 export function ChatLauncher({
   mode,
   onModeChange,
-  title = "助手",
+  title = "对话",
   unread = false,
   actions,
   busy = false,
@@ -97,7 +97,7 @@ export function ChatLauncher({
   return (
     <div
       data-slot="chat-launcher"
-      className={cn("pointer-events-none absolute inset-0 z-20", className)}
+      className={cn("pointer-events-none absolute inset-0 z-20 [&>*]:pointer-events-auto", className)}
     >
       <AnimatePresence initial={false}>
         {mode === "open" ? (

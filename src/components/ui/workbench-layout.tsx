@@ -9,8 +9,9 @@ import { ResponsivePage } from "@/components/ui/responsive-page";
  *
  * Put PageHeader in `header`, separate StatCards in `metrics`, and the primary
  * work surface in `children`. Never collapse metrics into a divider strip —
- * KPIs stay as read-only cards with entrance motion: large number, circular
- * icon, optional short trend / spark. One card may use a green wash.
+ * KPIs stay as read-only cards with entrance motion: default white +
+ * muted gray icon (no fill); a `tone` that matches a status/tag uses that
+ * family's pastel wash and main-color icon.
  * Filters and actions belong in the toolbar /
  * buttons under the metrics, not on the StatCards. The title row is title +
  * primary action only — not filters, charts, or forms.
@@ -55,7 +56,7 @@ export function WorkbenchLayout({
       {metrics && (
         <section
           className={cn(
-            "grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4",
+            "grid grid-cols-1 gap-4 min-[360px]:[grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))] lg:[grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))]",
             METRIC_STAGGER,
           )}
         >
