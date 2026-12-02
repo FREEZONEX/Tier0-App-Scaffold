@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { create } from "qrcode";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -92,9 +93,62 @@ test("CARD pages render the field grid and the detail table", () => {
 
 test("PrintDialog prints through PrintSheet and keeps no print rules of its own", () => {
   const dialog = readFileSync("src/components/kit/meta/print-dialog.tsx", "utf8");
-  assert.match(dialog, /import \{ PrintSheet \} from "@\/components\/kit\/ui\/print-sheet";/);
+  assert.match(dialog, /const loadPrintSheet = \(\) => import\("@\/components\/kit\/ui\/print-sheet"\);/);
   assert.match(dialog, /<PrintSheet pages=\{pages\} layout=\{previewTemplate\.layout\}/);
   assert.match(dialog, /onClick=\{\(\) => window\.print\(\)\}/);
+  // The 打印 button and the sheet share one Suspense boundary: no button before the sheet.
+  assert.match(dialog, /<Suspense fallback=\{null\}>[\s\S]*window\.print\(\)[\s\S]*<PrintSheet [\s\S]*<\/Suspense>/);
+  // The render request also loads the sheet, so the preview opens with it.
+  assert.match(dialog, /await Promise\.all\(\[\s*api\.sendJson[\s\S]*loadPrintSheet\(\),\s*\]\)/);
   assert.ok(!dialog.includes("@page"), "the paper rule lives in PrintSheet only");
   assert.ok(!dialog.includes("data-tier0-print-root"));
+});
+
+/** Modules reached from `entry` through static (non-type) imports and re-exports. */
+function staticImports(entry: string): Set<string> {
+  const seen = new Set<string>();
+  const resolve = (from: string, spec: string): string | null => {
+    const base = spec.startsWith("@/") ? join("src", spec.slice(2)) : spec.startsWith(".") ? join(dirname(from), spec) : null;
+    if (!base) return spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0];
+    for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
+      if (/\.tsx?$/.test(candidate) && existsSync(candidate)) return candidate;
+    }
+    throw new Error(`cannot resolve ${spec} from ${from}`);
+  };
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    if (!/\.tsx?$/.test(file)) return;
+    const source = readFileSync(file, "utf8");
+    const specs = [
+      ...source.matchAll(/^\s*(?:import|export)\s+(?!type\b)[^;]*?\sfrom\s+["']([^"']+)["']/gm),
+      ...source.matchAll(/^\s*import\s+["']([^"']+)["']/gm),
+    ].map((match) => match[1]);
+    for (const spec of specs) {
+      const target = resolve(file, spec);
+      if (target) visit(target);
+    }
+  };
+  visit(entry);
+  return seen;
+}
+
+test("qrcode stays out of the barrels and of list pages: only PrintSheet imports it", () => {
+  // qrcode is CommonJS and cannot be tree-shaken: a static path to it from a
+  // barrel puts it in the entry chunk of every App that imports any component.
+  for (const barrel of ["src/components/kit/index.ts", "src/components/kit/ui/index.ts", "src/components/kit/meta/index.ts"]) {
+    assert.ok(!readFileSync(barrel, "utf8").includes("print-sheet"), `${barrel} does not re-export PrintSheet`);
+  }
+  for (const entry of [
+    "src/components/kit/index.ts",
+    "src/components/kit/ui/index.ts",
+    "src/components/kit/meta/index.ts",
+    "src/components/kit/meta/meta-list-page.tsx",
+    "src/components/kit/meta/print-dialog.tsx",
+  ]) {
+    const reached = staticImports(entry);
+    assert.ok(!reached.has("qrcode"), `${entry} reaches qrcode statically`);
+    assert.ok(!reached.has(join("src/components/kit/ui/print-sheet.tsx")), `${entry} reaches print-sheet statically`);
+  }
+  assert.ok(staticImports("src/components/kit/ui/print-sheet.tsx").has("qrcode"), "the walker does find qrcode");
 });

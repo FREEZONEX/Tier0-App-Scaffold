@@ -13,13 +13,12 @@ import { useKitApi, type KitApi } from "@/components/kit/provider";
  * Row 打印 passes one id; 批量打印 passes up to 20 ids (one page per record).
  */
 import { ArrowLeft, FileText, Printer, Tag as TagIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AsyncView } from "@/components/data/async-view";
 import { Dialog } from "@/components/overlays/dialog";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/kit/ui/feedback";
-import { PrintSheet } from "@/components/kit/ui/print-sheet";
 import { errorMessage } from "@/lib/component-kit/api-client";
 import { useRequest } from "@/lib/hooks";
 import type { PrintPage, PrintTemplate } from "@/lib/component-kit/types";
@@ -34,6 +33,11 @@ export interface PrintDialogProps {
   /** Records to print (≤ 20). */
   ids: string[];
 }
+
+// PrintSheet draws QR codes with qrcode, which bundlers cannot tree-shake:
+// load it with the first preview, not with every page that has a list.
+const loadPrintSheet = () => import("@/components/kit/ui/print-sheet");
+const PrintSheet = lazy(() => loadPrintSheet().then((module) => ({ default: module.PrintSheet })));
 
 /** 批量打印上限. */
 export const PRINT_LIMIT = 20;
@@ -92,10 +96,13 @@ function PrintBody({
     }
     setRendering(true);
     try {
-      const result = await api.sendJson<{ pages: PrintPage[] }>(apiUrl(`/api/system/print/render`), {
-        method: "POST",
-        body: { templateCode: template.code, objectCode, ids },
-      });
+      const [result] = await Promise.all([
+        api.sendJson<{ pages: PrintPage[] }>(apiUrl(`/api/system/print/render`), {
+          method: "POST",
+          body: { templateCode: template.code, objectCode, ids },
+        }),
+        loadPrintSheet(),
+      ]);
       if (!result.pages.length) {
         toast.warning("没有可打印的数据");
         return;
@@ -110,21 +117,24 @@ function PrintBody({
 
   if (preview) {
     const { pages, template: previewTemplate } = preview;
+    // The sheet module was loaded with the pages; 打印 shows together with it.
     return (
-      <div className="flex min-h-full min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" icon={<ArrowLeft />} onClick={() => onPreview(null)}>
-            重新选择模板
-          </Button>
-          <span className="text-sm text-text-secondary">
-            {previewTemplate.name} · 共 {pages.length} 页
-          </span>
-          <Button variant="primary" icon={<Printer />} onClick={() => window.print()}>
-            打印
-          </Button>
+      <Suspense fallback={null}>
+        <div className="flex min-h-full min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button variant="outline" icon={<ArrowLeft />} onClick={() => onPreview(null)}>
+              重新选择模板
+            </Button>
+            <span className="text-sm text-text-secondary">
+              {previewTemplate.name} · 共 {pages.length} 页
+            </span>
+            <Button variant="primary" icon={<Printer />} onClick={() => window.print()}>
+              打印
+            </Button>
+          </div>
+          <PrintSheet pages={pages} layout={previewTemplate.layout} className="flex-1" />
         </div>
-        <PrintSheet pages={pages} layout={previewTemplate.layout} className="flex-1" />
-      </div>
+      </Suspense>
     );
   }
 
