@@ -519,8 +519,12 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   hard-code a key.
 - **Local git development (external Agent)**: request a dedicated local
   development Key and gitignored `.env` via Tier0 MCP
-  (`/apps/dev-credentials/create`, setting `TIER0_API_HOST`, `TIER0_APP_ID`,
-  and `TIER0_API_KEY`). That key accesses this App's **draft data** only
+  (`/apps/dev-credentials/create`, setting `TIER0_API_HOST`,
+  `TIER0_WORKSPACE_ID`, `TIER0_APP_ID`, `TIER0_API_KEY`, and `PREVIEW_USER_ID`,
+  plus optional `PREVIEW_USER_ROLE` for local RBAC testing). Pure local
+  `npm run dev` loads `.env` / `.env.local` automatically into `process.env`
+  (preserving host env vars and ignoring `TIER0_RUNTIME`). That key accesses
+  this App's **draft data** only
   (`ensure` and draft record reads/writes; published writes,
   `schema:replace`/`archive`/`restore`, files, members, notifications, and
   Streams are blocked with 403). Never set `TIER0_RUNTIME` locally

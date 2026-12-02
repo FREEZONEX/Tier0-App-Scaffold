@@ -1,12 +1,25 @@
 import type { IncomingMessage } from "node:http";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { LOCAL_APP_ID } from "./src/lib/app-id";
 
-const allowAllHosts = process.env.VITE_ALLOWED_HOSTS === "all";
-const strictPort = process.env.VITE_STRICT_PORT !== "false";
+/**
+ * Loads `.env` / `.env.local` into `process.env` for pure local `vite dev` runs
+ * (never in platform sessions where `TIER0_RUNTIME` is set, and never during
+ * `vite build`). Host environment variables always win, and `TIER0_RUNTIME` is
+ * explicitly skipped so a local `.env` cannot break platform/local isolation.
+ */
+function loadLocalDevEnv(mode: string): void {
+  const fileEnv = loadEnv(mode, process.cwd(), "");
+  for (const [key, value] of Object.entries(fileEnv)) {
+    if (key === "TIER0_RUNTIME") continue;
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
 
 /** `X-Tier0-Visitor` as the front door sets it: unpadded base64url of the visitor JSON. */
 function visitorHeader(id: string, roles: readonly string[], appId: string): string {
@@ -48,15 +61,24 @@ function setVisitorHeader(req: IncomingMessage, value: string | undefined): void
  * this only sets the header on loopback requests that came without one: the
  * agent's route smoke, which runs in the VM and never passes the front door.
  */
-function devFrontDoor(): Plugin {
-  const previewUserId = process.env.PREVIEW_USER_ID;
+function devFrontDoor(hostInSession: boolean): Plugin {
+  const previewUserId = process.env.PREVIEW_USER_ID?.trim();
   const roles = (process.env.PREVIEW_USER_ROLE ?? "").split(",").map((role) => role.trim()).filter(Boolean);
 
   return {
     name: "dev-front-door",
     apply: "serve",
+    configResolved() {
+      // tanstackStart()'s internal load-env plugin (enforce: "pre") calls
+      // Object.assign(process.env, loadEnv(...)) and would re-introduce
+      // TIER0_RUNTIME if a local .env accidentally defined it. Strip it
+      // whenever the host process did not set TIER0_RUNTIME.
+      if (!hostInSession) {
+        delete process.env.TIER0_RUNTIME;
+      }
+    },
     configureServer(server) {
-      const inSession = Boolean(process.env.TIER0_RUNTIME?.trim());
+      const inSession = hostInSession && Boolean(process.env.TIER0_RUNTIME?.trim());
       const appId = process.env.TIER0_APP_ID?.trim() || process.env.APP_ID?.trim() || LOCAL_APP_ID;
 
       server.middlewares.use((req, res, next) => {
@@ -80,54 +102,63 @@ function devFrontDoor(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode, command }) => {
+  const hostInSession = Boolean(process.env.TIER0_RUNTIME?.trim());
+  if (command === "serve" && !hostInSession) {
+    loadLocalDevEnv(mode);
+  }
 
-  base: process.env.VITE_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || "/",
-  server: {
-    watch: {
-      // Sandbox session data is not application source. Ignoring it prevents
-      // wire.jsonl appends from being amplified into full-page reloads.
-      ignored: ["**/.tier0/**"],
-    },
-    port: 5173,
-    strictPort,
-    host: "0.0.0.0",
-    allowedHosts: allowAllHosts ? true : [],
-    forwardConsole: true,
-  },
-  resolve: {
-    tsconfigPaths: true,
-  },
-  ssr: {
-    external: ["@tier0/sdk-v2", "mqtt"],
-  },
-  optimizeDeps: {
-    // Pre-bundle client deps that are only reached through code-split route
-    // boundaries. If Vite discovers one of these *after* the initial scan it
-    // re-optimizes and forces a full page reload, breaking HMR. List the exact
-    // subpath that is actually imported (e.g. "motion/react", not "motion").
-    include: [
-      "lucide-react",
-      "motion/react",
-      "clsx",
-      "tailwind-merge",
-      "sonner",
-      "@tier0/sdk-v2/event-stream",
-      "@tier0/sdk-v2/page-runtime",
-      "@ai-sdk/react",
-      "ai",
-    ],
-  },
-  plugins: [
-    devFrontDoor(),
-    tailwindcss(),
-    tanstackStart({
-      srcDirectory: "src",
-      router: {
-        basepath:
-          process.env.VITE_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || undefined,
+  const allowAllHosts = process.env.VITE_ALLOWED_HOSTS === "all";
+  const strictPort = process.env.VITE_STRICT_PORT !== "false";
+
+  return {
+    base: process.env.VITE_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || "/",
+    server: {
+      watch: {
+        // Sandbox session data is not application source. Ignoring it prevents
+        // wire.jsonl appends from being amplified into full-page reloads.
+        ignored: ["**/.tier0/**"],
       },
-    }),
-    viteReact(),
-  ],
+      port: 5173,
+      strictPort,
+      host: "0.0.0.0",
+      allowedHosts: allowAllHosts ? true : [],
+      forwardConsole: true,
+    },
+    resolve: {
+      tsconfigPaths: true,
+    },
+    ssr: {
+      external: ["@tier0/sdk-v2", "mqtt"],
+    },
+    optimizeDeps: {
+      // Pre-bundle client deps that are only reached through code-split route
+      // boundaries. If Vite discovers one of these *after* the initial scan it
+      // re-optimizes and forces a full page reload, breaking HMR. List the exact
+      // subpath that is actually imported (e.g. "motion/react", not "motion").
+      include: [
+        "lucide-react",
+        "motion/react",
+        "clsx",
+        "tailwind-merge",
+        "sonner",
+        "@tier0/sdk-v2/event-stream",
+        "@tier0/sdk-v2/page-runtime",
+        "@ai-sdk/react",
+        "ai",
+      ],
+    },
+    plugins: [
+      devFrontDoor(hostInSession),
+      tailwindcss(),
+      tanstackStart({
+        srcDirectory: "src",
+        router: {
+          basepath:
+            process.env.VITE_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || undefined,
+        },
+      }),
+      viteReact(),
+    ],
+  };
 });

@@ -29,8 +29,9 @@ target application instead of being constrained by a fixed template library.
 ```bash
 npm install
 # Local development only: write the gitignored .env from Tier0 MCP
-# (/apps/dev-credentials/create: TIER0_API_HOST, App ID, TIER0_API_KEY;
-# do NOT set TIER0_RUNTIME) or export TIER0_API_HOST and TIER0_API_KEY in your shell.
+# (/apps/dev-credentials/create: TIER0_API_HOST, TIER0_WORKSPACE_ID, App ID,
+# TIER0_API_KEY, PREVIEW_USER_ID, optional PREVIEW_USER_ROLE; never set
+# TIER0_RUNTIME). Pure local `npm run dev` loads `.env` automatically.
 npm run dev               # -> http://localhost:5173
 ```
 
@@ -91,8 +92,12 @@ and disabled policies and verifying effective App access (see `AGENTS.md`). MQTT
 
 For local git / external-Agent development, request a dedicated local
 development Key and `.env` from the Tier0 MCP (`/apps/dev-credentials/create`,
-providing `TIER0_API_HOST`, the App ID, and `TIER0_API_KEY`; `.env*` is
-gitignored and must never be committed). That key accesses this App's **draft
+providing `TIER0_API_HOST`, `TIER0_WORKSPACE_ID`, the App ID, `TIER0_API_KEY`,
+and `PREVIEW_USER_ID`, plus optional `PREVIEW_USER_ROLE` for local RBAC testing;
+`.env*` is gitignored and must never be committed). Pure local `npm run dev`
+automatically loads `.env` / `.env.local` into `process.env` (without overriding
+already-exported shell variables and explicitly ignoring `TIER0_RUNTIME`). That
+key accesses this App's **draft
 data** only (`ensure` and draft record reads/writes, plus read-only published
 reads when a `read` link enables `previewReadsPublished`); published writes,
 `schema:replace` / `archive` / `restore`, files, members, notifications, and

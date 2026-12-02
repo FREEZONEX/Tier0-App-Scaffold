@@ -550,8 +550,16 @@ variables are injected by the platform during deployment. Do not place them in
 When developing an App locally through the Tier0 git workflow, obtain a
 dedicated local development Key and `.env` from Tier0 MCP
 (`/apps/dev-credentials/create`). The generated `.env` sets `TIER0_API_HOST`,
-`TIER0_APP_ID`, and `TIER0_API_KEY` only:
+`TIER0_WORKSPACE_ID`, `TIER0_APP_ID`, `TIER0_API_KEY`, and `PREVIEW_USER_ID`
+(plus an optional commented `PREVIEW_USER_ROLE` for local RBAC testing):
 
+- **Automatic `.env` loading under local `npm run dev`**: when running
+  `vite dev` outside a platform session (`TIER0_RUNTIME` unset), `vite.config.ts`
+  loads `.env` / `.env.local` via Vite's `loadEnv` and populates unset keys into
+  `process.env` before `devFrontDoor()` runs (so `npm run dev` works directly
+  without manually sourcing `.env`). Host environment variables always take
+  precedence, `vite build` never loads `.env` into `process.env`, and
+  `TIER0_RUNTIME` is explicitly ignored even if present in `.env`.
 - **Draft data only**: the dedicated local development Key is a preview-scoped
   App credential (`usage_type=local_dev`, requires `app.env-split` enabled and
   fails closed with 403 if disabled). The gateway allowlist permits only this
