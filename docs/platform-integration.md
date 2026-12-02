@@ -525,6 +525,10 @@ import { getWorkOrderAttachment } from "@/services/work-orders";
 // SVG file never runs on the App's origin.
 const INLINE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"]);
 
+/** RFC 5987 ext-value: encodeURIComponent leaves ' ( ) * unescaped. */
+const encodeFilename = (name: string) =>
+  encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
 export const Route = createFileRoute("/api/work-orders/$id/attachments/$fileId")({
   server: {
     handlers: {
@@ -540,7 +544,7 @@ export const Route = createFileRoute("/api/work-orders/$id/attachments/$fileId")
         return new Response(stored.body, {
           headers: {
             "Content-Type": inline ? file.contentType : "application/octet-stream",
-            "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+            "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeFilename(file.name)}`,
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, no-store",
           },

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { create } from "qrcode";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PRINT_CSS, PrintSheet, type PrintPage } from "../src/components/kit/ui/print-sheet";
+import { PRINT_CSS, PrintSheet, qrPath, type PrintPage } from "../src/components/kit/ui/print-sheet";
 
 const devices: PrintPage[] = ["QA-A001", "QA-A002", "QA-A003"].map((code, index) => ({
   title: "设备标签",
@@ -39,6 +40,29 @@ test("PrintSheet ships the print rules and renders one page per record", () => {
   assert.ok(!html.includes("data-tier0-print-root=\"\""));
 });
 
+test("QR codes are part of the first render: nothing to wait for before printing", () => {
+  // renderToStaticMarkup runs no effects and awaits nothing: what it returns is
+  // what the sheet holds at the moment it mounts.
+  const html = renderToStaticMarkup(<PrintSheet pages={devices} layout="LABEL" />);
+  const paths = [...html.matchAll(/<svg role="img" aria-label="二维码"[^>]*><path d="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(paths.length, devices.length, "one QR code per label");
+  assert.deepEqual(paths, devices.map((device) => qrPath(device.qrValue!).path), "each label carries its own code");
+  assert.ok(!html.includes("<img"), "no image to load");
+});
+
+test("the QR path draws exactly the symbol of the value, inside a one-module quiet zone", () => {
+  for (const value of ["QA-A001", "https://example.com/devices/QA-A001?x=1", "设备-泵-001"]) {
+    const { size, data } = create(value).modules;
+    const drawn = qrPath(value);
+    assert.equal(drawn.size, size + 2);
+    const grid = new Uint8Array(size * size);
+    for (const [, x, y, width] of drawn.path.matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g)) {
+      for (let col = Number(x) - 1; col < Number(x) - 1 + Number(width); col++) grid[(Number(y) - 1) * size + col] += 1;
+    }
+    assert.deepEqual([...grid], [...data], value);
+  }
+});
+
 test("PrintSheet without preview only prints", () => {
   const html = renderToStaticMarkup(<PrintSheet pages={devices} layout="LABEL" preview={false} />);
   assert.ok(html.includes("@page { size: A4; margin: 12mm; }"));
@@ -58,6 +82,7 @@ test("CARD pages render the field grid and the detail table", () => {
   };
   const html = renderToStaticMarkup(<PrintSheet pages={[page]} layout="CARD" />);
   assert.equal(count(html, /data-tier0-print-page=""/), 1);
+  assert.equal(count(html, /aria-label="二维码"/), 0, "no QR code without a value");
   assert.ok(html.includes("<h2"));
   assert.ok(html.includes(">XJ-001<"));
   assert.ok(html.includes(">巡检人<"));

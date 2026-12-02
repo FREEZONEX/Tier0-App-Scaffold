@@ -7,12 +7,16 @@
  * with an optional detail table.
  *
  * It needs no data service: pass the pages and call `window.print()` (for
- * example from a 打印 button). `preview` shows the pages on screen as well;
- * without it the sheet only appears in print. Render one PrintSheet at a time.
+ * example from a 打印 button). QR codes are drawn while rendering, so on the
+ * client the print copy is complete once the sheet has mounted: an effect
+ * that runs after it may print right away. `preview` shows the pages on
+ * screen as well; without it the sheet only appears in print. Render one
+ * PrintSheet at a time.
  * PrintDialog uses it for template-based printing.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { create } from "qrcode";
 import type { PrintPage, PrintTemplate } from "@/lib/component-kit/types";
 import { cn } from "@/lib/utils";
 
@@ -29,33 +33,46 @@ export const PRINT_CSS = `
 }
 `;
 
-function useQrCodes(values: (string | null)[]): Record<string, string> {
-  const [codes, setCodes] = useState<Record<string, string>>({});
-  const key = values.filter(Boolean).join("\n");
-  useEffect(() => {
-    let cancelled = false;
-    const pending = values.filter((value): value is string => Boolean(value));
-    if (pending.length === 0) return;
-    void import("qrcode").then(async (module) => {
-      const entries = await Promise.all(
-        pending.map(async (value) => [value, await module.toDataURL(value, { margin: 1, width: 160 })] as const),
-      );
-      if (!cancelled) setCodes(Object.fromEntries(entries));
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return codes;
+/**
+ * QR modules as one SVG path: a 1×1 square per dark module, each run of dark
+ * modules in a row merged into one rectangle. Quiet zone of one module.
+ */
+export function qrPath(value: string): { size: number; path: string } {
+  const { size, data } = create(value).modules;
+  let path = "";
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (!data[row * size + col]) continue;
+      const start = col;
+      while (col + 1 < size && data[row * size + col + 1]) col++;
+      path += `M${start + 1} ${row + 1}h${col - start + 1}v1h-${col - start + 1}z`;
+    }
+  }
+  return { size: size + 2, path };
 }
 
-function CardPage({ page, qr }: { page: PrintPage; qr?: string }) {
+/** Generated in render, so the code is on the page as soon as the sheet is. */
+function QrCode({ value, className }: { value: string; className: string }) {
+  const { size, path } = useMemo(() => qrPath(value), [value]);
+  return (
+    <svg
+      role="img"
+      aria-label="二维码"
+      viewBox={`0 0 ${size} ${size}`}
+      shapeRendering="crispEdges"
+      className={cn("bg-white text-black", className)}
+    >
+      <path d={path} fill="currentColor" />
+    </svg>
+  );
+}
+
+function CardPage({ page }: { page: PrintPage }) {
   return (
     <article data-tier0-print-page="" className="mx-auto w-full max-w-[760px] bg-white p-6 text-[13px] text-black">
       <header className="relative mb-4 flex min-h-12 items-center justify-center border-b-2 border-black pb-3">
         <h2 className="text-center text-xl font-semibold tracking-wide">{page.title}</h2>
-        {qr ? <img src={qr} alt="二维码" className="absolute top-0 right-0 size-16" /> : null}
+        {page.qrValue ? <QrCode value={page.qrValue} className="absolute top-0 right-0 size-16" /> : null}
       </header>
       {page.header.length ? (
         <table className="w-full table-fixed border-collapse [&_td]:border [&_td]:border-black [&_td]:px-2 [&_td]:py-1.5">
@@ -116,7 +133,7 @@ function FieldCells({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LabelPage({ page, qr }: { page: PrintPage; qr?: string }) {
+function LabelPage({ page }: { page: PrintPage }) {
   return (
     <article
       data-tier0-print-page=""
@@ -133,19 +150,19 @@ function LabelPage({ page, qr }: { page: PrintPage; qr?: string }) {
           ))}
         </dl>
       </div>
-      {qr ? <img src={qr} alt="二维码" className="size-24 shrink-0 self-center" /> : null}
+      {page.qrValue ? <QrCode value={page.qrValue} className="size-24 shrink-0 self-center" /> : null}
     </article>
   );
 }
 
-function PrintPages({ pages, layout, codes }: { pages: PrintPage[]; layout: PrintLayout; codes: Record<string, string> }) {
+function PrintPages({ pages, layout }: { pages: PrintPage[]; layout: PrintLayout }) {
   return (
     <div className="flex flex-col gap-6">
       {pages.map((page, index) =>
         layout === "LABEL" ? (
-          <LabelPage key={index} page={page} qr={page.qrValue ? codes[page.qrValue] : undefined} />
+          <LabelPage key={index} page={page} />
         ) : (
-          <CardPage key={index} page={page} qr={page.qrValue ? codes[page.qrValue] : undefined} />
+          <CardPage key={index} page={page} />
         ),
       )}
     </div>
@@ -165,7 +182,6 @@ export interface PrintSheetProps {
 }
 
 export function PrintSheet({ pages, layout, preview = true, className }: PrintSheetProps) {
-  const codes = useQrCodes(pages.map((page) => page.qrValue));
   // The print copy lives directly under <body>; mount it after hydration.
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   return (
@@ -173,13 +189,13 @@ export function PrintSheet({ pages, layout, preview = true, className }: PrintSh
       <style>{PRINT_CSS}</style>
       {preview ? (
         <div className={cn("min-w-0 overflow-auto rounded-[4px] bg-muted p-4 sm:p-6", className)}>
-          <PrintPages pages={pages} layout={layout} codes={codes} />
+          <PrintPages pages={pages} layout={layout} />
         </div>
       ) : null}
       {mounted
         ? createPortal(
             <div data-tier0-print-root="" className="hidden">
-              <PrintPages pages={pages} layout={layout} codes={codes} />
+              <PrintPages pages={pages} layout={layout} />
             </div>,
             document.body,
           )

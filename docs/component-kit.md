@@ -230,7 +230,7 @@ function RecordForm() {
 
 ## 打印与附件
 
-- **打印**一律用 `PrintSheet`（`@/components/kit/ui/print-sheet`）：A4 纸、12 mm 页边距、每条记录一页，只打印传入的页面，不带页面背景或周围内容。`layout="LABEL"` 是带二维码的标签（`qrValue` 即二维码内容，比如设备编号），`layout="CARD"` 是字段表格加明细表。它不需要数据服务：传 `pages`，再由打印按钮调用 `window.print()`；`preview={false}` 时页面上不显示，只出现在打印输出里。同一时间只渲染一个 `PrintSheet`。按打印模板批量打印用 `PrintDialog`，它内部就是 `PrintSheet`，并需要下文适配器提供 `print-templates` / `print/render`。不要自己写打印 CSS。
+- **打印**一律用 `PrintSheet`（`@/components/kit/ui/print-sheet`）：A4 纸、12 mm 页边距、每条记录一页，只打印传入的页面，不带页面背景或周围内容。`layout="LABEL"` 是带二维码的标签（`qrValue` 即二维码内容，比如设备编号），`layout="CARD"` 是字段表格加明细表。它不需要数据服务：传 `pages`，再由打印按钮调用 `window.print()`；`preview={false}` 时页面上不显示，只出现在打印输出里。二维码在渲染时同步生成，客户端挂载完成即可打印（例如点击后挂载、随后的 effect 里调用 `window.print()`），无需等待。同一时间只渲染一个 `PrintSheet`。按打印模板批量打印用 `PrintDialog`，它内部就是 `PrintSheet`，并需要下文适配器提供 `print-templates` / `print/render`。不要自己写打印 CSS。
 
 ```tsx
 import { PrintSheet } from '@/components/kit/ui/print-sheet';
@@ -299,6 +299,6 @@ const adapter: ComponentKitAdapter = {
 - 短表单、确认、模板选择和少量选项使用 `Dialog` / `FormDialog`，内容高度自适应；多分区配置、长列表和连续编辑流程使用 `Drawer`。不要为短内容预留大面积空白。
 - 同一流程只保留一层浮层。后续步骤在当前 Dialog / Drawer 内切换内容和标题；从列表进入编辑时，取消应回到上一步。危险操作可用确认弹窗，但不得同时打开两个 Drawer，也不得在 Dialog 中再打开同类 Dialog。
 
-新增 Excel/二维码依赖按需动态加载。`npm run build` 包含原有构建、认证、运行时检查及新增组件回归测试；`npm run gallery:build` 构建直接引用本仓源码的独立图库。图库的适配器仅使用本地演示数据，不能视为后端接入验证。
+新增 Excel 依赖按需动态加载；二维码由 `PrintSheet` 同步生成（打印时不能等异步加载），只随用到打印的页面打包。`npm run build` 包含原有构建、认证、运行时检查及新增组件回归测试；`npm run gallery:build` 构建直接引用本仓源码的独立图库。图库的适配器仅使用本地演示数据，不能视为后端接入验证。
 
 视图切换（例如“我负责的”“已取消”）使用 `MetaListPage.topTabs`，每项分别设置 `label`、`count`、`scope` 或 `filters`，由列表统一切换查询并重置分页。不要将视图项或计数作为普通文字放进 `toolbarExtra`。
