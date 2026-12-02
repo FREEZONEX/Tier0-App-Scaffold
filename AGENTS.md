@@ -400,6 +400,14 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   canvas; do not wrap it in a decorative `Card` / `PageCard`. Keep the single
   `page-shell` inset. Use another composition only when the
   user asks or the workflow does not fit, and record why.
+- Print with `PrintSheet` (import it from `@/components/kit/ui/print-sheet`,
+  not a kit barrel; A4, 12 mm margins, one page per record, nothing of the
+  surrounding page) or, for template printing, `PrintDialog`; never write
+  print CSS yourself. Show
+  attachments with `AttachmentUpload readOnly` (image and PDF preview,
+  download), each file served by one App route that checks the App role first.
+  See `docs/component-kit.md` → 打印与附件 and `docs/platform-integration.md`
+  → Attachments.
 - Wrap every ordinary `_app` workspace page in
   `<div className="page-shell ...">`; no second outer `px-*` / `py-*` layer.
   Station, review and monitor layouts own their spacing.
@@ -445,11 +453,15 @@ work, then follow its nested domain Skill for the operation. The installed
 package's types and Skills describe this version; an SDK repository update
 alone neither upgrades the App nor refreshes platform-managed Skills.
 
-Use the installed `@tier0/sdk-v2` (pinned exactly in `package.json`;
-never change that dependency) for platform info (`tier0.system.info()`),
+Use `@tier0/sdk-v2` (exact version declared in `package.json`) for platform info (`tier0.system.info()`),
 workspace members (`tier0.members.listWorkspace`), App-scoped member pickers
 (`tier0.members.listApp({ appId: resolveAppId() })`), notifications, files and
-MQTT (`Tier0MQClient`, server only). Load it lazily inside the
+MQTT (`Tier0MQClient`, server only). Keep the installed version when no upgrade
+is needed or when the user asks to keep a specific version; when a feature, bug
+fix or scaffold alignment requires a newer compatible release, you may upgrade
+`@tier0/sdk-v2` directly without requiring a full scaffold alignment first —
+update `package.json` and `package-lock.json` together, adapt affected calls
+and verify the build. Load it lazily inside the
 server action through `@/lib/tier0` (`loadTier0Sdk()`, `loadTier0Mq()`); never
 top-level import or invoke it on SSR startup paths, and keep `vite.config.ts`
 `ssr.external: ["@tier0/sdk-v2", "mqtt"]`. App records use `@/lib/data`, not

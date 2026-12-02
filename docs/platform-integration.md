@@ -2,8 +2,13 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` is pinned to `0.21.0` in
-`package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
+The unified `@tier0/sdk-v2` defaults to `0.21.0` in
+`package.json` (an exact npm release; keep the installed version unless a task,
+bug fix or scaffold alignment requires a newer compatible release, in which case
+you may upgrade `@tier0/sdk-v2` directly without requiring a full scaffold
+alignment first — update `package.json` and `package-lock.json` together, adapt
+affected calls and verify the build; honor an explicit user request to keep a
+version). It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
 only employee visitors. The lockfile records its registry URL and
 integrity, and tests check both; installation alone does not prove a live
@@ -200,9 +205,10 @@ SDK/runtime/API drift. Preserve API errors instead of converting them to `[]`.
 The no-role `allActiveMembers=1` state is distinct from no assigned members;
 do not silently substitute the entire Workspace or fabricate users.
 
-Existing Apps require the scaffold's exact `@tier0/sdk-v2` version, the
-matching lockfile and a managed preview restart. Upgrading a Skill or the default template alone
-does not modify an existing App.
+Existing Apps that need these member-picker capabilities must upgrade to a
+compatible `@tier0/sdk-v2` release (updating `package.json` and
+`package-lock.json` together) and restart the managed preview. Upgrading a
+Skill or the default template alone does not modify an existing App.
 
 ### App Stream requests and messages
 
@@ -500,6 +506,63 @@ The installed SDK is v7: read `node_modules/ai/docs` (for example
 `docs/03-agents` and `docs/04-ai-sdk-ui`) and the package types before AI work.
 v4–v6 examples (`system:`, `maxSteps`, `toDataStreamResponse`,
 `result.toUIMessageStreamResponse()`) no longer apply.
+
+### Attachments
+
+Files live in the platform File Storage; the App's key reads them on the
+server only. The browser gets a file through one App route that checks the
+visitor's App roles for the record that owns the file, answers 403 without
+access, and streams the file with `client.files` otherwise. Preview and
+download use the same route (`AttachmentUpload readOnly` and
+`FilePreview` / `ImagePreview` take its URL), so the permission check lives in
+one place; never hand File Storage paths or signed URLs to the browser, and a
+Workspace Owner or Builder identity is no substitute for the App role.
+
+```ts
+// src/routes/api/work-orders/$id.attachments.$fileId.ts
+import { createFileRoute } from "@tanstack/react-router";
+import { requireAuth } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import { HttpError, withErrors } from "@/lib/route-handlers";
+import { loadTier0Sdk } from "@/lib/tier0";
+import { getWorkOrderAttachment } from "@/services/work-orders";
+
+// Only these open inline; anything else downloads, so an uploaded HTML or
+// SVG file never runs on the App's origin.
+const INLINE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"]);
+
+/** RFC 5987 ext-value: encodeURIComponent leaves ' ( ) * unescaped. */
+const encodeFilename = (name: string) =>
+  encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+export const Route = createFileRoute("/api/work-orders/$id/attachments/$fileId")({
+  server: {
+    handlers: {
+      GET: withErrors(async ({ params, request }) => {
+        const user = await requireAuth();
+        if (!can(user.roles, "work_order.read")) throw new HttpError(403, "No access to this attachment");
+        // The service checks the file belongs to this work order and applies any per-record rule.
+        const file = await getWorkOrderAttachment(params.id, params.fileId);
+        const { createClient } = await loadTier0Sdk();
+        // Throws for a storage error (non-2xx); withErrors answers its status.
+        const stored = await createClient().files.download({ filePath: file.filePath }, { signal: request.signal });
+        const inline = INLINE_TYPES.has(file.contentType);
+        return new Response(stored.body, {
+          headers: {
+            "Content-Type": inline ? file.contentType : "application/octet-stream",
+            "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeFilename(file.name)}`,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+          },
+        });
+      }),
+    },
+  },
+});
+```
+
+On the page:
+`<AttachmentUpload readOnly value={attachments.map((a) => ({ uid: a.id, name: a.name, size: a.size, type: a.contentType, url: `/api/work-orders/${id}/attachments/${a.id}` }))} />`.
 
 ## Environment Variables
 

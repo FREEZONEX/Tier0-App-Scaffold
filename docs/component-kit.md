@@ -16,7 +16,7 @@
 | 布局与图表 | `components/kit/shell/page-layout`、`components/ui/responsive-page`、`workbench-layout`、`operational-list`、`components/charts/board-charts` |
 | AI 对话 | `ChatPanel` / `ChatDock` / `ChatLauncher` 三种摆法；线程用 `ChatThread` / `ChatMessage` / `ChatComposer` / `StreamText`。核对过程 `ChatReasoning`、工具调用 `ChatToolCall` / `ChatToolGroup`、指标卡 `ChatMetricCard`、操作面板 `ChatActionPanel`、历史 `ChatHistorySelect`（标题栏下拉切换，不放产品名）、代码块 `ChatCodeBlock`、等待/失败 `ChatStatus`、检索进度 `ChatRetrieval`。侧栏撑满并可拖宽度，收起 / 展开走宽度过渡（不硬切），收起后主栏右上角留「打开助手」；角落窗口从右下角缩放淡入，收起 / 最小化都是圆形 `ChatAvatar`（悬停提示「AI 助手」），不要外层字条，不要用 `layout="size"` 把窗口压扁。标题栏「新对话」用 `MessageSquarePlus`，收起 / 回到最新只用图标；新对话与历史切换在线程里交叉淡入。助手头像 `ChatAvatar`（24px 圆形绿底白四芒星，与首行 `leading-6` 对齐，不要再套灰底方块）；思考指示 `ThinkingLoader`（affectUI）。传输层由应用 SSE 写入最后一条助手消息；图库三场景用模拟逐字。不含附件、语音、Shiki、模型对比 |
 
-可从 `@/components/kit` 导入公开能力；实际页面优先按文件导入。类型在 `@/lib/component-kit/types`。可视图库覆盖 56 个非业务组件分类（含原有能力，并非新增 56 个组件）。
+可从 `@/components/kit` 导入公开能力（`PrintSheet` 除外，见「打印与附件」）；实际页面优先按文件导入。类型在 `@/lib/component-kit/types`。可视图库覆盖 56 个非业务组件分类（含原有能力，并非新增 56 个组件）。
 
 生成或修改控件前，先查阅内置组件的类型与示例，优先通过现有属性、数据和回调完成组合。这里的“内置组件”指脚手架随模板提供的组件，不是浏览器原生控件。输入、按钮、选择器、菜单和弹层均沿用这一选型顺序。
 
@@ -229,6 +229,21 @@ function RecordForm() {
 
 提交前调用 `formRef.current?.validate()`；通过后由应用保存。表格区块使用 `type: 'table'`，数据放在 `value[section.key]`。明细行的 `__key` 只用于界面，提交时用 `stripRowKeys()` 去除。业务字段计算、提交事务和后端校验仍由应用负责。
 
+## 打印与附件
+
+- **打印**一律用 `PrintSheet`，按路径 `@/components/kit/ui/print-sheet` 引入（它不在 `@/components/kit`、`@/components/kit/ui` 的汇总导出里：二维码库无法按需裁剪，放进汇总导出会让所有页面的入口包变大）：A4 纸、12 mm 页边距、每条记录一页，只打印传入的页面，不带页面背景或周围内容。`layout="LABEL"` 是带二维码的标签（`qrValue` 即二维码内容，比如设备编号），`layout="CARD"` 是字段表格加明细表。它不需要数据服务：传 `pages`，再由打印按钮调用 `window.print()`；`preview={false}` 时页面上不显示，只出现在打印输出里。二维码在渲染时同步生成，客户端挂载完成即可打印（例如点击后挂载、随后的 effect 里调用 `window.print()`），无需等待。同一时间只渲染一个 `PrintSheet`。按打印模板批量打印用 `PrintDialog`，它在打开预览时才加载 `PrintSheet`，并需要下文适配器提供 `print-templates` / `print/render`。不要自己写打印 CSS。
+
+```tsx
+import { PrintSheet } from '@/components/kit/ui/print-sheet';
+import { Button } from '@/components/ui/button';
+
+const pages = [{title: '设备标签', qrValue: device.code, header: [{label: '设备编号', value: device.code}, {label: '设备名称', value: device.name}], detail: null}];
+<PrintSheet pages={pages} layout="LABEL" />
+<Button variant="primary" onClick={() => window.print()}>打印标签</Button>
+```
+
+- **附件查看**用 `AttachmentUpload readOnly`（`@/components/kit/ui/upload`）：点文件名时图片打开 `ImagePreview`、PDF 打开 `FilePreview`，其他类型直接下载，每行另有下载按钮。每个附件的 `url` 指向 App 自己的服务端路由，由它按 App 角色检查读取权限后从平台文件存储取文件，预览和下载共用这一个路由；不要把文件存储路径交给浏览器。路由写法见 `docs/platform-integration.md` → Attachments。解除关联、删除等管理操作放在列表之外，按权限显示。
+
 ## 数据与权限适配
 
 纯展示/受控组件不需要服务。关联选择、列表、配置、导入导出与打印等组件需要 `ComponentKitProvider`：
@@ -286,6 +301,6 @@ const adapter: ComponentKitAdapter = {
 - 短表单、确认、模板选择和少量选项使用 `Dialog` / `FormDialog`，内容高度自适应；多分区配置、长列表和连续编辑流程使用 `Drawer`。不要为短内容预留大面积空白。
 - 同一流程只保留一层浮层。后续步骤在当前 Dialog / Drawer 内切换内容和标题；从列表进入编辑时，取消应回到上一步。危险操作可用确认弹窗，但不得同时打开两个 Drawer，也不得在 Dialog 中再打开同类 Dialog。
 
-新增 Excel/二维码依赖按需动态加载。`npm run build` 包含原有构建、认证、运行时检查及新增组件回归测试；`npm run gallery:build` 构建直接引用本仓源码的独立图库。图库的适配器仅使用本地演示数据，不能视为后端接入验证。
+新增 Excel 依赖按需动态加载；二维码由 `PrintSheet` 同步生成（打印时不能等异步加载），因此 `PrintSheet` 只按路径引入、不进汇总导出，`PrintDialog` / `MetaListPage` 在打开打印预览时才加载它；二维码只打包进直接引入 `PrintSheet` 的页面和打印预览的分包。`npm run build` 包含原有构建、认证、运行时检查及新增组件回归测试；`npm run gallery:build` 构建直接引用本仓源码的独立图库。图库的适配器仅使用本地演示数据，不能视为后端接入验证。
 
 视图切换（例如“我负责的”“已取消”）使用 `MetaListPage.topTabs`，每项分别设置 `label`、`count`、`scope` 或 `filters`，由列表统一切换查询并重置分页。不要将视图项或计数作为普通文字放进 `toolbarExtra`。
