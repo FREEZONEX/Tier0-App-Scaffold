@@ -2,8 +2,13 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` is pinned to `0.21.0` in
-`package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
+The unified `@tier0/sdk-v2` defaults to `0.21.0` in
+`package.json` (an exact npm release; keep the installed version unless a task,
+bug fix or scaffold alignment requires a newer compatible release, in which case
+you may upgrade `@tier0/sdk-v2` directly without requiring a full scaffold
+alignment first — update `package.json` and `package-lock.json` together, adapt
+affected calls and verify the build; honor an explicit user request to keep a
+version). It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
 only employee visitors. The lockfile records its registry URL and
 integrity, and tests check both; installation alone does not prove a live
@@ -200,9 +205,10 @@ SDK/runtime/API drift. Preserve API errors instead of converting them to `[]`.
 The no-role `allActiveMembers=1` state is distinct from no assigned members;
 do not silently substitute the entire Workspace or fabricate users.
 
-Existing Apps require the scaffold's exact `@tier0/sdk-v2` version, the
-matching lockfile and a managed preview restart. Upgrading a Skill or the default template alone
-does not modify an existing App.
+Existing Apps that need these member-picker capabilities must upgrade to a
+compatible `@tier0/sdk-v2` release (updating `package.json` and
+`package-lock.json` together) and restart the managed preview. Upgrading a
+Skill or the default template alone does not modify an existing App.
 
 ### App Stream requests and messages
 
