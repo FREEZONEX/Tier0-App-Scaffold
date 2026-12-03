@@ -29,7 +29,7 @@ const initial: CanvasScene<Meter> = {
 
 const lossEdge: CanvasEdge = {
   id: "supply-compressor", from: { node: "workshop-1", anchor: "bottom" }, to: { node: "compressor", anchor: "top" },
-  arrow: true, dashed: true, tone: "danger", label: { text: "损耗偏高", at: [94, 229] },
+  routing: "orthogonal", arrow: true, dashed: true, tone: "danger", label: { text: "损耗偏高", at: [94, 229] },
 };
 const revised = {
   ...patchCanvasScene(initial, {
