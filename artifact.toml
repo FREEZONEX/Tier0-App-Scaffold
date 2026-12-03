@@ -47,9 +47,12 @@ localPort = 5173
 serve = "dynamic"
 
 [services.production.build]
+# Deploy builds run in a constrained 1 GiB build VM and only bundle production
+# output (`build:deploy` -> `vite build`). Full postbuild verification (typecheck,
+# eslint, contract tests) runs in the 4 GiB Builder sandbox via `npm run build`.
 # Keep production pruning in the build chain so a prune failure blocks artifact
 # publication instead of being swallowed by non-blocking cleanup semantics.
-args = ["sh", "-c", "npm ci && npm run build && npm prune --omit=dev"]
+args = ["sh", "-c", "npm ci && npm run build:deploy && npm prune --omit=dev"]
 outputDir = "."
 # The app layer. artifact.toml, package.json and roles.json always go with it;
 # dependencies come from the separate deps layer.
