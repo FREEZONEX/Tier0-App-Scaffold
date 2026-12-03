@@ -16,7 +16,7 @@ export function CanvasNodeSurface({ width, height, tone = "normal", emphasis = "
   const amount = { primary: 18, standard: 12, subtle: 8 }[emphasis];
   const stroke = nodeStroke[tone];
   const tint = tone === "normal" ? "var(--tier0-highlight, #b2ed1d)" : stroke;
-  return <rect width={width} height={height} rx="2" stroke={stroke}
+  return <rect className="canvas-node-surface" width={width} height={height} rx="2" stroke={stroke}
     strokeDasharray={dashed ? "4 3" : undefined}
     fill={`color-mix(in srgb, ${tint} ${tone === "normal" ? amount : 5}%, var(--card, white))`}/>;
 }

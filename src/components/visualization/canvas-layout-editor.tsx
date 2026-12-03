@@ -43,7 +43,7 @@ function Handle({ node, kind, move, activate, children }: {
     ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
   };
   return <g ref={el => { element.current = el; drag(el); }} role="button" tabIndex={0}
-    aria-label={node.label} aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" className="cursor-grab touch-none select-none focus-visible:outline-ring active:cursor-grabbing"
+    aria-label={node.label} aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" className="canvas-node-control cursor-grab touch-none select-none focus-visible:outline-ring active:cursor-grabbing"
     onPointerDown={() => { dragged.current = false; }}
     onClick={() => { if (!dragged.current) activate?.(); }}
     onKeyDown={event => {

@@ -1894,6 +1894,11 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
 @keyframes chart-slice-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chart-ring-enter { from { stroke-dashoffset: 100; } }
 
+/* Use the node's own rounded SVG path for focus, including its semantic stroke. */
+.canvas-node-control:focus:has(> .canvas-node-surface) { outline: none; }
+.canvas-node-control:focus > .canvas-node-surface { stroke-width: 2; }
+.canvas-node-control:focus-visible > .canvas-node-surface { stroke-width: 3; }
+
 /* Show keyboard focus along the connection, whose SVG bounds include empty space. */
 .canvas-edge:focus { outline: none; }
 .canvas-edge:focus-visible > .canvas-edge-line { stroke-width: 4; }

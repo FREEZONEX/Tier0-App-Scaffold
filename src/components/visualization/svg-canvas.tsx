@@ -232,7 +232,7 @@ export function SvgCanvas<N extends CanvasNode>({
           <g key={node.id} data-node-id={node.id} transform={`translate(${node.x} ${node.y})`}
             role={onActivateNode ? "button" : undefined} aria-label={node.label}
             tabIndex={onActivateNode ? 0 : undefined}
-            className={onActivateNode ? "cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring" : undefined}
+            className={onActivateNode ? "canvas-node-control cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring" : undefined}
             onClick={onActivateNode && (() => onActivateNode(node))}
             onKeyDown={onActivateNode && (event => {
               if (event.key === "Enter" || event.key === " ") {
