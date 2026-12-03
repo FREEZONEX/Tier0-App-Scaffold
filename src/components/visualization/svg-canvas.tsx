@@ -44,6 +44,14 @@ function anchorPoint(node: CanvasNode, side: Anchor): Point {
   }
 }
 
+function orthogonalBends(a: Point, b: Point, from: Anchor, to: Anchor): Point[] {
+  const horizontal = (anchor: Anchor) => anchor === "left" || anchor === "right";
+  if (horizontal(from) !== horizontal(to)) return [horizontal(from) ? [b[0], a[1]] : [a[0], b[1]]];
+  const x = (a[0] + b[0]) / 2;
+  const y = (a[1] + b[1]) / 2;
+  return horizontal(from) ? [[x, a[1]], [x, b[1]]] : [[a[0], y], [b[0], y]];
+}
+
 interface SvgCanvasProps<N extends CanvasNode> {
   label: string;
   /** A short text equivalent when the layout or readings carry meaning. */
@@ -55,13 +63,15 @@ interface SvgCanvasProps<N extends CanvasNode> {
   scene: CanvasScene<N>;
   /** Local coordinates start at the node's top-left corner. */
   renderNode: (node: N) => ReactNode;
+  onActivateEdge?: (edge: CanvasEdge) => void;
+  selectedEdgeId?: string;
   onActivateNode?: (node: N) => void;
   /** Optional native SVG artwork beneath the semantic scene. */
   children?: ReactNode;
 }
 
 export function SvgCanvas<N extends CanvasNode>({
-  label, description, scene, renderNode, onActivateNode, children, interactiveContent, fitWidth = false, ...rest
+  label, description, scene, renderNode, onActivateNode, onActivateEdge, selectedEdgeId, children, interactiveContent, fitWidth = false, ...rest
 }: SvgCanvasProps<N>) {
   const pan = useRef<{x:number;left:number;viewport:HTMLElement} | null>(null);
   const arrowId = useId();
@@ -91,7 +101,7 @@ export function SvgCanvas<N extends CanvasNode>({
       if (pan.current) pan.current.viewport.scrollLeft = pan.current.left + pan.current.x - e.clientX;
     }} onLostPointerCapture={() => { pan.current = null; }}>
       {missing > 0 && <p role="status" className="mb-2 text-xs text-muted-foreground">{t("missing", { count: missing })}</p>}
-      <svg aria-label={label} aria-describedby={description ? `${arrowId}-description` : undefined} role={onActivateNode || interactiveContent ? "group" : "img"}
+      <svg aria-label={label} aria-describedby={description ? `${arrowId}-description` : undefined} role={onActivateEdge || onActivateNode || interactiveContent ? "group" : "img"}
         viewBox={`0 0 ${scene.width} ${scene.height}`}
         style={{ "--canvas-width": `${scene.width}px` } as CSSProperties}
         className={`block h-auto w-full min-w-(--canvas-width) fill-current text-sm text-foreground ${fitWidth ? "@min-[30rem]/canvas:min-w-0" : ""}`}>
@@ -104,13 +114,37 @@ export function SvgCanvas<N extends CanvasNode>({
         </defs>
         {children}
         {connections.map(({ edge, from, to }) => {
-          const points = [anchorPoint(from, edge.from.anchor), ...(edge.via ?? []), anchorPoint(to, edge.to.anchor)];
+          const source = anchorPoint(from, edge.from.anchor);
+          const dest = anchorPoint(to, edge.to.anchor);
+          const points = [source, ...(edge.via ?? (edge.routing === "orthogonal"
+            ? orthogonalBends(source, dest, edge.from.anchor, edge.to.anchor) : [])), dest];
+          const end = points[points.length - 1];
+          const previous = points.slice(0, -1).reverse().find(p => p[0] !== end[0] || p[1] !== end[1]) ?? end;
+          const at = edge.tag?.at ?? [(previous[0] + end[0]) / 2, (previous[1] + end[1]) / 2];
+          const route = points.map(point => point.join(",")).join(" ");
+          const selected = selectedEdgeId === edge.id;
           const tone = edge.tone ?? "neutral";
           return (
-            <g key={edge.id} data-edge-id={edge.id} data-from={edge.from.node} data-to={edge.to.node} color={colors[tone]}>
-              <polyline points={points.map(point => point.join(",")).join(" ")}
-                stroke="currentColor" strokeWidth="1.5" fill="none" strokeDasharray={edge.dashed ? "6 4" : undefined}
+            <g key={edge.id} data-edge-id={edge.id} data-from={edge.from.node} data-to={edge.to.node} color={colors[tone]} role={onActivateEdge ? "button" : undefined}
+              tabIndex={onActivateEdge ? 0 : undefined} aria-pressed={onActivateEdge && selected}
+              aria-label={onActivateEdge ? [from.label + " → " + to.label, edge.tag?.text, edge.label?.text].filter(Boolean).join(" · ") : undefined}
+              className={onActivateEdge ? "cursor-pointer focus-visible:outline-ring" : undefined}
+              onClick={onActivateEdge && (() => onActivateEdge(edge))}
+              onKeyDown={onActivateEdge && (event => {
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) onActivateEdge(edge); }
+              })}>
+              <polyline points={route}
+                stroke="currentColor" strokeWidth={selected ? 3 : 1.5} fill="none" strokeDasharray={edge.dashed ? "6 4" : undefined}
                 markerEnd={edge.arrow ? `url(#${arrowId}-${tone})` : undefined} />
+              {onActivateEdge && <polyline points={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}
+              {edge.flow && <polyline aria-hidden="true" className="canvas-flow" points={route} fill="none" stroke="currentColor"
+                strokeWidth="3" strokeLinecap="round" strokeDasharray="2 16" pointerEvents="none"/>}
+              {edge.tag && <g transform={`translate(${at[0]} ${at[1]})`} data-edge-tag={edge.id}>
+                <foreignObject width={1} height={1} overflow="visible">
+                  <span className="inline-block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums"
+                    style={{ color: tone === "accent" ? "var(--tier0-brand)" : "var(--foreground)", borderColor: colors[tone] }}>{edge.tag.text}</span>
+                </foreignObject>
+              </g>}
               {edge.label && <text data-edge-label={edge.id} fill="var(--foreground)" fontSize="12" x={edge.label.at[0]} y={edge.label.at[1]}>{edge.label.text}</text>}
             </g>
           );

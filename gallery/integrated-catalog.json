@@ -84,6 +84,14 @@
         "source": "src/components/visualization/svg-canvas.tsx"
       },
       {
+        "name": "EnergyEdgeEditor",
+        "label": "配电支路 · 连线编辑",
+        "engine": "original",
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
+      },
+      {
         "name": "ArchitectureDrawing",
         "label": "绿色架构图",
         "engine": "original"

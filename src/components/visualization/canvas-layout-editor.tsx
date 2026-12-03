@@ -1,7 +1,7 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { DndProvider, useDrag, useDragLayer, useDrop } from "react-dnd";
 import { TouchBackend } from "react-dnd-touch-backend";
-import { SvgCanvas, type CanvasNode, type CanvasScene } from "./svg-canvas";
+import { SvgCanvas, type CanvasEdge, type CanvasNode, type CanvasScene } from "./svg-canvas";
 
 type Move = (id: string, x: number, y: number) => void;
 interface EditorProps<N extends CanvasNode> {
@@ -9,6 +9,9 @@ interface EditorProps<N extends CanvasNode> {
   label: string;
   renderNode: (node: N) => ReactNode;
   onMove: Move;
+  onConnect?: (fromId: string, toId: string) => void;
+  onActivateEdge?: (edge: CanvasEdge) => void;
+  selectedEdgeId?: string;
   children?: ReactNode;
 }
 
@@ -39,8 +42,16 @@ function Handle({ node, kind, move, children }: {
   </g>;
 }
 
-function Editor<N extends CanvasNode>({ scene, label, renderNode, onMove, children }: EditorProps<N>) {
+function Editor<N extends CanvasNode>({ scene, label, renderNode, onMove, onConnect, onActivateEdge, selectedEdgeId, children }: EditorProps<N>) {
   const kind = useId();
+  const [startId, setStartId] = useState<string>();
+  const [pointer, setPointer] = useState<{ x: number; y: number }>();
+  const start = scene.nodes.find(node => node.id === startId);
+  function finish(target?: string) {
+    if (startId && target && startId !== target) onConnect?.(startId, target);
+    setStartId(undefined);
+    setPointer(undefined);
+  }
   function bounded(node: CanvasNode, x: number, y: number) {
     return { x: Math.max(0, Math.min(scene.width - node.width, Math.round(x))),
       y: Math.max(0, Math.min(scene.height - node.height, Math.round(y))) };
@@ -69,9 +80,43 @@ function Editor<N extends CanvasNode>({ scene, label, renderNode, onMove, childr
       if (delta && matrix) move(item.id, item.x + delta.x / matrix.a, item.y + delta.y / matrix.d);
     },
   }), [kind, scene, onMove]);
-  return <div ref={el => { drop(el); }}>
-    <SvgCanvas label={label} scene={preview} interactiveContent renderNode={node =>
-      <Handle node={node} kind={kind} move={move}>{renderNode(node)}</Handle>}>{children}</SvgCanvas>
+  return <div ref={el => { drop(el); }} onKeyDown={e => { if (e.key === "Escape") finish(); }}
+    onPointerCancel={() => finish()}
+    onPointerMove={e => {
+      if (!start) return;
+      const matrix = e.currentTarget.querySelector<SVGSVGElement>("svg[viewBox]")?.getScreenCTM();
+      if (matrix) setPointer(new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse()));
+    }}
+    onPointerUp={e => {
+      if (!start) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-node-id]");
+      if (target && e.currentTarget.contains(target) && target.getAttribute("data-node-id") !== startId)
+        finish(target.getAttribute("data-node-id") ?? undefined);
+      else if (!target) finish();
+    }}>
+    <SvgCanvas label={label} scene={preview} interactiveContent onActivateEdge={onActivateEdge} selectedEdgeId={selectedEdgeId}
+      renderNode={node => <>
+        <Handle node={node} kind={kind} move={move}>{renderNode(node)}</Handle>
+        {onConnect && <g role="button" tabIndex={0} aria-label={node.label + " · 连线"} aria-pressed={node.id === startId}
+          className="cursor-crosshair touch-none" transform={`translate(${node.width / 2} ${node.height})`}
+          onPointerDown={e => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            if (!startId) { setStartId(node.id); setPointer(undefined); }
+          }}
+          onKeyDown={e => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            if (!e.repeat) { if (startId) finish(node.id); else setStartId(node.id); }
+          }}>
+          <circle r="9" fill="transparent"/><circle r="4" stroke="var(--tier0-brand)" strokeWidth="2"
+            fill={startId === node.id ? "var(--tier0-brand)" : "var(--card)"} />
+        </g>}
+      </>}>
+      {children}
+      {start && pointer && <line x1={start.x + start.width / 2} y1={start.y + start.height} x2={pointer.x} y2={pointer.y}
+        stroke="var(--tier0-brand)" strokeDasharray="4 3" pointerEvents="none"/>}
+    </SvgCanvas>
   </div>;
 }
 

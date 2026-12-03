@@ -40,7 +40,14 @@ const revised = {
 export function MeterTopology({ revisedView = false }: { revisedView?: boolean }) {
   const [showCompressor, setShowCompressor] = useState(revisedView);
   const [detail, setDetail] = useState<Meter>();
-  const scene = showCompressor ? revised : initial;
+  const drawing = showCompressor ? revised : initial;
+  const nodes = new Map(drawing.nodes.map(node => [node.id, node]));
+  const scene = { ...drawing, edges: drawing.edges?.map(edge => {
+    const parent = nodes.get(edge.from.node)!;
+    const child = nodes.get(edge.to.node)!;
+    return { ...edge, flow: true, tag: edge.label || !parent.reading ? undefined :
+      { text: (child.reading / parent.reading * 100).toFixed(1) + "%" } };
+  }) };
   const readings = scene.nodes.map(n => `${n.label} ${n.reading.toLocaleString("zh-CN")} kWh`).join("，");
   const description = `${readings}。总表向两个车间供电。${showCompressor ? "一车间通往空压机的支路损耗偏高。" : ""}`;
   function switchRevision() {

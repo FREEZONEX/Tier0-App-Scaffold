@@ -15,8 +15,12 @@ export interface CanvasEdge {
   from: { node: string; anchor: Anchor };
   to: { node: string; anchor: Anchor };
   via?: readonly Point[];
+  routing?: "orthogonal";
   arrow?: boolean;
   dashed?: boolean;
+  /** A compact badge placed on the final non-empty segment unless an anchor is supplied. */
+  tag?: { text: string; at?: Point };
+  flow?: boolean;
   tone?: "neutral" | "accent" | "danger" | "warning";
   label?: { text: string; at: Point };
 }

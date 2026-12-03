@@ -1,3 +1,4 @@
+import { EnergyEdgeEditor } from "./scenarios/energy-edge-editor";
 import { MetricHistory, MetricTarget } from "@/components/ui/metric-history";
 import { WarehouseCount } from "./scenarios/warehouse-count";
 import { MeterTopology, WorkcellLayout } from "./scenarios/svg-acceptance";
@@ -348,6 +349,7 @@ export function Sample({name}:{name:string}){
  case "MeterTopologyInitial": return <MeterTopology />;
  case "MeterTopologyRevised": return <MeterTopology revisedView />;
  case "WorkcellLayout": return <WorkcellLayout />;
+ case "EnergyEdgeEditor": return <EnergyEdgeEditor />;
  case "ArchitectureDrawing": return <ArchitectureDrawing />;
  case "LetterDrawing": return <LetterDrawing />;
  case "EnergyOverview": return <EnergyOverview />;

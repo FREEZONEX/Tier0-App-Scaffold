@@ -56,10 +56,8 @@ function energyScene(expanded: boolean, compact: boolean, width: number): Canvas
       to: { node: child.id, anchor: compact ? "left" : "top" },
       via: compact ? [[busX, py], [busX, cy]] : [[px, busY], [cx, busY]],
       arrow: true, dashed: child.kind === "loss", tone: child.kind === "loss" ? "warning" : "accent",
-      label: compact ? undefined : {
-        text: (child.reading / parent.reading * 100).toFixed(1) + "%",
-        at: [cx + 5, child.y - 11],
-      },
+      flow: true,
+      tag: compact ? undefined : { text: (child.reading / parent.reading * 100).toFixed(1) + "%" },
     });
   }
 

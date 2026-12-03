@@ -1893,3 +1893,9 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
 @keyframes chart-bar-enter { from { transform: scaleX(0); } }
 @keyframes chart-slice-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chart-ring-enter { from { stroke-dashoffset: 100; } }
+
+.canvas-flow { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-flow { display: inline; animation: canvas-flow 900ms linear infinite; }
+}
+@keyframes canvas-flow { to { stroke-dashoffset: -18; } }
