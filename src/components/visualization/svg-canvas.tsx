@@ -217,8 +217,8 @@ export function SvgCanvas<N extends CanvasNode>({
               onKeyDown={onActivateEdge && (event => {
                 if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) onActivateEdge(edge); }
               })}>
-              <polyline className="canvas-edge-line" points={route}
-                stroke="currentColor" strokeWidth={selected ? 3 : 1.5} fill="none" strokeDasharray={edge.dashed ? "6 4" : undefined}
+              <polyline className="canvas-edge-line" data-selected={selected || undefined} points={route}
+                stroke="currentColor" strokeWidth={1.5} fill="none" strokeDasharray={edge.dashed ? "6 4" : undefined}
                 markerEnd={edge.arrow ? `url(#${arrowId}-${tone})` : undefined} />
               {onActivateEdge && <polyline points={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}
               {edge.flow && <polyline aria-hidden="true" className="canvas-flow" points={route} fill="none" stroke="currentColor"
