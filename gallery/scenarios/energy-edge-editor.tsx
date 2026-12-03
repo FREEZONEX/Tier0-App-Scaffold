@@ -6,10 +6,8 @@ import type { CanvasNode, CanvasEdge } from "@/components/visualization/svg-canv
 import { Button } from "@/components/ui/button";
 import { useLocalData } from "./local-data";
 
-import type { Point } from "@/components/visualization/canvas-scene";
-
 type Meter = CanvasNode & { reading: number };
-type Branch = { from: string; to: string; note?: string; warning?: boolean; tagOffset?: Point };
+type Branch = { from: string; to: string; note?: string; warning?: boolean };
 interface Drawing { nodes: Meter[]; branches: Branch[] }
 const meter = (id: string, label: string, x: number, y: number, reading: number): Meter =>
   ({ id, label, x, y, reading, width: 148, height: 60 });
@@ -37,7 +35,7 @@ export function EnergyEdgeEditor() {
   const edges = drawing.branches.map((b): CanvasEdge => ({
     id: key(b), from: { node: b.from, anchor: "bottom" }, to: { node: b.to, anchor: "top" },
     arrow: true, routing: "orthogonal", flow: true, dashed: b.warning, tone: b.warning ? "danger" : "accent",
-    tag: { offset: b.tagOffset, text: b.note || (100 * nodes.get(b.to)!.reading / nodes.get(b.from)!.reading).toFixed(1) + "%" },
+    tag: { text: b.note || (100 * nodes.get(b.to)!.reading / nodes.get(b.from)!.reading).toFixed(1) + "%" },
   }));
   function updateDrawing(next: Drawing) {
     if (draft) setDraft(next);
@@ -68,8 +66,6 @@ export function EnergyEdgeEditor() {
     <div className="rounded border bg-card">
       <CanvasLayoutEditor {...props} onConnect={draft ? connect : undefined} onMove={(id, x, y) => {
         updateDrawing({ ...drawing, nodes: drawing.nodes.map(n => n.id === id ? { ...n, x, y } : n) });
-      }} onMoveEdgeTag={(id, tagOffset) => {
-        updateDrawing({ ...drawing, branches: drawing.branches.map(b => key(b) === id ? { ...b, tagOffset } : b) });
       }}/>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

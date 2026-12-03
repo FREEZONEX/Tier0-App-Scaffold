@@ -3,7 +3,7 @@ import { useState } from "react";
 import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
 import { useLocalData } from "./local-data";
 import { Button } from "@/components/ui/button";
-import { patchCanvasScene, type Point } from "@/components/visualization/canvas-scene";
+import { patchCanvasScene } from "@/components/visualization/canvas-scene";
 import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
 import { Dialog } from "@/components/overlays/dialog";
 import { CanvasEdgeLegend, SvgCanvas, type CanvasEdge, type CanvasNode, type CanvasScene } from "@/components/visualization/svg-canvas";
@@ -44,7 +44,6 @@ export function MeterTopology({ revisedView = false }: { revisedView?: boolean }
   const [detail, setDetail] = useState<Meter>();
   const drawing = showCompressor ? revised : initial;
   const [positions, savePositions] = useLocalData<Record<string, { x: number; y: number }>>("gallery.meter-topology.positions.v1", {});
-  const [tagOffsets, saveTagOffsets] = useLocalData<Record<string, Point>>("gallery.meter-topology.tags.v1", {});
   const placed = drawing.nodes.map(node => {
     const pos = positions[node.id];
     return pos ? { ...node, x: pos.x, y: Math.min(pos.y, drawing.height - node.height) } : node;
@@ -54,7 +53,7 @@ export function MeterTopology({ revisedView = false }: { revisedView?: boolean }
     const parent = nodes.get(edge.from.node)!;
     const child = nodes.get(edge.to.node)!;
     return { ...edge, label: edge.label && { ...edge.label, at: [child.x + child.width / 2 + 10, (parent.y + parent.height + child.y) / 2 + 6] as const }, flow: true, tag: edge.label || !parent.reading ? undefined :
-      { offset: tagOffsets[edge.id], text: (child.reading / parent.reading * 100).toFixed(1) + "%" } };
+      { text: (child.reading / parent.reading * 100).toFixed(1) + "%" } };
   }) };
   const readings = scene.nodes.map(n => `${n.label} ${n.reading.toLocaleString("zh-CN")} kWh`).join("，");
   const description = `${readings}。总表向两个车间供电。${showCompressor ? "一车间通往空压机的支路损耗偏高。" : ""}`;
@@ -78,7 +77,6 @@ export function MeterTopology({ revisedView = false }: { revisedView?: boolean }
       </Button>
     </div>
     <CanvasLayoutEditor onMove={(id, x, y) => savePositions(prev => ({ ...prev, [id]: { x, y } }))}
-      onMoveEdgeTag={(id, offset) => saveTagOffsets(prev => ({ ...prev, [id]: offset }))}
       label="车间用电拓扑" description={description} scene={scene} onActivateNode={setDetail} fitWidth renderNode={node => {
       const Icon = node.id === "plant" ? Factory : node.id === "compressor" ? Wind : Gauge;
       return <>

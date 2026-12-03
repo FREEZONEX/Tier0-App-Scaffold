@@ -74,7 +74,7 @@ function EdgeTag({ edge, anchor, width, height, onMove }: {
   const tone = edge.tone ?? "neutral";
   return <g transform={`translate(${anchor[0] + dx} ${anchor[1] + dy})`} data-edge-tag={edge.id}>
     <foreignObject width={1} height={1} overflow="visible">
-      <span className={`block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${onMove ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
+      <span className={`block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums select-none ${onMove ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
         style={{ color: tone === "accent" ? "var(--tier0-brand)" : "var(--foreground)", borderColor: colors[tone] }}
         tabIndex={onMove ? 0 : undefined}
         onKeyDown={onMove && (e => {
