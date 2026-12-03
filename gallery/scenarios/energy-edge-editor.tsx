@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Factory, Gauge } from "lucide-react";
 import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
 import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
-import { SvgCanvas, type CanvasNode, type CanvasEdge } from "@/components/visualization/svg-canvas";
+import type { CanvasNode, CanvasEdge } from "@/components/visualization/svg-canvas";
 import { Button } from "@/components/ui/button";
 import { useLocalData } from "./local-data";
 
+import type { Point } from "@/components/visualization/canvas-scene";
+
 type Meter = CanvasNode & { reading: number };
-type Branch = { from: string; to: string; note?: string; warning?: boolean };
+type Branch = { from: string; to: string; note?: string; warning?: boolean; tagOffset?: Point };
 interface Drawing { nodes: Meter[]; branches: Branch[] }
 const meter = (id: string, label: string, x: number, y: number, reading: number): Meter =>
   ({ id, label, x, y, reading, width: 148, height: 60 });
@@ -35,8 +37,12 @@ export function EnergyEdgeEditor() {
   const edges = drawing.branches.map((b): CanvasEdge => ({
     id: key(b), from: { node: b.from, anchor: "bottom" }, to: { node: b.to, anchor: "top" },
     arrow: true, routing: "orthogonal", flow: true, dashed: b.warning, tone: b.warning ? "danger" : "accent",
-    tag: { text: b.note || (100 * nodes.get(b.to)!.reading / nodes.get(b.from)!.reading).toFixed(1) + "%" },
+    tag: { offset: b.tagOffset, text: b.note || (100 * nodes.get(b.to)!.reading / nodes.get(b.from)!.reading).toFixed(1) + "%" },
   }));
+  function updateDrawing(next: Drawing) {
+    if (draft) setDraft(next);
+    else save(next);
+  }
   function connect(from: string, to: string) {
     if (!draft) return;
     if (to === "plant" || draft.branches.some(b => b.to === to)) {
@@ -59,10 +65,13 @@ export function EnergyEdgeEditor() {
       </> : <Button size="sm" variant="outline" onClick={() => setDraft(saved)}>编辑图纸</Button>}</div>
     </div>
     {draft && <p className="text-sm text-muted-foreground">拖动节点调整位置，从连接点拖到目标节点建立支路。点选连线可编辑标签。</p>}
-    <div className="rounded border bg-card">{draft
-      ? <CanvasLayoutEditor {...props} onConnect={connect} onMove={(id,x,y) => setDraft(prev => prev && ({
-        ...prev, nodes: prev.nodes.map(n => n.id === id ? { ...n, x, y } : n),
-      }))}/> : <SvgCanvas {...props}/>}</div>
+    <div className="rounded border bg-card">
+      <CanvasLayoutEditor {...props} onConnect={draft ? connect : undefined} onMove={(id, x, y) => {
+        updateDrawing({ ...drawing, nodes: drawing.nodes.map(n => n.id === id ? { ...n, x, y } : n) });
+      }} onMoveEdgeTag={(id, tagOffset) => {
+        updateDrawing({ ...drawing, branches: drawing.branches.map(b => key(b) === id ? { ...b, tagOffset } : b) });
+      }}/>
+    </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {branch && <div className="flex flex-wrap items-center gap-3 rounded border p-3 text-sm">
       <strong>{nodes.get(branch.from)?.label} → {nodes.get(branch.to)?.label}</strong>

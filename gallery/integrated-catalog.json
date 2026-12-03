@@ -37,17 +37,17 @@
         "name": "MeterTopologyInitial",
         "label": "画布续改 · 初稿",
         "engine": "original",
-        "exportName": "SvgCanvas",
-        "importPath": "@/components/visualization/svg-canvas",
-        "source": "src/components/visualization/svg-canvas.tsx"
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
       },
       {
         "name": "MeterTopologyRevised",
         "label": "画布续改 · 追加空压机",
         "engine": "original",
-        "exportName": "SvgCanvas",
-        "importPath": "@/components/visualization/svg-canvas",
-        "source": "src/components/visualization/svg-canvas.tsx"
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
       }
     ]
   },
@@ -63,17 +63,17 @@
         "name": "MeterTopologyInitial",
         "label": "用电拓扑 · 初稿",
         "engine": "original",
-        "exportName": "SvgCanvas",
-        "importPath": "@/components/visualization/svg-canvas",
-        "source": "src/components/visualization/svg-canvas.tsx"
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
       },
       {
         "name": "MeterTopologyRevised",
         "label": "用电拓扑 · 追加空压机",
         "engine": "original",
-        "exportName": "SvgCanvas",
-        "importPath": "@/components/visualization/svg-canvas",
-        "source": "src/components/visualization/svg-canvas.tsx"
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
       },
       {
         "name": "WorkcellLayout",

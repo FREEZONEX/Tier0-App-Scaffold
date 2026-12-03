@@ -19,7 +19,7 @@ export interface CanvasEdge {
   arrow?: boolean;
   dashed?: boolean;
   /** A compact badge placed centrally on the final segment with clearance for the arrowhead unless an anchor is supplied. */
-  tag?: { text: string; at?: Point };
+  tag?: { text: string; at?: Point; offset?: Point };
   flow?: boolean;
   tone?: "neutral" | "accent" | "danger" | "warning";
   label?: { text: string; at: Point };

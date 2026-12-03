@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { DndProvider, useDrag, useDragLayer, useDrop } from "react-dnd";
 import { TouchBackend } from "react-dnd-touch-backend";
+import type { Point } from "./canvas-scene";
 import { SvgCanvas, type CanvasEdge, type CanvasNode, type CanvasScene } from "./svg-canvas";
 
 type Move = (id: string, x: number, y: number) => void;
@@ -9,7 +10,11 @@ interface EditorProps<N extends CanvasNode> {
   label: string;
   renderNode: (node: N) => ReactNode;
   onMove: Move;
+  onActivateNode?: (node: N) => void;
+  description?: string;
+  fitWidth?: boolean;
   onConnect?: (fromId: string, toId: string) => void;
+  onMoveEdgeTag?: (edgeId: string, offset: Point) => void;
   onActivateEdge?: (edge: CanvasEdge) => void;
   selectedEdgeId?: string;
   children?: ReactNode;
@@ -18,20 +23,31 @@ interface EditorProps<N extends CanvasNode> {
 interface Grab { id: string; x: number; y: number; svg: SVGSVGElement }
 const backendOptions = { enableMouseEvents: true, touchSlop: 4 };
 
-function Handle({ node, kind, move, children }: {
-  node: CanvasNode; kind: string; move: Move; children: ReactNode;
+function Handle({ node, kind, move, activate, children }: {
+  node: CanvasNode; kind: string; move: Move; activate?: () => void; children: ReactNode;
 }) {
   const element = useRef<SVGGElement>(null);
+  const dragged = useRef(false);
   const [, drag] = useDrag(() => ({
     type: kind,
-    item: (): Grab => ({ id: node.id, x: node.x, y: node.y, svg: element.current!.ownerSVGElement! }),
+    item: (): Grab => {
+      dragged.current = true;
+      return { id: node.id, x: node.x, y: node.y, svg: element.current!.ownerSVGElement! };
+    },
   }), [kind, node.id, node.x, node.y]);
   const arrows: Record<string, [number, number]> = {
     ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
   };
   return <g ref={el => { element.current = el; drag(el); }} role="button" tabIndex={0}
     aria-label={node.label} aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" className="cursor-grab touch-none select-none focus-visible:outline-ring active:cursor-grabbing"
+    onPointerDown={() => { dragged.current = false; }}
+    onClick={() => { if (!dragged.current) activate?.(); }}
     onKeyDown={event => {
+      if (activate && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        if (!event.repeat) activate();
+        return;
+      }
       const delta = arrows[event.key];
       if (!delta) return;
       event.preventDefault();
@@ -42,7 +58,7 @@ function Handle({ node, kind, move, children }: {
   </g>;
 }
 
-function Editor<N extends CanvasNode>({ scene, label, renderNode, onMove, onConnect, onActivateEdge, selectedEdgeId, children }: EditorProps<N>) {
+function Editor<N extends CanvasNode>({ scene, label, description, fitWidth, renderNode, onActivateNode, onMove, onConnect, onMoveEdgeTag, onActivateEdge, selectedEdgeId, children }: EditorProps<N>) {
   const kind = useId();
   const [startId, setStartId] = useState<string>();
   const [pointer, setPointer] = useState<{ x: number; y: number }>();
@@ -94,9 +110,9 @@ function Editor<N extends CanvasNode>({ scene, label, renderNode, onMove, onConn
         finish(target.getAttribute("data-node-id") ?? undefined);
       else if (!target) finish();
     }}>
-    <SvgCanvas label={label} scene={preview} interactiveContent onActivateEdge={onActivateEdge} selectedEdgeId={selectedEdgeId}
+    <SvgCanvas label={label} description={description} fitWidth={fitWidth} scene={preview} interactiveContent onMoveEdgeTag={onMoveEdgeTag} onActivateEdge={onActivateEdge} selectedEdgeId={selectedEdgeId}
       renderNode={node => <>
-        <Handle node={node} kind={kind} move={move}>{renderNode(node)}</Handle>
+        <Handle node={node} kind={kind} move={move} activate={onActivateNode && (() => onActivateNode(node))}>{renderNode(node)}</Handle>
         {onConnect && <g role="button" tabIndex={0} aria-label={node.label + " · 连线"} aria-pressed={node.id === startId}
           className="cursor-crosshair touch-none" transform={`translate(${node.width / 2} ${node.height})`}
           onPointerDown={e => {

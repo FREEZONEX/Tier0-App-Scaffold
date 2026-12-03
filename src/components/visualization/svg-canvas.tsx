@@ -1,4 +1,4 @@
-import { useId, useRef, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { defineCopy } from "@/lib/app-chrome";
 import { UiText, useCopy } from "@/lib/locale";
@@ -52,6 +52,67 @@ function orthogonalBends(a: Point, b: Point, from: Anchor, to: Anchor): Point[] 
   return horizontal(from) ? [[x, a[1]], [x, b[1]]] : [[a[0], y], [b[0], y]];
 }
 
+type TagMove = (edgeId: string, offset: Point) => void;
+
+function EdgeTag({ edge, anchor, width, height, onMove }: {
+  edge: CanvasEdge; anchor: Point; width: number; height: number; onMove?: TagMove;
+}) {
+  const [preview, setPreview] = useState<Point>();
+  const grab = useRef<{ id: number; x: number; y: number; inverse: DOMMatrix; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  function bound([dx, dy]: Point): Point {
+    return [Math.max(0, Math.min(width, anchor[0] + dx)) - anchor[0],
+      Math.max(0, Math.min(height, anchor[1] + dy)) - anchor[1]];
+  }
+  const offset = bound(edge.tag?.offset ?? [0, 0]);
+  function offsetAt(x: number, y: number): Point {
+    const start = grab.current!;
+    const shift = new DOMPoint(x - start.x, y - start.y, 0, 0).matrixTransform(start.inverse);
+    return bound([offset[0] + shift.x, offset[1] + shift.y]);
+  }
+  const [dx, dy] = preview ?? offset;
+  const tone = edge.tone ?? "neutral";
+  return <g transform={`translate(${anchor[0] + dx} ${anchor[1] + dy})`} data-edge-tag={edge.id}>
+    <foreignObject width={1} height={1} overflow="visible">
+      <span className={`block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${onMove ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
+        style={{ color: tone === "accent" ? "var(--tier0-brand)" : "var(--foreground)", borderColor: colors[tone] }}
+        tabIndex={onMove ? 0 : undefined}
+        onKeyDown={onMove && (e => {
+          const steps: Record<string, Point> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+          const step = steps[e.key];
+          if (step) { e.preventDefault(); onMove(edge.id, bound([offset[0] + step[0], offset[1] + step[1]])); }
+        })}
+        onPointerDown={onMove && (e => {
+          if (!e.isPrimary || e.button !== 0) return;
+          const matrix = e.currentTarget.closest("svg")?.getScreenCTM();
+          if (!matrix) return;
+          e.stopPropagation();
+          suppressClick.current = false;
+          grab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, inverse: matrix.inverse(), moved: false };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        })}
+        onPointerMove={onMove && (e => {
+          const start = grab.current;
+          if (!start || start.id !== e.pointerId) return;
+          const x = e.clientX - start.x, y = e.clientY - start.y;
+          if (!start.moved && Math.hypot(x, y) < 4) return;
+          start.moved = true;
+          setPreview(offsetAt(e.clientX, e.clientY));
+        })}
+        onPointerUp={onMove && (e => {
+          if (grab.current?.id !== e.pointerId) return;
+          suppressClick.current = grab.current.moved;
+          if (grab.current.moved) onMove(edge.id, offsetAt(e.clientX, e.clientY));
+          grab.current = null;
+          setPreview(undefined);
+        })}
+        onLostPointerCapture={() => { grab.current = null; setPreview(undefined); }}
+        onClick={e => { if (suppressClick.current) { e.stopPropagation(); suppressClick.current = false; } }}
+      >{edge.tag?.text}</span>
+    </foreignObject>
+  </g>;
+}
+
 interface SvgCanvasProps<N extends CanvasNode> {
   label: string;
   /** A short text equivalent when the layout or readings carry meaning. */
@@ -65,13 +126,14 @@ interface SvgCanvasProps<N extends CanvasNode> {
   renderNode: (node: N) => ReactNode;
   onActivateEdge?: (edge: CanvasEdge) => void;
   selectedEdgeId?: string;
+  onMoveEdgeTag?: TagMove;
   onActivateNode?: (node: N) => void;
   /** Optional native SVG artwork beneath the semantic scene. */
   children?: ReactNode;
 }
 
 export function SvgCanvas<N extends CanvasNode>({
-  label, description, scene, renderNode, onActivateNode, onActivateEdge, selectedEdgeId, children, interactiveContent, fitWidth = false, ...rest
+  label, description, scene, renderNode, onActivateNode, onActivateEdge, selectedEdgeId, onMoveEdgeTag, children, interactiveContent, fitWidth = false, ...rest
 }: SvgCanvasProps<N>) {
   const pan = useRef<{x:number;left:number;viewport:HTMLElement} | null>(null);
   const arrowId = useId();
@@ -125,7 +187,7 @@ export function SvgCanvas<N extends CanvasNode>({
           const length = Math.hypot(dx, dy);
           // Center on the usable part of the branch, before its arrowhead.
           const fraction = edge.arrow && length ? Math.max(0, (length - 13) / (2 * length)) : 0.5;
-          const at = edge.tag?.at ?? [previous[0] + dx * fraction, previous[1] + dy * fraction];
+          const at: Point = edge.tag?.at ?? [previous[0] + dx * fraction, previous[1] + dy * fraction];
           const route = points.map(point => point.join(",")).join(" ");
           const selected = selectedEdgeId === edge.id;
           const tone = edge.tone ?? "neutral";
@@ -144,12 +206,7 @@ export function SvgCanvas<N extends CanvasNode>({
               {onActivateEdge && <polyline points={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}
               {edge.flow && <polyline aria-hidden="true" className="canvas-flow" points={route} fill="none" stroke="currentColor"
                 strokeWidth="3" strokeLinecap="round" strokeDasharray="2 16" pointerEvents="none"/>}
-              {edge.tag && <g transform={`translate(${at[0]} ${at[1]})`} data-edge-tag={edge.id}>
-                <foreignObject width={1} height={1} overflow="visible">
-                  <span className="block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums"
-                    style={{ color: tone === "accent" ? "var(--tier0-brand)" : "var(--foreground)", borderColor: colors[tone] }}>{edge.tag.text}</span>
-                </foreignObject>
-              </g>}
+              {edge.tag && <EdgeTag edge={edge} anchor={at} width={scene.width} height={scene.height} onMove={onMoveEdgeTag}/>}
               {edge.label && <text data-edge-label={edge.id} fill="var(--foreground)" fontSize="12" x={edge.label.at[0]} y={edge.label.at[1]}>{edge.label.text}</text>}
             </g>
           );

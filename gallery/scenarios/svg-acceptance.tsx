@@ -1,7 +1,9 @@
 import { Boxes, Factory, Gauge, PencilRuler, ScanLine, Wrench, Wind } from "lucide-react";
 import { useState } from "react";
+import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
+import { useLocalData } from "./local-data";
 import { Button } from "@/components/ui/button";
-import { patchCanvasScene } from "@/components/visualization/canvas-scene";
+import { patchCanvasScene, type Point } from "@/components/visualization/canvas-scene";
 import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
 import { Dialog } from "@/components/overlays/dialog";
 import { CanvasEdgeLegend, SvgCanvas, type CanvasEdge, type CanvasNode, type CanvasScene } from "@/components/visualization/svg-canvas";
@@ -20,8 +22,8 @@ const initial: CanvasScene<Meter> = {
     meter("workshop-2", "二车间电表", 192, 132, 8000),
   ],
   edges: [
-    { id: "supply-1", from: { node: "plant", anchor: "bottom" }, to: { node: "workshop-1", anchor: "top" }, via: [[174, 99], [84, 99]], tone: "accent", arrow: true },
-    { id: "supply-2", from: { node: "plant", anchor: "bottom" }, to: { node: "workshop-2", anchor: "top" }, via: [[174, 99], [264, 99]], tone: "accent", arrow: true },
+    { id: "supply-1", from: { node: "plant", anchor: "bottom" }, to: { node: "workshop-1", anchor: "top" }, routing: "orthogonal", tone: "accent", arrow: true },
+    { id: "supply-2", from: { node: "plant", anchor: "bottom" }, to: { node: "workshop-2", anchor: "top" }, routing: "orthogonal", tone: "accent", arrow: true },
   ],
 };
 
@@ -41,12 +43,18 @@ export function MeterTopology({ revisedView = false }: { revisedView?: boolean }
   const [showCompressor, setShowCompressor] = useState(revisedView);
   const [detail, setDetail] = useState<Meter>();
   const drawing = showCompressor ? revised : initial;
-  const nodes = new Map(drawing.nodes.map(node => [node.id, node]));
-  const scene = { ...drawing, edges: drawing.edges?.map(edge => {
+  const [positions, savePositions] = useLocalData<Record<string, { x: number; y: number }>>("gallery.meter-topology.positions.v1", {});
+  const [tagOffsets, saveTagOffsets] = useLocalData<Record<string, Point>>("gallery.meter-topology.tags.v1", {});
+  const placed = drawing.nodes.map(node => {
+    const pos = positions[node.id];
+    return pos ? { ...node, x: pos.x, y: Math.min(pos.y, drawing.height - node.height) } : node;
+  });
+  const nodes = new Map(placed.map(node => [node.id, node]));
+  const scene = { ...drawing, nodes: placed, edges: drawing.edges?.map(edge => {
     const parent = nodes.get(edge.from.node)!;
     const child = nodes.get(edge.to.node)!;
-    return { ...edge, flow: true, tag: edge.label || !parent.reading ? undefined :
-      { text: (child.reading / parent.reading * 100).toFixed(1) + "%" } };
+    return { ...edge, label: edge.label && { ...edge.label, at: [child.x + child.width / 2 + 10, (parent.y + parent.height + child.y) / 2 + 6] as const }, flow: true, tag: edge.label || !parent.reading ? undefined :
+      { offset: tagOffsets[edge.id], text: (child.reading / parent.reading * 100).toFixed(1) + "%" } };
   }) };
   const readings = scene.nodes.map(n => `${n.label} ${n.reading.toLocaleString("zh-CN")} kWh`).join("，");
   const description = `${readings}。总表向两个车间供电。${showCompressor ? "一车间通往空压机的支路损耗偏高。" : ""}`;
@@ -69,7 +77,9 @@ export function MeterTopology({ revisedView = false }: { revisedView?: boolean }
         {showCompressor ? "查看初稿" : "追加空压机"}
       </Button>
     </div>
-    <SvgCanvas label="车间用电拓扑" description={description} scene={scene} onActivateNode={setDetail} fitWidth renderNode={node => {
+    <CanvasLayoutEditor onMove={(id, x, y) => savePositions(prev => ({ ...prev, [id]: { x, y } }))}
+      onMoveEdgeTag={(id, offset) => saveTagOffsets(prev => ({ ...prev, [id]: offset }))}
+      label="车间用电拓扑" description={description} scene={scene} onActivateNode={setDetail} fitWidth renderNode={node => {
       const Icon = node.id === "plant" ? Factory : node.id === "compressor" ? Wind : Gauge;
       return <>
         <CanvasNodeSurface width={node.width} height={node.height} emphasis={node.id === "plant" ? "primary" : "subtle"} />
