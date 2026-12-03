@@ -18,7 +18,7 @@ export interface CanvasEdge {
   routing?: "orthogonal";
   arrow?: boolean;
   dashed?: boolean;
-  /** A compact badge placed on the final non-empty segment unless an anchor is supplied. */
+  /** A compact badge placed centrally on the final segment with clearance for the arrowhead unless an anchor is supplied. */
   tag?: { text: string; at?: Point };
   flow?: boolean;
   tone?: "neutral" | "accent" | "danger" | "warning";

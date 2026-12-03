@@ -108,7 +108,7 @@ export function SvgCanvas<N extends CanvasNode>({
         <title>{label}</title>
         {description && <desc id={`${arrowId}-description`}>{description}</desc>}
         <defs>
-          {Object.entries(colors).map(([tone, color]) => <marker key={tone} id={`${arrowId}-${tone}`} viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+          {Object.entries(colors).map(([tone, color]) => <marker key={tone} id={`${arrowId}-${tone}`} viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto">
             <path d="M0 0 L8 4 L0 8 Z" fill={color} />
           </marker>)}
         </defs>
@@ -120,7 +120,12 @@ export function SvgCanvas<N extends CanvasNode>({
             ? orthogonalBends(source, dest, edge.from.anchor, edge.to.anchor) : [])), dest];
           const end = points[points.length - 1];
           const previous = points.slice(0, -1).reverse().find(p => p[0] !== end[0] || p[1] !== end[1]) ?? end;
-          const at = edge.tag?.at ?? [(previous[0] + end[0]) / 2, (previous[1] + end[1]) / 2];
+          const dx = end[0] - previous[0];
+          const dy = end[1] - previous[1];
+          const length = Math.hypot(dx, dy);
+          // Center on the usable part of the branch, before its arrowhead.
+          const fraction = edge.arrow && length ? Math.max(0, (length - 13) / (2 * length)) : 0.5;
+          const at = edge.tag?.at ?? [previous[0] + dx * fraction, previous[1] + dy * fraction];
           const route = points.map(point => point.join(",")).join(" ");
           const selected = selectedEdgeId === edge.id;
           const tone = edge.tone ?? "neutral";
@@ -141,7 +146,7 @@ export function SvgCanvas<N extends CanvasNode>({
                 strokeWidth="3" strokeLinecap="round" strokeDasharray="2 16" pointerEvents="none"/>}
               {edge.tag && <g transform={`translate(${at[0]} ${at[1]})`} data-edge-tag={edge.id}>
                 <foreignObject width={1} height={1} overflow="visible">
-                  <span className="inline-block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums"
+                  <span className="block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums"
                     style={{ color: tone === "accent" ? "var(--tier0-brand)" : "var(--foreground)", borderColor: colors[tone] }}>{edge.tag.text}</span>
                 </foreignObject>
               </g>}

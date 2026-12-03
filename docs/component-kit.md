@@ -328,7 +328,7 @@ const adapter: ComponentKitAdapter = {
 
 **分析卡片组合。** 根据用户描述选择信息层级。单值用 StatCard；有同单位目标时，将 MetricTarget 放入 footer；有时间序列时，可用 MetricHistory 显示趋势。两者均从 `@/components/ui/metric-history` 具名导入。跨时间或类别的详细比较用 Card 包裹带单位和图例的折线或柱图，需要查值时配同源明细表。异常用语义图标、数值与说明；普通卡面保持白色。
 
-当用户描述流向、空间位置或增量改线时用 SvgCanvas。用户需要手动排布节点时，在编辑模式挂载同目录的 `CanvasLayoutEditor`（React DnD，鼠标、触屏及方向键）。传入 `scene`、`renderNode` 和 `onMove(id, x, y)`，业务页管理草稿、取消和保存；正式应用通过有权限校验的业务 API 持久化。浏览模式继续使用 SvgCanvas。连线可配 `tag: { text }`，标签默认放在末段中点，`at` 可指定坐标；`flow: true` 显示沿源到目标移动的流向标记。设置 `routing: "orthogonal"` 自动生成正交折点。通过 `onActivateEdge` 与 `selectedEdgeId` 控制点选，编辑器传入 `onConnect(fromId, toId)` 开启连接点，业务端验证连线并更新草稿。图内节点可用品牌绿与卡面混色填充，主节点较浓、末端较淡；异常及差额配语义浅底、文字和虚线。外层卡面和节点填充分开控制。统计、异常和图上读数由同一业务数据计算，门户的布局和行业样例仅供验收。
+当用户描述流向、空间位置或增量改线时用 SvgCanvas。用户需要手动排布节点时，在编辑模式挂载同目录的 `CanvasLayoutEditor`（React DnD，鼠标、触屏及方向键）。传入 `scene`、`renderNode` 和 `onMove(id, x, y)`，业务页管理草稿、取消和保存；正式应用通过有权限校验的业务 API 持久化。浏览模式继续使用 SvgCanvas。连线可配 `tag: { text }`，标签默认在末段预留箭头空间后居中，`at` 可指定坐标；`flow: true` 显示沿源到目标移动的流向标记。设置 `routing: "orthogonal"` 自动生成正交折点。通过 `onActivateEdge` 与 `selectedEdgeId` 控制点选，编辑器传入 `onConnect(fromId, toId)` 开启连接点，业务端验证连线并更新草稿。图内节点可用品牌绿与卡面混色填充，主节点较浓、末端较淡；异常及差额配语义浅底、文字和虚线。外层卡面和节点填充分开控制。统计、异常和图上读数由同一业务数据计算，门户的布局和行业样例仅供验收。
 矩形计量节点可直接在 renderNode 中使用 CanvasNodeSurface（@/components/visualization/canvas-node-surface）；通过 tone、emphasis 和 dashed 控制语义、层级和虚线轮廓。
 计量节点遵循素材库的浅填充与细描边：绿色填充取品牌亮绿，轮廓取深绿；节点内图标直接绘制线稿，不叠加图标底块。
 
