@@ -195,12 +195,12 @@ export function SvgCanvas<N extends CanvasNode>({
             <g key={edge.id} data-edge-id={edge.id} data-from={edge.from.node} data-to={edge.to.node} color={colors[tone]} role={onActivateEdge ? "button" : undefined}
               tabIndex={onActivateEdge ? 0 : undefined} aria-pressed={onActivateEdge && selected}
               aria-label={onActivateEdge ? [from.label + " → " + to.label, edge.tag?.text, edge.label?.text].filter(Boolean).join(" · ") : undefined}
-              className={onActivateEdge ? "cursor-pointer focus-visible:outline-ring" : undefined}
+              className={onActivateEdge ? "canvas-edge cursor-pointer" : undefined}
               onClick={onActivateEdge && (() => onActivateEdge(edge))}
               onKeyDown={onActivateEdge && (event => {
                 if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) onActivateEdge(edge); }
               })}>
-              <polyline points={route}
+              <polyline className="canvas-edge-line" points={route}
                 stroke="currentColor" strokeWidth={selected ? 3 : 1.5} fill="none" strokeDasharray={edge.dashed ? "6 4" : undefined}
                 markerEnd={edge.arrow ? `url(#${arrowId}-${tone})` : undefined} />
               {onActivateEdge && <polyline points={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}

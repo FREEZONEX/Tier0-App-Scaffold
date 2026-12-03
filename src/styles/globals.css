@@ -1894,6 +1894,9 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
 @keyframes chart-slice-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chart-ring-enter { from { stroke-dashoffset: 100; } }
 
+/* Show keyboard focus along the connection, whose SVG bounds include empty space. */
+.canvas-edge:focus { outline: none; }
+.canvas-edge:focus-visible > .canvas-edge-line { stroke-width: 4; }
 .canvas-flow { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .canvas-flow { display: inline; animation: canvas-flow 900ms linear infinite; }
