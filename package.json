@@ -56,6 +56,8 @@
     "motion": "^12.38.0",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
+    "react-dnd": "16.0.1",
+    "react-dnd-touch-backend": "16.0.1",
     "react-dom": "19.2.4",
     "read-excel-file": "9.3.10",
     "sonner": "^2.0.7",

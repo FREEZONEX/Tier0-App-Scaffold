@@ -1,3 +1,5 @@
+import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
+import { useLocalData } from "./local-data";
 import { StatCard } from "@/components/ui/stat-card";
 import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
 import { Activity, Minus, Plus, TriangleAlert, Database, Factory, Gauge, Monitor, RadioTower, Workflow, Wind } from "lucide-react";
@@ -312,7 +314,18 @@ const architecture: CanvasScene<typeof architectureNodes[number]> = {
 };
 
 export function ArchitectureDrawing() {
-  return <SvgCanvas label="边缘事件架构" scene={architecture} renderNode={n => {
+  type Positions = Record<string, { x: number; y: number }>;
+  const [saved, save] = useLocalData<Positions>("gallery.architecture.positions.v1", {});
+  const [draft, setDraft] = useState<Positions | null>(null);
+  const nodes = architectureNodes.map(n => ({ ...n, ...(draft ?? saved)[n.id] }));
+  const positions = new Map(nodes.map(n => [n.id, n]));
+  const scene = { ...architecture, nodes, edges: architecture.edges?.map(edge => {
+    const from = positions.get(edge.from.node)!;
+    const to = positions.get(edge.to.node)!;
+    const bend = (from.x + from.width + to.x) / 2;
+    return { ...edge, via: [[bend, from.y + from.height / 2], [bend, to.y + to.height / 2]] as const };
+  }) };
+  const renderNode = (n: typeof nodes[number]) => {
     const Icon = n.icon;
     const neutral = n.id === "operator" || n.id === "gateway";
     const inset = 14;
@@ -327,10 +340,22 @@ export function ArchitectureDrawing() {
         color={neutral ? "var(--muted-foreground)" : "var(--chart-1)"} />
       <text x={inset + iconSize + gap} y={n.height / 2} dominantBaseline="central" fill={ink} fontWeight="600">{n.label}</text>
     </>;
-  }}>
+  };
+  const backdrop = <>
     <rect x="12" y="14" width="172" height="224" rx="1" className="fill-muted" />
     <rect x="220" y="14" width="380" height="224" rx="1" fill="var(--tier0-highlight-20)" />
     <text x="30" y="44" fontWeight="600">现场接入</text>
     <text x="238" y="44" fontWeight="600">事件处理</text>
-  </SvgCanvas>;
+  </>;
+  return <div className="min-w-0 space-y-2">
+    <div className="flex items-center justify-end gap-2">
+      {draft ? <>
+        <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>取消</Button>
+        <Button size="sm" onClick={() => { if (save(draft)) setDraft(null); }}>保存布局</Button>
+      </> : <Button size="sm" variant="outline" onClick={() => setDraft(saved)}>编辑布局</Button>}
+    </div>
+    {draft ? <CanvasLayoutEditor label="编辑边缘事件架构" scene={scene} renderNode={renderNode}
+      onMove={(id, x, y) => setDraft(prev => ({ ...prev, [id]: { x, y } }))}>{backdrop}</CanvasLayoutEditor>
+      : <SvgCanvas label="边缘事件架构" scene={scene} renderNode={renderNode}>{backdrop}</SvgCanvas>}
+  </div>;
 }

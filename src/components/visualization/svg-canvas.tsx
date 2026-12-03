@@ -50,6 +50,8 @@ interface SvgCanvasProps<N extends CanvasNode> {
   description?: string;
   /** Fit wider panels; narrow panels keep scene units readable and scroll internally. */
   fitWidth?: boolean;
+  /** Node artwork supplies its own focusable controls. */
+  interactiveContent?: boolean;
   scene: CanvasScene<N>;
   /** Local coordinates start at the node's top-left corner. */
   renderNode: (node: N) => ReactNode;
@@ -59,7 +61,7 @@ interface SvgCanvasProps<N extends CanvasNode> {
 }
 
 export function SvgCanvas<N extends CanvasNode>({
-  label, description, scene, renderNode, onActivateNode, children, fitWidth = false, ...rest
+  label, description, scene, renderNode, onActivateNode, children, interactiveContent, fitWidth = false, ...rest
 }: SvgCanvasProps<N>) {
   const pan = useRef<{x:number;left:number;viewport:HTMLElement} | null>(null);
   const arrowId = useId();
@@ -89,7 +91,7 @@ export function SvgCanvas<N extends CanvasNode>({
       if (pan.current) pan.current.viewport.scrollLeft = pan.current.left + pan.current.x - e.clientX;
     }} onLostPointerCapture={() => { pan.current = null; }}>
       {missing > 0 && <p role="status" className="mb-2 text-xs text-muted-foreground">{t("missing", { count: missing })}</p>}
-      <svg aria-label={label} aria-describedby={description ? `${arrowId}-description` : undefined} role={onActivateNode ? "group" : "img"}
+      <svg aria-label={label} aria-describedby={description ? `${arrowId}-description` : undefined} role={onActivateNode || interactiveContent ? "group" : "img"}
         viewBox={`0 0 ${scene.width} ${scene.height}`}
         style={{ "--canvas-width": `${scene.width}px` } as CSSProperties}
         className={`block h-auto w-full min-w-(--canvas-width) fill-current text-sm text-foreground ${fitWidth ? "@min-[30rem]/canvas:min-w-0" : ""}`}>

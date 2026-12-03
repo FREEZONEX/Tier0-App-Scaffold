@@ -80,7 +80,7 @@ export function SceneShell({ initial }: { initial: string }) {
           const Icon = views[key][0];
           return <button key={key} type="button" aria-current={active === key ? "page" : undefined}
             aria-label={label(sample)} title={label(sample)} onClick={() => navigate(key)}
-            className={(compact ? "mx-auto size-10 justify-center [&>span]:hidden " : "")+"flex min-h-10  items-center gap-2.5 rounded px-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-ring aria-[current=page]:bg-muted aria-[current=page]:font-normal aria-[current=page]:text-foreground "+(compact?"":"w-full")}>
+            className={(compact ? "mx-auto size-10 justify-center [&>span]:hidden " : "")+"flex min-h-10  items-center gap-2.5 rounded px-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-ring aria-[current=page]:bg-muted aria-[current=page]:font-normal aria-[current=page]:text-black dark:aria-[current=page]:text-foreground "+(compact?"":"w-full")}>
             <Icon size={16} className="shrink-0 text-muted-foreground"/><span className={"truncate whitespace-nowrap motion-safe:transition-opacity "+(compact?"opacity-0":"opacity-100")}>{label(sample)}</span>
           </button>;
         })}
@@ -120,7 +120,7 @@ export function SceneShell({ initial }: { initial: string }) {
         <Button variant="ghost" size="icon" aria-label={en ? "Open navigation" : "打开导航"} onClick={() => showMenu(true)}><Menu/></Button>
         <strong className="mr-auto text-sm">{title}</strong><div>{account(false)}</div>
       </header>
-      <div key={active} className="min-h-0 min-w-0 flex-1 overflow-auto">{renderPage(en)}</div>
+      <div key={active} className="motion-safe:animate-tier0-fade min-h-0 min-w-0 flex-1 overflow-auto">{renderPage(en)}</div>
     </div>
     <Drawer side="left" contentClassName="scrollbar-none" open={menu} onOpenChange={showMenu} title={title}>{navigation(false)}</Drawer>
 

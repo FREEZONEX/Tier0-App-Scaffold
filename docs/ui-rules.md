@@ -271,6 +271,8 @@ error box; a route's own `errorComponent` still takes precedence.
 
 ## Page copy and navigation
 
+Keep header actions focused on the current task. Omit decorative duty indicators and test-fixture hints such as “空数据日期”. Show dates in filters and explain empty results in the empty state.
+
 Do not add a page-introduction subtitle that explains navigation or repeats the title.
 `PageHeader.eyebrow` is only for a short workspace category (a few characters);
 never put recipe codes, SKUs, paths, or other record metadata there — those

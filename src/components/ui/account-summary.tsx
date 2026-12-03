@@ -13,14 +13,14 @@ export function AccountSummary({ name, avatar, role, compact, title, menu, child
 }) {
   const [open, setOpen] = useState(false);
   return <>
-    <div className={cn("flex min-w-0 items-center", compact && "flex-col")}>
+    <div className="flex min-w-0 items-center">
     <button type="button" aria-label={title} title={compact ? name : title} aria-haspopup="dialog"
       onClick={() => setOpen(true)} className={cn("flex w-full min-w-0 items-center gap-2 rounded p-1.5 text-left hover:bg-muted focus-visible:outline-ring", compact && "justify-center")}>
       <Avatar name={name} src={avatar}/>
       {!compact && <><span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium">{name}</strong>
         {role && <span data-account-role="" title={role} className="block truncate text-xs text-muted-foreground">{role}</span>}</span></>}
     </button>
-    {menu && <DropdownMenu aria-label={menu.label} items={menu.items} placement="top-end" anchorClassName="shrink-0">
+    {!compact && menu && <DropdownMenu aria-label={menu.label} items={menu.items} placement="top-end" anchorClassName="shrink-0">
       <Button type="button" size="icon" variant="ghost" aria-label={menu.label} title={menu.label} className="text-muted-foreground">
         <EllipsisVertical/>
       </Button>

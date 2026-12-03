@@ -5,6 +5,8 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   createElement,
   useState,
+  useEffect,
+  useRef,
   useSyncExternalStore,
   type ElementType,
   type ReactNode,
@@ -221,6 +223,14 @@ export function Shell({
     filterSidebarModules(modules),
     user?.roles,
   );
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fade = mainRef.current?.lastElementChild?.animate?.([{ opacity: 0.8 }, { opacity: 1 }], {
+      duration: 140, easing: "ease-out",
+    });
+    return () => fade?.cancel();
+  }, [pathname]);
   const activeModuleKey = getActiveModuleKey(sidebarModules, pathname);
   const assignedRoles = user?.roles ?? [];
   const roleLabel = assignedRoles
@@ -290,7 +300,7 @@ export function Shell({
         {!nested && (
           <NavIcon icon={child.icon} label={child.label} className="size-3.5 shrink-0 text-muted-foreground" />
         )}
-        <span className={cn("min-w-0 truncate whitespace-nowrap", isChildActive && "font-normal")}>
+        <span className={cn("min-w-0 truncate whitespace-nowrap", isChildActive && "font-normal text-black dark:text-foreground")}>
           {child.label}
         </span>
         {child.badge ? (
@@ -453,7 +463,7 @@ export function Shell({
                     <span
                       className={cn(
                         "min-w-0 flex-1 truncate whitespace-nowrap text-left transition-[max-width,opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-                        isDirectActive || (hasActiveDescendant && !isExpanded) ? "font-normal" : "",
+                        isDirectActive || (hasActiveDescendant && !isExpanded) ? "font-normal text-black dark:text-foreground" : "",
                         isCollapsed
                           ? "max-w-0 -translate-x-1 opacity-0"
                           : "max-w-36 translate-x-0 opacity-100",
@@ -533,7 +543,7 @@ export function Shell({
                 <span
                   className={cn(
                     "min-w-0 truncate whitespace-nowrap transition-[max-width,opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-                    isDirectActive && "font-normal",
+                    isDirectActive && "font-normal text-black dark:text-foreground",
                     isCollapsed
                       ? "max-w-0 -translate-x-1 opacity-0"
                       : "max-w-40 translate-x-0 opacity-100",
@@ -605,7 +615,7 @@ export function Shell({
         </div>
       )}
 
-      <main className="page-y-scroll min-h-0 min-w-0 flex-1 bg-workspace">
+      <main ref={mainRef} className="page-y-scroll min-h-0 min-w-0 flex-1 bg-workspace">
         <OfflineBanner />
         <div className="flex h-14 items-center bg-card px-4 md:hidden">
           <button
