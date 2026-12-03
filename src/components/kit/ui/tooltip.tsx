@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import {
   TOOLTIP_Z_INDEX,
   useFloatingPosition,
@@ -35,6 +36,7 @@ export function Tooltip({
   openDelay = 120,
   className,
   anchorClassName,
+  ...rest
 }: TooltipProps) {
   const layerId = useId();
   const tooltipId = `${layerId}-tip`;
@@ -63,6 +65,7 @@ export function Tooltip({
   return (
     <>
       <span
+        {...sourceProps(rest)}
         ref={anchorRef}
         aria-describedby={visible ? tooltipId : undefined}
         /* w-fit + self-start: hug the trigger; avoid flex parents stretching

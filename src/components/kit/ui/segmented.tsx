@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { CONTROL_HEIGHT, type ControlSize } from "@/components/kit/ui/control-styles";
 import { useControllableState, useIsoLayoutEffect } from "@/components/kit/ui/floating";
 import type { OptionItem } from "@/components/kit/ui/types";
@@ -37,6 +38,7 @@ export function Segmented<V extends string | number = string | number>({
   disabled = false,
   className,
   "aria-label": ariaLabel,
+  ...rest
 }: SegmentedProps<V>) {
   const items = options.map(normalize);
   const [selected, setSelected] = useControllableState<V | undefined>(value, defaultValue ?? items.find((item) => !item.disabled)?.value);
@@ -68,6 +70,7 @@ export function Segmented<V extends string | number = string | number>({
 
   return (
     <div
+      {...sourceProps(rest)}
       ref={trackRef}
       role="radiogroup"
       aria-label={ariaLabel}

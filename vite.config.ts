@@ -4,6 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { LOCAL_APP_ID } from "./src/lib/app-id";
+import { sourceLocations } from "./scripts/source-locations.mjs";
 
 /**
  * Loads `.env` / `.env.local` into `process.env` for pure local `vite dev` runs
@@ -149,6 +150,9 @@ export default defineConfig(({ mode, command }) => {
       ],
     },
     plugins: [
+      // `vite dev` only: data-tier0-src source locations for Preview element
+      // picking. Must stay before tanstackStart() so lines match the file.
+      sourceLocations(),
       devFrontDoor(hostInSession),
       tailwindcss(),
       tanstackStart({

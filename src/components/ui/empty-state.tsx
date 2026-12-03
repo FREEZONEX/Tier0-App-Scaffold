@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { ENTER_RISE } from "@/lib/interaction";
 
 /**
@@ -21,9 +22,11 @@ export function EmptyState({
   description,
   action,
   className,
+  ...rest
 }: EmptyStateProps) {
   return (
     <div
+      {...sourceProps(rest)}
       data-slot="empty"
       className={cn(
         "flex w-full min-w-0 flex-col items-center justify-center gap-4 rounded-[4px] border border-dashed border-border px-6 py-12 text-center text-balance",
