@@ -17,7 +17,10 @@ toolkit; choose compositions from the workflow rather than treating this list
 as a mandatory page recipe.
 
 - `ui`: `Button`, `StatusBadge`, `Card`, `PageHeader`,
-  `StatusFilterChips`, `RiskBanner`, `EmptyState`, `StatCard`.
+  `StatusFilterChips`, `RiskBanner`, `EmptyState`, `StatCard`,
+  `ChatThread` / `ChatMessage` / `ChatComposer` / `StreamText`,
+  plus `ChatPanel` / `ChatDock` / `ChatLauncher` for placement,
+  `ChatHistorySelect`, `ChatToolCall`, `ChatMetricCard`, `ChatActionPanel`.
 - `forms`: `FieldGroup`, `FormGrid`, `RecordSelect`, `FileUpload`,
   `LineItemSection`.
 - `overlays`: `Dialog`, `FormDialog`, `ConfirmDialog`, `Drawer`.
@@ -87,11 +90,14 @@ Do not show an empty-role or loading placeholder in that line. Do not add a
 notification bell until the App has a real notice feed and a clear click destination. Gallery business
 scenes (`SceneShell`) must mirror this footer — never ship a scene rail without
 the account strip.
-A module with `children` is a titled section (small gray label, always
-open; a divider in the collapsed rail), not a collapsible folder: group links
-by business area (生产 / 质量 / 主数据…) instead of nesting deeper. A link that
-opens another surface in a new tab sets `newTab: true` and shows the
-external-link mark.
+Keep the sidebar **flat** by default: every destination is a top-level leaf
+with its own icon. Use `children` only when a real business area has enough
+sibling destinations that a flat list would mix unrelated work (typically
+3+). Never wrap one or two links (巡检记录 / 不合格品) under a folder such as
+质量管理. Nested children sit on a short, light guide line — not a full-height
+rail. Prefer a small always-open section label over a collapsible folder
+when grouping is justified. A link that opens another surface in a new tab
+sets `newTab: true` and shows the external-link mark.
 
 ## Page shell, required fields and forms
 
@@ -101,6 +107,32 @@ padding (compact on phones, wider on desktop) and keeps direct children
 shrinkable; keep page-specific vertical rhythm such as `space-y-6` on the same
 element. Do not add a second outer `px-*` / `py-*` layer. Station, review, and
 monitor layouts own their spacing separately and do not use `page-shell`.
+
+## Workbench layout
+
+Management pages use `WorkbenchLayout`: title → KPI cards → primary work +
+optional aside. Do not flatten these into one undifferentiated canvas.
+
+- **KPI strip**: independent `StatCard`s (never a divider strip). Large
+  tabular number. Default cards are white with a muted gray icon (no fill).
+  When a card maps 1:1 to a status/tag below, use
+  that family's pastel wash and main-color icon (`tone`). Add a trend Tag
+  (`↑2%` / `+18`) only when the metric has a real delta — do not invent one.
+- **Card chrome**: headers stay compact (`min-h-10`, extra top padding)
+  and unfilled, with no hairline under the title. The pane to the right of the sidebar uses
+  `--workspace` (sidebar gray mixed 60% with white).
+  Nested board tiles sit in a gray well (`bg-fill-hover`) as white
+  cards. Exception lists do not accent the outer Card; rows use a semantic
+  left bar (severe red, mid amber, low blue) and no gray ring.
+- **Actions**: one primary button in the header; filters and view toggles
+  live in the work-surface toolbar, not the title row or the KPI cards.
+  Card header extras and repeating row actions ("处理", "查看台账") use
+  `Button variant="outline" size="sm"`. Do not use brand-green `TextButton`
+  / underline text as the default secondary control.
+- **Progress**: use a solid brand-green fill and a neutral gray track in both themes; a domain
+  `alarmThreshold` turns the bar red. Do not invent a global alarm line.
+- **Anti-pattern**: equal-weight white boxes, unlabeled icon soup, filters
+  mixed into the page title, charts and forms sharing one header band.
 
 The workspace fills the available width beside the sidebar. Lists, ledgers,
 quality review and planning pages must not inherit a global centered maximum.
@@ -171,6 +203,53 @@ external systems). Call `refresh()` after a successful mutation and for error re
 form drafts separate from fetched data so background updates cannot erase edits;
 immutable reads can disable `refetchOnWindowFocus` / `refetchOnReconnect`.
 
+## Streaming and Q&A primitives
+
+The platform and scaffold do **not** recommend embedding a built-in AI
+assistant in an App, and the template library does **not** ship a
+conversation-assistant scene or case. The platform UNS agent remains the
+shared system assistant. When generation still needs these surfaces
+(thread, composer, streaming text, citations, tool traces), compose the
+shipped primitives — do not invent a second chat kit, and do not
+`shadcn add` ReUI Pro chat pages (they overwrite Button and pull Next /
+Shiki / Motion).
+
+Compose `ChatThread` + `ChatMessage` + `ChatComposer` + `StreamText`. Place
+them with `ChatPanel` (full page), `ChatDock` (beside the work), or
+`ChatLauncher` (corner window).
+
+- Size the surface from the layout (`h-full` inside page-shell / dock), never
+  ReUI's `h-svh`. `ChatPanel` is one card — not Frame nested in FramePanel.
+  Inside a dock or launcher use `flush`. The dock rail fills the work
+  height (`border-l` only, no floating card) and the left edge is a
+  drag handle (arrow keys, double-click resets). Header chrome (new
+  chat is `MessageSquarePlus`, collapse, jump to latest, launcher min/close) is ghost
+  icons with `aria-label`, not labeled outline buttons.
+- User bubbles use `bg-muted` and 4px corners; assistant is unfilled transcript.
+  Highlight lime is not a bubble fill.
+- `ChatComposer` sends on Enter, inserts a newline on Shift+Enter, ignores IME
+  composition, and swaps Send for outline Stop while streaming.
+- The parent owns transport: append chunks onto the last assistant `text`.
+  Gallery demos may use `useSimulatedStream`. Live apps forward tokens through
+  an App route and `openEventStream` — never a browser LLM SDK.
+- Prompt chips and citations are compact outline chips, not green text links
+  or full-size form buttons. Citation chips sit under a 「来源」 label;
+  clickable ones (`onOpen`) show an open affordance (`ArrowUpRight` +
+  `打开…` title), not a bare tag.
+  Folded working is `ChatReasoning`
+  (live steps while thinking, then collapse);
+  first-token wait / retry is `ChatStatus` (`ThinkingLoader`: affectUI
+  ray + shimmer); the AI mark is `ChatSpark` (Arc ai-spark mapped);
+  knowledge-base ticks are `ChatRetrieval`; copyable artifacts are
+  `ChatCodeBlock` (no Shiki). Tool traces are `ChatToolCall` /
+  `ChatToolGroup`; in-reply KPIs are `ChatMetricCard` (compact white
+  tile, not dashboard `StatCard`); operator commands are `ChatActionPanel`
+  (one primary, irreversible verbs through `ConfirmDialog`). Past threads
+  are `ChatHistorySelect` in the title slot (dropdown of past threads),
+  not a product name and not a recents chip list.
+- This slice does not ship attachments, voice, model A/B, connected SaaS
+  pickers, or a branching version tree.
+
 A failed request must reach `console.error`, never only an error state:
 `requestJson()` reports a non-2xx response with the server `cause` before it
 throws, and the hooks report any other loader failure. Handle API failures,
@@ -191,6 +270,8 @@ page, generated pages under `_app`) never server-renders TanStack's built-in
 error box; a route's own `errorComponent` still takes precedence.
 
 ## Page copy and navigation
+
+Keep header actions focused on the current task. Omit decorative duty indicators and test-fixture hints such as “空数据日期”. Show dates in filters and explain empty results in the empty state.
 
 Do not add a page-introduction subtitle that explains navigation or repeats the title.
 `PageHeader.eyebrow` is only for a short workspace category (a few characters);

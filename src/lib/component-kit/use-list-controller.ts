@@ -69,6 +69,8 @@ export interface ListController {
   /* search */
   draft: SearchValues;
   setDraftValue: (code: string, value: unknown) => void;
+  appliedSearch: SearchValues;
+  removeFilter: (code: string) => void;
   applySearch: () => void;
   resetSearch: () => void;
   expanded: boolean;
@@ -200,6 +202,12 @@ export function useListController({
     setDraft((current) => ({ ...current, [code]: value }));
   }, []);
 
+  function removeFilter(code: string) {
+    setDraft(current => ({ ...current, [code]: undefined }));
+    setApplied(current => ({ ...current, [code]: undefined }));
+    setPageState(1);
+  }
+
   const applySearch = useCallback(() => {
     setApplied(draft);
     setPageState(1);
@@ -301,6 +309,8 @@ export function useListController({
     objectCode,
     viewCode,
     draft,
+    appliedSearch: applied,
+    removeFilter,
     setDraftValue,
     applySearch,
     resetSearch,

@@ -22,6 +22,7 @@
     }
   },
   "include": [
+    "../src/**/*.d.ts",
     "./main.tsx",
     "./samples.tsx",
     "./scaffold-library.tsx",

@@ -80,6 +80,7 @@ export interface FloatingPositionOptions {
   open: boolean;
   anchorRef: RefObject<HTMLElement | null>;
   floatingRef: RefObject<HTMLElement | null>;
+  pointerAnchor?: RefObject<DOMRect | null>;
   placement?: Placement;
   /** Gap between anchor and panel in px. */
   offset?: number;
@@ -178,6 +179,7 @@ export function useFloatingPosition({
   open,
   anchorRef,
   floatingRef,
+  pointerAnchor,
   placement = "bottom-start",
   offset = 4,
   sameWidth = false,
@@ -190,54 +192,51 @@ export function useFloatingPosition({
   });
   const frameRef = useRef<number | null>(null);
 
-  const update = useCallback(() => {
-    const anchorEl = anchorRef.current;
-    const floatingEl = floatingRef.current;
-    if (!anchorEl || !floatingEl) return;
-    const anchorRect = anchorEl.getBoundingClientRect();
-    const widthStyle: CSSProperties =
-      sameWidth === true
-        ? { width: anchorRect.width }
-        : sameWidth === "min"
-          ? { minWidth: anchorRect.width }
-          : {};
-    // Measure with the width constraint applied so wrapping is final.
-    if (sameWidth === true) floatingEl.style.width = `${anchorRect.width}px`;
-    if (sameWidth === "min") floatingEl.style.minWidth = `${anchorRect.width}px`;
-    const next = computeFloatingPosition(
-      anchorRect,
-      { width: floatingEl.offsetWidth, height: floatingEl.offsetHeight },
-      placement,
-      offset,
-      viewportPadding,
-      { width: window.innerWidth, height: window.innerHeight },
-    );
-    setPosition((current) => {
-      const style: CSSProperties = {
-        position: "fixed",
-        top: Math.round(next.top),
-        left: Math.round(next.left),
-        zIndex,
-        ...widthStyle,
-      };
-      if (
-        current.placement === next.placement &&
-        current.style.top === style.top &&
-        current.style.left === style.left &&
-        current.style.width === style.width &&
-        current.style.minWidth === style.minWidth &&
-        current.style.visibility === undefined
-      ) {
-        return current;
-      }
-      return { style, placement: next.placement };
-    });
-  }, [anchorRef, floatingRef, placement, offset, sameWidth, viewportPadding, zIndex]);
-
   useIsoLayoutEffect(() => {
-    // Closing keeps the last position so FloatingLayer can play its exit
-    // animation in place; reopening re-measures here before paint.
     if (!open) return;
+    function update() {
+      const anchorEl = anchorRef.current;
+      const floatingEl = floatingRef.current;
+      if (!anchorEl || !floatingEl) return;
+      const anchorRect = pointerAnchor?.current ?? anchorEl.getBoundingClientRect();
+      const widthStyle: CSSProperties =
+        sameWidth === true
+          ? { width: anchorRect.width }
+          : sameWidth === "min"
+            ? { minWidth: anchorRect.width }
+            : {};
+      // Measure with the width constraint applied so wrapping is final.
+      if (sameWidth === true) floatingEl.style.width = `${anchorRect.width}px`;
+      if (sameWidth === "min") floatingEl.style.minWidth = `${anchorRect.width}px`;
+      const next = computeFloatingPosition(
+        anchorRect,
+        { width: floatingEl.offsetWidth, height: floatingEl.offsetHeight },
+        pointerAnchor?.current ? "right-start" : placement,
+        offset,
+        viewportPadding,
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      setPosition((current) => {
+        const style: CSSProperties = {
+          position: "fixed",
+          top: Math.round(next.top),
+          left: Math.round(next.left),
+          zIndex,
+          ...widthStyle,
+        };
+        if (
+          current.placement === next.placement &&
+          current.style.top === style.top &&
+          current.style.left === style.left &&
+          current.style.width === style.width &&
+          current.style.minWidth === style.minWidth &&
+          current.style.visibility === undefined
+        ) {
+          return current;
+        }
+        return { style, placement: next.placement };
+      });
+    }
     update();
 
     function schedule(event?: Event) {
@@ -255,6 +254,12 @@ export function useFloatingPosition({
       });
     }
 
+    const anchor = anchorRef.current;
+    if (pointerAnchor) {
+      anchor?.addEventListener("pointermove", schedule);
+      anchor?.addEventListener("keydown", schedule);
+      anchor?.addEventListener("focusin", schedule);
+    }
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", schedule, true);
     const observer =
@@ -264,6 +269,11 @@ export function useFloatingPosition({
       if (floatingRef.current) observer.observe(floatingRef.current);
     }
     return () => {
+      if (pointerAnchor) {
+        anchor?.removeEventListener("pointermove", schedule);
+        anchor?.removeEventListener("keydown", schedule);
+        anchor?.removeEventListener("focusin", schedule);
+      }
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
       observer?.disconnect();
@@ -272,7 +282,7 @@ export function useFloatingPosition({
         frameRef.current = null;
       }
     };
-  }, [open, update]);
+  }, [open, anchorRef, floatingRef, pointerAnchor, placement, offset, sameWidth, viewportPadding, zIndex]);
 
   return position;
 }

@@ -1,5 +1,133 @@
 [
   {
+    "name": "MetricPanels",
+    "label": "分析卡片组合",
+    "category": "数据展示",
+    "layer": "extension",
+    "detail": "指标、目标进度、微趋势与交互拓扑。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "SeatDashboard",
+        "label": "席位运营仪表板",
+        "engine": "original",
+        "exportName": "CategoryMix, ComparisonTile, ContributionPanel",
+        "importPath": "@/components/charts/comparison-panels",
+        "source": "src/components/charts/comparison-panels.tsx"
+      },
+      {
+        "name": "MetricPanels",
+        "label": "车间能效分析",
+        "engine": "original"
+      },
+      {
+        "name": "EnergyOverview",
+        "label": "能源流向与异常",
+        "engine": "original"
+      },
+      {
+        "name": "ChartStates",
+        "label": "图表加载与数据状态",
+        "engine": "original",
+        "exportName": "ChartSkeleton",
+        "importPath": "@/components/charts/chart-skeleton",
+        "source": "src/components/charts/chart-skeleton.tsx"
+      },
+      {
+        "name": "MeterTopologyInitial",
+        "label": "画布续改 · 初稿",
+        "engine": "original",
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
+      },
+      {
+        "name": "MeterTopologyRevised",
+        "label": "画布续改 · 追加空压机",
+        "engine": "original",
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
+      }
+    ]
+  },
+  {
+    "name": "SvgCanvas",
+    "label": "交互 SVG 画布",
+    "category": "高级组件",
+    "layer": "extension",
+    "detail": "按业务坐标绘制自定义形状、标注与连线。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "MeterTopologyInitial",
+        "label": "用电拓扑 · 初稿",
+        "engine": "original",
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
+      },
+      {
+        "name": "MeterTopologyRevised",
+        "label": "用电拓扑 · 追加空压机",
+        "engine": "original",
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
+      },
+      {
+        "name": "WorkcellLayout",
+        "label": "产线布局 · 工位与质检区",
+        "engine": "original",
+        "exportName": "SvgCanvas",
+        "importPath": "@/components/visualization/svg-canvas",
+        "source": "src/components/visualization/svg-canvas.tsx"
+      },
+      {
+        "name": "EnergyEdgeEditor",
+        "label": "配电支路 · 连线编辑",
+        "engine": "original",
+        "exportName": "CanvasLayoutEditor",
+        "importPath": "@/components/visualization/canvas-layout-editor",
+        "source": "src/components/visualization/canvas-layout-editor.tsx"
+      },
+      {
+        "name": "ArchitectureDrawing",
+        "label": "绿色架构图",
+        "engine": "original"
+      },
+      {
+        "name": "LetterDrawing",
+        "label": "自由字形",
+        "engine": "original"
+      },
+      {
+        "name": "EnergyDrawing",
+        "label": "全厂计量与损耗",
+        "exportName": "SvgCanvas",
+        "engine": "original",
+        "importPath": "@/components/visualization/svg-canvas",
+        "source": "src/components/visualization/svg-canvas.tsx"
+      },
+      {
+        "name": "StationDrawing",
+        "label": "空间排布",
+        "engine": "original",
+        "importPath": "@/components/visualization/svg-canvas",
+        "source": "src/components/visualization/svg-canvas.tsx",
+        "exportName": "SvgCanvas"
+      },
+      {
+        "name": "ProcessDrawing",
+        "label": "工序点选",
+        "engine": "original",
+        "importPath": "@/components/visualization/svg-canvas",
+        "source": "src/components/visualization/svg-canvas.tsx",
+        "exportName": "SvgCanvas"
+      }
+    ]
+  },
+  {
     "name": "Shell",
     "label": "应用壳",
     "category": "布局",
@@ -17,91 +145,151 @@
     ]
   },
   {
-    "name": "SceneTaskOps",
-    "label": "任务运营台",
+    "name": "SceneFacility",
+    "label": "智慧楼宇",
     "category": "业务场景",
     "layer": "business",
-    "detail": "任务看板与列表：关键词搜索 + 高级筛选组合查找任务，抽屉内增删改领料明细并实时汇总。",
-    "reason": "",
+    "detail": "从空间使用趋势进入楼层轴测图、会议室预约与服务协议。",
+    "role": "设施主管",
     "samples": [
       {
-        "name": "SceneTaskOps",
-        "label": "任务运营台",
+        "name": "SceneFacility",
+        "label": "运营仪表板",
+        "engine": "library"
+      },
+      {
+        "name": "SceneFloor",
+        "label": "楼层资产",
+        "engine": "library"
+      },
+      {
+        "name": "SceneRooms",
+        "label": "会议室预约",
+        "engine": "library"
+      },
+      {
+        "name": "SceneVendors",
+        "label": "服务商档案",
+        "engine": "library"
+      },
+      {
+        "name": "SceneDocuments",
+        "label": "文档中心",
         "engine": "library"
       }
     ]
   },
   {
-    "name": "SceneOpsMonitor",
-    "label": "产线监控",
+    "name": "SceneDispatch",
+    "label": "配送调度",
     "category": "业务场景",
     "layer": "business",
-    "detail": "产线 KPI、风险横幅与实时读数，告警可在副栏确认处理。",
-    "reason": "",
+    "detail": "按站点查看运量，在作业台账安排提货、发车与签收。",
+    "role": "调度专员",
     "samples": [
+      {
+        "name": "SceneDispatch",
+        "label": "配送总览",
+        "engine": "library"
+      },
+      {
+        "name": "SceneShipmentIntake",
+        "label": "装运交接登记",
+        "engine": "library"
+      },
+      {
+        "name": "SceneShipping",
+        "label": "作业台账",
+        "engine": "library"
+      }
+    ]
+  },
+  {
+    "name": "SceneTaskOps",
+    "label": "生产执行",
+    "category": "业务场景",
+    "layer": "business",
+    "detail": "任务看板与操作表格、产线监控、批次返工与复检入库。",
+    "role": "调度员",
+    "samples": [
+      {
+        "name": "SceneTaskOps",
+        "label": "任务调度",
+        "engine": "library"
+      },
       {
         "name": "SceneOpsMonitor",
         "label": "产线监控",
         "engine": "library"
-      }
-    ]
-  },
-  {
-    "name": "SceneEmptyContrast",
-    "label": "空态展示",
-    "category": "业务场景",
-    "layer": "business",
-    "detail": "加载中、空数据、加载失败与有数据四种状态的对照。",
-    "reason": "",
-    "samples": [
+      },
       {
-        "name": "SceneEmptyContrast",
-        "label": "空态展示",
+        "name": "SceneBatchFlow",
+        "label": "批次流转",
         "engine": "library"
       }
     ]
   },
   {
     "name": "SceneWorkflowHub",
-    "label": "工作流总览",
+    "label": "自动化运维",
     "category": "业务场景",
     "layer": "business",
-    "detail": "工作流 KPI、运行动态与待处理事项，表格查看每条工作流。",
-    "reason": "",
+    "detail": "运行趋势、调度构成与失败排行，联查审计记录和资源预算。",
+    "role": "运维工程师",
     "samples": [
       {
         "name": "SceneWorkflowHub",
-        "label": "工作流总览",
+        "label": "运行总览",
         "engine": "library"
-      }
-    ]
-  },
-  {
-    "name": "SceneAuditTimeline",
-    "label": "审计日志",
-    "category": "业务场景",
-    "layer": "business",
-    "detail": "按时间范围和事件类型筛选审计记录，展开查看详情。",
-    "reason": "",
-    "samples": [
+      },
       {
         "name": "SceneAuditTimeline",
         "label": "审计日志",
         "engine": "library"
+      },
+      {
+        "name": "SceneAgentSpend",
+        "label": "用量与成本",
+        "engine": "library"
       }
     ]
   },
   {
-    "name": "SceneAgentSpend",
-    "label": "用量与成本",
+    "name": "SceneWarehouseCount",
+    "label": "仓储盘点",
     "category": "业务场景",
     "layer": "business",
-    "detail": "预算 KPI、消耗进度与各提供商的用量分布。",
-    "reason": "",
+    "detail": "按库位录入实盘数，在差异台账核对盘点结果。",
+    "role": "盘点员",
     "samples": [
       {
-        "name": "SceneAgentSpend",
-        "label": "用量与成本",
+        "name": "SceneWarehouseCount",
+        "label": "库位盘点",
+        "engine": "library"
+      },
+      {
+        "name": "SceneCountLedger",
+        "label": "盘点台账",
+        "engine": "library"
+      }
+    ]
+  },
+  {
+    "name": "SceneEnergyNetwork",
+    "label": "配电计量",
+    "category": "业务场景",
+    "layer": "business",
+    "detail": "沿供电拓扑追踪设备支路，在分表台账复核计量差额。",
+    "role": "能源分析员",
+    "samples": [
+      {
+        "name": "SceneEnergyNetwork",
+        "label": "损耗追踪",
+        "engine": "library"
+      },
+      {
+        "name": "SceneMeterLedger",
+        "label": "分表台账",
         "engine": "library"
       }
     ]
@@ -661,9 +849,25 @@
     "label": "卡片",
     "category": "数据展示",
     "layer": "base",
-    "detail": "内容分组容器：标题、正文、底部和右上角操作区，可带边框或去掉内边距嵌表格。",
+    "detail": "内容面板、指标与目标、工况对比和贡献分析，支持紧凑布局与页脚。",
     "reason": "",
     "samples": [
+      {
+        "name": "SeatDashboard",
+        "label": "席位运营仪表板",
+        "engine": "original",
+        "exportName": "CategoryMix, ComparisonTile, ContributionPanel",
+        "importPath": "@/components/charts/comparison-panels",
+        "source": "src/components/charts/comparison-panels.tsx"
+      },
+      {
+        "name": "MetricPanels",
+        "label": "车间能效分析",
+        "engine": "original",
+        "importPath": "@/components/ui/stat-card",
+        "exportName": "StatCard",
+        "source": "src/components/ui/stat-card.tsx"
+      },
       {
         "name": "Card",
         "label": "内容卡片",
@@ -1192,6 +1396,251 @@
         "engine": "library",
         "importPath": "@/components/kit/ui/feedback",
         "source": "src/components/kit/ui/feedback.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatThread",
+    "label": "对话线程",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "滚动消息区：空态、贴底滚动，离开底部时出现「回到最新」。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatThread",
+        "label": "对话线程",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-thread",
+        "source": "src/components/ui/chat-thread.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatMessage",
+    "label": "消息",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "一条用户或助手消息。用户气泡 muted 底，助手无底；来源摘录用描边芯片。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatMessage",
+        "label": "消息",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-message",
+        "source": "src/components/ui/chat-message.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatComposer",
+    "label": "对话输入",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "Enter 发送、Shift+Enter 换行、忽略 IME；流式中发送钮换成停止。快捷问题用描边芯片。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatComposer",
+        "label": "对话输入",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-composer",
+        "source": "src/components/ui/chat-composer.tsx"
+      }
+    ]
+  },
+  {
+    "name": "StreamText",
+    "label": "流式文本",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "正在生成的 markdown-lite 正文和光标。父组件写入增量；图库可用模拟逐字。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "StreamText",
+        "label": "流式文本",
+        "engine": "library",
+        "importPath": "@/components/ui/stream-text",
+        "source": "src/components/ui/stream-text.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatPanel",
+    "label": "整页对话",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "Frame 包住线程、快捷问题和输入。高度跟父级走，不用 h-svh。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatPanel",
+        "label": "整页对话",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-panel",
+        "source": "src/components/ui/chat-panel.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatDock",
+    "label": "侧栏对话",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "工作面右侧对话栏；窄屏改成抽屉。写入草稿由页面自己接。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatDock",
+        "label": "侧栏对话",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-dock",
+        "source": "src/components/ui/chat-dock.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatLauncher",
+    "label": "角落对话",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "非模态角落窗口：展开、收成底栏、关掉。父级要 relative。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatLauncher",
+        "label": "角落对话",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-launcher",
+        "source": "src/components/ui/chat-launcher.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatReasoning",
+    "label": "核对过程",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "核对过程：生成中展开步骤，完成后折叠。写业务核对内容，不要写 thinking。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatReasoning",
+        "label": "核对过程",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-reasoning",
+        "source": "src/components/ui/chat-reasoning.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatCodeBlock",
+    "label": "代码块",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "文件名栏加复制。不带 Shiki 高亮。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatCodeBlock",
+        "label": "代码块",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-code-block",
+        "source": "src/components/ui/chat-code-block.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatStatus",
+    "label": "生成状态",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "首字前的等待骨架，或本轮失败加描边重试。检索进度用 ChatRetrieval。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatStatus",
+        "label": "生成状态",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-status",
+        "source": "src/components/ui/chat-status.tsx"
+      },
+      {
+        "name": "ChatRetrieval",
+        "label": "检索进度",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-status",
+        "source": "src/components/ui/chat-status.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatHistory",
+    "label": "历史对话",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "标题栏打开过往会话：切换、删除需确认。新对话会把当前轮收进列表。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatHistory",
+        "label": "历史对话",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-history",
+        "source": "src/components/ui/chat-history.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatToolCall",
+    "label": "工具调用",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "一条工具调用：业务标题、调用中/完成/失败，展开看参数和结果。多条收进 ChatToolGroup。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatToolCall",
+        "label": "工具调用",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-tool-call",
+        "source": "src/components/ui/chat-tool-call.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatMetricCard",
+    "label": "对话指标",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "回复里的紧凑指标卡。白底，色只涂数字；不要用看板 StatCard。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatMetricCard",
+        "label": "对话指标",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-metric",
+        "source": "src/components/ui/chat-metric.tsx"
+      }
+    ]
+  },
+  {
+    "name": "ChatActionPanel",
+    "label": "对话操作",
+    "category": "流式问答",
+    "layer": "extension",
+    "detail": "回复下的操作面板：预览、一个主按钮，不可逆动作先确认。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ChatActionPanel",
+        "label": "对话操作",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-action-panel",
+        "source": "src/components/ui/chat-action-panel.tsx"
       }
     ]
   },

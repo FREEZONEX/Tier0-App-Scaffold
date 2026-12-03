@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Tier0-design-system
-description: "A readable enterprise product design system for Tier0: calm operational surfaces, near-black primary actions, muted-gray fills for selected navigation, signal green only for progress fills and highlight CTAs, and density chosen by layout (workspace / station / review / monitor). Management workspaces are product-focused; station, review, and monitor keep purpose-built density and chrome."
+description: "A readable enterprise product design system for Tier0: calm operational surfaces, signal-green primary actions, muted-gray fills for selected navigation, white KPI cards (semantic pastel only when a card maps 1:1 to a status/tag), and density chosen by layout (workspace / station / review / monitor). Management workspaces are product-focused; station, review, and monitor keep purpose-built density and chrome."
 
 colors:
   primary: "var(--tier0-primary)"
@@ -117,12 +117,20 @@ spacing:
 
 # The recipes below are implemented as scaffold primitives in
 # src/components/ui/ (Button variants, StatusBadge≈tag-status, Card≈panel,
-# PageHeader, StatusFilterChips, RiskBanner, EmptyState, StatCard) and
+# PageHeader, StatusFilterChips, RiskBanner, EmptyState, StatCard,
+# ChatThread / ChatMessage / ChatComposer / StreamText /
+# ChatPanel / ChatDock / ChatLauncher /
+# ChatHistorySelect / ChatToolCall / ChatMetricCard / ChatActionPanel) and
 # src/components/forms/FileUpload — compose
 # those instead of re-deriving styles from this file. Usage rules:
 # - identifiers (doc/lot/location codes) render in font-mono
-# - highlight lime is a fill / ring color only; text accents use brand (≥4.5:1)
-# - status = StatusBadge + optional card accent bar; never tint whole cards
+# - highlight lime is a fill / ring / primary-button color; text accents use brand (≥4.5:1)
+# - status = StatusBadge; card accent bar is for a single status object, not a list shell
+# - KPI cards stay white with a muted gray icon (no fill); a 1:1 status/tag card uses that family's pastel + main-color icon
+# - exception rows use a left bar (red / amber / blue) without a nested ring
+# - routine work cards stay white
+# - StatCard: large number, circular icon, optional spark ticks, trend as Tag
+# - Card headers stay compact, unfilled, no hairline; the pane right of the rail uses --workspace (sidebar gray mixed 60% with white)
 # - available where useful: .text-link (inline links), StatCard tone + trend props
 components:
   button-highlight:
@@ -133,8 +141,8 @@ components:
     minHeight: "var(--tier0-control-height-md)"
     padding: "0 var(--tier0-space-md)"
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
+    backgroundColor: "{colors.highlight-bg-primary}"
+    textColor: "{colors.highlight-foreground}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
     minHeight: "var(--tier0-control-height-md)"
@@ -238,14 +246,14 @@ Tier0 is precise, calm, technical enterprise software: readable through long
 shifts and on shared terminals without becoming a dark control-room theme.
 
 - Workspace: neutral canvas, raised white surfaces, compact information rhythm.
-- Primary actions: near-black (`Button` `primary`). Navigation selection:
-  `bg-muted text-foreground` with no border or shadow. Progress fills and
-  deliberate CTAs: signal green (`Button` `highlight` / highlight soft fills).
+- Primary actions: signal green (`Button` `primary` and `highlight` — CTA lime
+  fill with ink text). Navigation selection: `bg-muted text-foreground` with
+  no border or shadow. Progress bars use a solid brand-green fill on a neutral gray track. An explicit
+  domain alarm can switch the fill to red.
   Text and icon accents on the canvas: `--tier0-brand` / `text-brand` (≥4.5:1);
   never use `--tier0-highlight`, `--tier0-highlight-text`, or
   `--tier0-highlight-deep` for body or label text on white. Urgency: semantic
-  status colors. Being the most important action alone does not require a green
-  button.
+  status colors. Use white for routine KPIs, a flat pale brand tint for the leading KPI, and a near-white neutral tint for supporting context.
 - Station: larger touch targets. Review: evidence-first. Monitor: fixed,
   distance-readable composition.
 - Hierarchy comes from typography, borders, restrained surface changes, and
@@ -320,6 +328,44 @@ the page canvas. Do not add an outer decorative card around `MetaListPage`;
 use its page inset and internal spacing. Cards remain available for distinct
 content groups in other compositions.
 
+### Workbench hierarchy
+
+A management workspace is three stacked bands, not a dump of equal-weight
+boxes. Keep each band to one job; mixing them is the anti-pattern (plain
+canvas, unclear actions, filters/charts/forms in the title row).
+
+1. **Title row** — `PageHeader`: title + at most one primary action (and
+   optional secondary outline). No filters, charts, forms, or data boards.
+2. **KPI row** — `StatCard` in `WorkbenchLayout` `metrics`. Default cards
+   stay white; the top-right icon is muted gray with no fill. When a
+   card maps 1:1 to a status/tag below
+   (`error` / `paused` / `info` / `running`), use that family's pastel
+   wash and the family's main color on the icon — do not invent a
+   rainbow cycle. The number is the largest type on the tile (32–36px,
+   tabular, neutral ink). Period deltas render as a Tag beside the number:
+   semantic fill (green / red / blue), no stroke, never gray.
+   RiskBanner and exception rows share `--state-*-wash`. Do not put
+   filters on StatCards. Only add a `trend` / `spark` when the metric has
+   a real series.
+3. **Work surface** — one primary `Card` (queue, board, table) plus an
+   optional aside, on `--workspace` (sidebar gray mixed 60% with white).
+   Card/Frame headers are compact (`min-h-10`, a little extra top
+   padding), unfilled, and have no divider under the title. Nested board tiles sit on a
+   gray well (`bg-fill-hover`); each tile is `bg-card`. Exception lists
+   (需要关注 / 未确认告警 / 需要处理) keep a plain outer Card — no accent
+   bar on the shell — and each row uses `exceptionItemClass` (red / amber /
+   blue left bar, no gray ring). Use `Card variant="frame"` when a
+   toolbar-heavy table needs a muted shell around a white inset.
+
+Actions: one primary `Button` per band; row actions stay icon-only or a
+single **outline** control on the tile. Card header extras (维保中心 /
+全部模具) are outline `sm` buttons, not green underline `TextButton`s.
+`TextButton` is only for sparse chrome (toolbar 字段配置 / 排序 / 行高,
+in-form "delete field") and in-copy links. Empty, filter-miss and 403
+share `EmptyState` (nested cards use `size="sm"`; 403 has no Retry).
+Status color lives on tags, chips, and chart series — not on the page
+canvas or every card.
+
 The shipped component families are a discoverable toolkit, not a mandatory
 screen recipe:
 
@@ -379,10 +425,10 @@ Operator-facing principles, device baselines (phone, station touch console, desk
 wall screen) and the delivery checklist live in [docs/operator-ux.md](docs/operator-ux.md).
 
 - Body text, labels and enabled placeholders must have at least 4.5:1 contrast against their actual background in both themes. Test the composited color, including opacity. Enabled placeholders use `--tier0-text-placeholder` (`#6b6b6b` light / `#8b8b96` dark).
-- Links, text buttons, selected radios and upload accents use readable `--tier0-brand` (`#467000` light / `#73b200` dark). Do not use `#73b200` for text on light surfaces (2.6:1). Text-button hover adds underline only — no color shift.
+- Links and `TextButton` use readable `--tier0-brand` (`#467000` light / `#73b200` dark). Do not use `#73b200` for text on light surfaces (2.6:1). Text-button hover adds underline only — no color shift. Do not use `TextButton` for card headers, banners, or repeating row actions — those are outline buttons.
 - Keyboard focus splits by control kind: buttons, tabs, chips, icon buttons and pagination use a light gray fill (`bg-muted`); text fields, selects, date pickers and checkboxes use `--ring` (`#B2ED1D`, both themes): border at 40% opacity and a 2px outer ring at 60%. Selected tabs use a 2px foreground underline.
 - On phones and touch screens (`max-width: 639px`, `pointer: coarse`) text steps up one size, inputs reach 16px and every control reaches a 44px touch target.
-- Light sidebar surface is soft gray (`--sidebar: oklch(0.985)`); hover/selection use muted fill (`--sidebar-selected`) with no border or shadow. Dark rail is charcoal `oklch(0.205)`. Keyboard focus on rail items uses the same muted fill, not a brand outline.
+- Light sidebar surface is soft gray (`--sidebar: oklch(0.985)`); hover/selection use a slightly deeper muted fill (`--sidebar-selected`) with no border or shadow. Dark rail is charcoal `oklch(0.205)`. Keyboard focus on rail items uses the same muted fill, not a brand outline. Nested child links (only when a group of 3+ related destinations is justified) use a short, light vertical guide line instead of a second icon. Do not nest one or two items under a folder. The account strip role line is title case, not all caps.
 - Same-row form controls and buttons use matching size tokens: sm 32px, md 36px, lg 40px.
 - Sorting supports selecting, changing direction, deleting and reordering using both pointer and keyboard. At 375px, field labels must retain a readable width.
 - Empty role sets hide the sidebar role line entirely; keep the account avatar and name, without `未分配角色`, `No role assigned`, or role-loading placeholders.
