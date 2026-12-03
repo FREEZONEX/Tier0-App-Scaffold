@@ -126,6 +126,8 @@ interface SvgCanvasProps<N extends CanvasNode> {
   renderNode: (node: N) => ReactNode;
   onActivateEdge?: (edge: CanvasEdge) => void;
   selectedEdgeId?: string;
+  /** Clear the controlled selection when the user taps the canvas background. */
+  onClearEdgeSelection?: () => void;
   onMoveEdgeTag?: TagMove;
   onActivateNode?: (node: N) => void;
   /** Optional native SVG artwork beneath the semantic scene. */
@@ -133,9 +135,10 @@ interface SvgCanvasProps<N extends CanvasNode> {
 }
 
 export function SvgCanvas<N extends CanvasNode>({
-  label, description, scene, renderNode, onActivateNode, onActivateEdge, selectedEdgeId, onMoveEdgeTag, children, interactiveContent, fitWidth = false, ...rest
+  label, description, scene, renderNode, onActivateNode, onActivateEdge, selectedEdgeId, onClearEdgeSelection, onMoveEdgeTag, children, interactiveContent, fitWidth = false, ...rest
 }: SvgCanvasProps<N>) {
   const pan = useRef<{x:number;left:number;viewport:HTMLElement} | null>(null);
+  const backgroundPress = useRef<{ id: number; x: number; y: number } | null>(null);
   const arrowId = useId();
   const t = useCopy(canvasCopy);
 
@@ -152,7 +155,11 @@ export function SvgCanvas<N extends CanvasNode>({
   }
   return (
     <div {...sourceProps(rest)} className="@container/canvas min-w-0 max-w-full overflow-x-auto" onPointerDown={e=>{
-      if (e.button !== 0 || e.pointerType !== "mouse") return;
+      if (!e.isPrimary || e.button !== 0) return;
+      const onBackground = e.target instanceof SVGSVGElement && e.target.parentElement === e.currentTarget;
+      backgroundPress.current = onBackground && selectedEdgeId && onClearEdgeSelection
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+      if (e.pointerType !== "mouse") return;
       if ((e.target as Element).closest('button, a, input, [role="button"]')) return;
       const inner = e.currentTarget;
       const viewport = inner.scrollWidth > inner.clientWidth ? inner : inner.closest<HTMLElement>("[data-canvas-viewport]");
@@ -160,8 +167,18 @@ export function SvgCanvas<N extends CanvasNode>({
       pan.current = { x: e.clientX, left: viewport.scrollLeft, viewport };
       inner.setPointerCapture(e.pointerId);
     }} onPointerMove={e => {
+      const press = backgroundPress.current;
+      if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) backgroundPress.current = null;
       if (pan.current) pan.current.viewport.scrollLeft = pan.current.left + pan.current.x - e.clientX;
-    }} onLostPointerCapture={() => { pan.current = null; }}>
+    }} onPointerUp={e => {
+      const press = backgroundPress.current;
+      if (press?.id !== e.pointerId) return;
+      backgroundPress.current = null;
+      const hit = e.currentTarget.ownerDocument.elementFromPoint(e.clientX, e.clientY);
+      if (hit instanceof SVGSVGElement && hit.parentElement === e.currentTarget &&
+          Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 4) onClearEdgeSelection?.();
+    }} onPointerCancel={() => { backgroundPress.current = null; }}
+      onLostPointerCapture={() => { pan.current = null; }}>
       {missing > 0 && <p role="status" className="mb-2 text-xs text-muted-foreground">{t("missing", { count: missing })}</p>}
       <svg aria-label={label} aria-describedby={description ? `${arrowId}-description` : undefined} role={onActivateEdge || onActivateNode || interactiveContent ? "group" : "img"}
         viewBox={`0 0 ${scene.width} ${scene.height}`}

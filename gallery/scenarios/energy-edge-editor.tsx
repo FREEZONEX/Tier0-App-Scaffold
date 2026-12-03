@@ -53,7 +53,8 @@ export function EnergyEdgeEditor() {
     select(key({ from, to })); setError("");
   }
   const props = { label: "配电支路图", scene: { width: 600, height: 370, nodes: drawing.nodes, edges },
-    renderNode: renderMeter, onActivateEdge: (edge: CanvasEdge) => { select(edge.id); setError(""); }, selectedEdgeId: selected };
+    renderNode: renderMeter, onActivateEdge: (edge: CanvasEdge) => { select(edge.id); setError(""); }, selectedEdgeId: selected,
+    onClearEdgeSelection: () => { select(""); setError(""); } };
   return <section className="mx-auto w-full max-w-3xl space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="font-semibold">配电支路图</h2>

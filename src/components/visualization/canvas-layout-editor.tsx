@@ -17,6 +17,7 @@ interface EditorProps<N extends CanvasNode> {
   onMoveEdgeTag?: (edgeId: string, offset: Point) => void;
   onActivateEdge?: (edge: CanvasEdge) => void;
   selectedEdgeId?: string;
+  onClearEdgeSelection?: () => void;
   children?: ReactNode;
 }
 
@@ -58,7 +59,7 @@ function Handle({ node, kind, move, activate, children }: {
   </g>;
 }
 
-function Editor<N extends CanvasNode>({ scene, label, description, fitWidth, renderNode, onActivateNode, onMove, onConnect, onMoveEdgeTag, onActivateEdge, selectedEdgeId, children }: EditorProps<N>) {
+function Editor<N extends CanvasNode>({ scene, label, description, fitWidth, renderNode, onActivateNode, onMove, onConnect, onMoveEdgeTag, onActivateEdge, selectedEdgeId, onClearEdgeSelection, children }: EditorProps<N>) {
   const kind = useId();
   const [startId, setStartId] = useState<string>();
   const [pointer, setPointer] = useState<{ x: number; y: number }>();
@@ -111,6 +112,7 @@ function Editor<N extends CanvasNode>({ scene, label, description, fitWidth, ren
       else if (!target) finish();
     }}>
     <SvgCanvas label={label} description={description} fitWidth={fitWidth} scene={preview} interactiveContent onMoveEdgeTag={onMoveEdgeTag} onActivateEdge={onActivateEdge} selectedEdgeId={selectedEdgeId}
+      onClearEdgeSelection={onClearEdgeSelection}
       renderNode={node => <>
         <Handle node={node} kind={kind} move={move} activate={onActivateNode && (() => onActivateNode(node))}>{renderNode(node)}</Handle>
         {onConnect && <g role="button" tabIndex={0} aria-label={node.label + " · 连线"} aria-pressed={node.id === startId}
