@@ -3,6 +3,7 @@ import { Factory, Gauge } from "lucide-react";
 import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
 import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
 import type { CanvasNode, CanvasEdge } from "@/components/visualization/svg-canvas";
+import { Input } from "@/components/kit/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLocalData } from "./local-data";
 
@@ -55,7 +56,7 @@ export function EnergyEdgeEditor() {
   const props = { label: "配电支路图", scene: { width: 600, height: 370, nodes: drawing.nodes, edges },
     renderNode: renderMeter, onActivateEdge: (edge: CanvasEdge) => { select(edge.id); setError(""); }, selectedEdgeId: selected,
     onClearEdgeSelection: () => { select(""); setError(""); } };
-  return <section className="mx-auto w-full max-w-3xl space-y-3">
+  return <section className="@container/branch mx-auto w-full max-w-3xl space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="font-semibold">配电支路图</h2>
       <div className="flex gap-2">{draft ? <>
@@ -63,20 +64,25 @@ export function EnergyEdgeEditor() {
         <Button size="sm" onClick={() => { if (save(draft)) { setDraft(null); setError(""); } }}>保存图纸</Button>
       </> : <Button size="sm" variant="outline" onClick={() => setDraft(saved)}>编辑图纸</Button>}</div>
     </div>
-    {draft && <p className="text-sm text-muted-foreground">拖动节点调整位置，从连接点拖到目标节点建立支路。点选连线可编辑标签。</p>}
+    {draft && <p className="text-sm text-muted-foreground">从上级的底部输出点连到下级的顶部输入点。点选支路可编辑标签。</p>}
     <div className="rounded border bg-card">
       <CanvasLayoutEditor {...props} onConnect={draft ? connect : undefined} onMove={(id, x, y) => {
         updateDrawing({ ...drawing, nodes: drawing.nodes.map(n => n.id === id ? { ...n, x, y } : n) });
       }}/>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {branch && <div className="flex flex-wrap items-center gap-3 rounded border p-3 text-sm">
+    {branch && <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded border bg-card p-3 text-sm @min-[34rem]/branch:grid-cols-[auto_minmax(0,1fr)_auto]">
       <strong>{nodes.get(branch.from)?.label} → {nodes.get(branch.to)?.label}</strong>
-      {draft ? <><label>支路标签 <input className="rounded border bg-background px-2 py-1" maxLength={20} placeholder="自动显示占比"
-        value={branch.note ?? ""} onChange={e => setDraft({ ...draft, branches: draft.branches.map(b =>
-          b === branch ? { ...b, note: e.target.value } : b) })}/></label>
-        <Button size="sm" variant="outline" onClick={() => { setDraft({ ...draft, branches: draft.branches.filter(b=>b!==branch) }); select(""); setError(""); }}>移除支路</Button></>
-        : <span>{nodes.get(branch.to)?.reading.toLocaleString("zh-CN")} kWh · {edges.find(e=>e.id===selected)?.tag?.text}</span>}
+      {draft ? <>
+        <label className="col-span-full row-start-2 flex min-w-0 items-center gap-2 @min-[34rem]/branch:col-span-1 @min-[34rem]/branch:col-start-2 @min-[34rem]/branch:row-start-1">
+          <span className="shrink-0">支路标签</span>
+          <Input className="min-w-0 max-w-64 flex-1" maxLength={20} placeholder="自动显示占比"
+            value={branch.note ?? ""} onChange={note => setDraft({ ...draft, branches: draft.branches.map(b =>
+              b === branch ? { ...b, note } : b) })}/>
+        </label>
+        <Button className="col-start-2 row-start-1 justify-self-end @min-[34rem]/branch:col-start-3" variant="outline"
+          onClick={() => { setDraft({ ...draft, branches: draft.branches.filter(b=>b!==branch) }); select(""); setError(""); }}>移除支路</Button>
+      </> : <span>{nodes.get(branch.to)?.reading.toLocaleString("zh-CN")} kWh · {edges.find(e=>e.id===selected)?.tag?.text}</span>}
     </div>}
   </section>;
 }
