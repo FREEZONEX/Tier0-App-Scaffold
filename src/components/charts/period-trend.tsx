@@ -1,3 +1,4 @@
+import { formatAnimatedNumber } from "@/components/ui/animated-number";
 import { ChartDetail } from "./chart-detail";
 import { useState } from "react";
 import { sourceProps } from "@/lib/source-location";
@@ -23,7 +24,7 @@ export function PeriodTrend({ labels, series, unit, label, ...rest }: {
   }
   const negative = series.some(row => row.values.slice(0, labels.length).some(v => v != null && Number.isFinite(v) && v < 0));
   const y = (value: number) => negative ? 50 - value / (scale || 1) * 45 : 95 - value / (scale || 1) * 90;
-  const reading = (v: number | null | undefined) => v != null && Number.isFinite(v) ? v.toLocaleString() + " " + unit : "—";
+  const reading = (v: number | null | undefined) => v != null && Number.isFinite(v) ? formatAnimatedNumber(v, [v]) + " " + unit : "—";
   return <div {...sourceProps(rest)} className="min-w-0 space-y-2">
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm tabular-nums">
       <strong>{labels[active]}</strong>

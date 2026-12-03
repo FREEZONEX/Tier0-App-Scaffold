@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { defineCopy } from "@/lib/app-chrome";
 import { UiText, useCopy } from "@/lib/locale";
@@ -48,6 +48,7 @@ interface SvgCanvasProps<N extends CanvasNode> {
   label: string;
   /** A short text equivalent when the layout or readings carry meaning. */
   description?: string;
+  /** Fit wider panels; narrow panels keep scene units readable and scroll internally. */
   fitWidth?: boolean;
   scene: CanvasScene<N>;
   /** Local coordinates start at the node's top-left corner. */
@@ -76,16 +77,22 @@ export function SvgCanvas<N extends CanvasNode>({
     return <EmptyState {...sourceProps(rest)} size="sm" title={missing ? t("missing", { count: missing }) : <UiText id="empty" />} />;
   }
   return (
-    <div {...sourceProps(rest)} className="min-w-0 max-w-full overflow-x-auto" onPointerDown={e=>{
-      if(e.button!==0 || e.pointerType!=="mouse" || (e.target as Element).closest("[data-node-id]")) return;
-      const viewport=e.currentTarget.closest<HTMLElement>("[data-canvas-viewport]") ?? e.currentTarget;
-      if(viewport.scrollWidth<=viewport.clientWidth) return;
-      pan.current={x:e.clientX,left:viewport.scrollLeft,viewport}; e.currentTarget.setPointerCapture(e.pointerId);
-    }} onPointerMove={e=>{if(pan.current) pan.current.viewport.scrollLeft=pan.current.left+pan.current.x-e.clientX;}} onLostPointerCapture={()=>{pan.current=null;}}>
+    <div {...sourceProps(rest)} className="@container/canvas min-w-0 max-w-full overflow-x-auto" onPointerDown={e=>{
+      if (e.button !== 0 || e.pointerType !== "mouse") return;
+      if ((e.target as Element).closest('button, a, input, [role="button"]')) return;
+      const inner = e.currentTarget;
+      const viewport = inner.scrollWidth > inner.clientWidth ? inner : inner.closest<HTMLElement>("[data-canvas-viewport]");
+      if (!viewport || viewport.scrollWidth <= viewport.clientWidth) return;
+      pan.current = { x: e.clientX, left: viewport.scrollLeft, viewport };
+      inner.setPointerCapture(e.pointerId);
+    }} onPointerMove={e => {
+      if (pan.current) pan.current.viewport.scrollLeft = pan.current.left + pan.current.x - e.clientX;
+    }} onLostPointerCapture={() => { pan.current = null; }}>
       {missing > 0 && <p role="status" className="mb-2 text-xs text-muted-foreground">{t("missing", { count: missing })}</p>}
       <svg aria-label={label} aria-describedby={description ? `${arrowId}-description` : undefined} role={onActivateNode ? "group" : "img"}
         viewBox={`0 0 ${scene.width} ${scene.height}`}
-        style={{ minWidth: fitWidth ? undefined : scene.width }} className="block h-auto w-full fill-current text-sm text-foreground">
+        style={{ "--canvas-width": `${scene.width}px` } as CSSProperties}
+        className={`block h-auto w-full min-w-(--canvas-width) fill-current text-sm text-foreground ${fitWidth ? "@min-[30rem]/canvas:min-w-0" : ""}`}>
         <title>{label}</title>
         {description && <desc id={`${arrowId}-description`}>{description}</desc>}
         <defs>

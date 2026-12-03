@@ -409,3 +409,13 @@ test('dense and extreme metric inputs keep geometry finite and preserve isolated
   assert.doesNotMatch(html, /NaN|Infinity/);
   assert.equal(renderToString(createElement(MetricTarget, { value: 1e308, target: 1e-308, unit: '件' })), '');
 });
+
+test('PeriodTrend preserves small flow readings in its legend and accessible slider', async () => {
+  const { PeriodTrend } = await import('../src/components/charts/period-trend');
+  const html = renderToString(createElement(PeriodTrend, {
+    label: 'Flow', unit: 'm³/s', labels: ['08:00', '09:00'],
+    series: [{ id: 'flow', label: 'Flow', color: 'blue', values: [0.0002, 0.0004] }],
+  }));
+  assert.match(html, /aria-valuetext="09:00，Flow 0\.0004 m³\/s"/);
+  assert.match(html, />0\.0004 m³\/s</);
+});
