@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ChevronRight, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatSpark } from "@/components/ui/chat-spark";
@@ -205,15 +205,10 @@ export function ChatToolGroup({
   const listId = useId();
   const running = items.some((item) => item.status === "running");
   const failed = items.filter((item) => item.status === "error").length;
-  const [open, setOpen] = useState(defaultOpen ?? running);
-  const [touched, setTouched] = useState(false);
+  const [manualOpen, setManualOpen] = useState(defaultOpen);
+  const open = manualOpen ?? running;
   const doneLabel = label ?? `已调用 ${items.length} 个工具`;
   const title = running ? runningLabel : doneLabel;
-
-  useEffect(() => {
-    if (touched || defaultOpen != null) return;
-    setOpen(running);
-  }, [running, touched, defaultOpen]);
 
   if (!items.length) return null;
 
@@ -224,10 +219,7 @@ export function ChatToolGroup({
         aria-expanded={open}
         aria-controls={listId}
         className="inline-flex max-w-full items-center gap-1 rounded-[4px] py-0.5 text-left text-xs leading-5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-        onClick={() => {
-          setTouched(true);
-          setOpen((current) => !current);
-        }}
+        onClick={() => setManualOpen(!open)}
       >
         <ChevronRight
           className={cn(

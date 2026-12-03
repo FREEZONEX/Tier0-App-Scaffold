@@ -77,18 +77,15 @@ export function ChatDock({
   const rootRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(defaultWidth);
   const widthRef = useRef(width);
-  widthRef.current = width;
   const [dragging, setDragging] = useState(false);
   const handleId = useId();
 
   const applyWidth = useCallback(
     (next: number) => {
       const parent = rootRef.current?.getBoundingClientRect().width ?? 0;
-      if (!parent) {
-        setWidth(next);
-        return;
-      }
-      setWidth(clampDockWidth(next, parent, minWidth, maxWidth));
+      const bounded = parent ? clampDockWidth(next, parent, minWidth, maxWidth) : next;
+      widthRef.current = bounded;
+      setWidth(bounded);
     },
     [minWidth, maxWidth],
   );

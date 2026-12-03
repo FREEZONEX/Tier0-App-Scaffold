@@ -17,7 +17,7 @@ export interface ChatActionConfirm {
   description: string;
 }
 
-export interface ChatActionPanelProps {
+interface ChatActionBaseProps {
   title: ReactNode;
   description?: ReactNode;
   details?: ChatActionDetail[];
@@ -25,9 +25,6 @@ export interface ChatActionPanelProps {
   /** Primary verb, e.g. "隔离本工位件". One primary per panel. */
   primaryLabel: string;
   onPrimary: () => void | Promise<void>;
-  /** When set, the primary click opens ConfirmDialog first. */
-  confirm?: ChatActionConfirm;
-  destructive?: boolean;
   /** Extra outline actions (写入草稿). */
   secondary?: ReactNode;
   dismissLabel?: string;
@@ -37,6 +34,11 @@ export interface ChatActionPanelProps {
   pending?: boolean;
   className?: string;
 }
+
+export type ChatActionPanelProps = ChatActionBaseProps & (
+  | { destructive?: false; confirm?: ChatActionConfirm }
+  | { destructive?: boolean; confirm: ChatActionConfirm }
+);
 
 /**
  * ChatActionPanel — operator commands attached to a reply. Mapped from
@@ -63,6 +65,8 @@ export function ChatActionPanel({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const working = pending || busy;
+  const hasConfirmation = Boolean(confirm?.title?.trim() && confirm?.description?.trim());
+  const missingConfirmation = (destructive || confirm != null) && !hasConfirmation;
 
   const runPrimary = async () => {
     setBusy(true);
@@ -124,9 +128,10 @@ export function ChatActionPanel({
           variant={(destructive ? "danger" : "primary") as ButtonVariant}
           className="h-7 px-2.5 text-xs"
           loading={working}
-          disabled={working}
+          disabled={working || missingConfirmation}
           onClick={() => {
-            if (confirm) setConfirmOpen(true);
+            if (missingConfirmation) return;
+            if (hasConfirmation) setConfirmOpen(true);
             else void runPrimary();
           }}
         >
@@ -146,7 +151,7 @@ export function ChatActionPanel({
         ) : null}
         {secondary}
       </div>
-      {confirm ? (
+      {confirm && hasConfirmation ? (
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}

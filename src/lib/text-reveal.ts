@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useIntervalTick } from "@/lib/hooks";
 
 /** One reveal tick. Every tick grows the transcript and may autoscroll. */
@@ -70,17 +70,17 @@ export function shouldSubmitComposerKey(event: {
  * Pass `active=false` to freeze the current slice (Stop).
  */
 export function useSimulatedStream(source: string | null, active: boolean, run = 0) {
-  const [budget, setBudget] = useState(0);
-
   const length = source?.length ?? 0;
   const step = revealRate(length);
   const reduceMotion = prefersReducedMotion();
-  useEffect(() => {
-    if (!source) setBudget(0);
-    else if (active) setBudget(reduceMotion ? length : Math.min(step, length));
-  }, [source, active, run, length, step, reduceMotion]);
+  const initialBudget = active ? Math.min(step, length) : 0;
+  const [progress, setProgress] = useState({ source, run, budget: initialBudget });
+  if (progress.source !== source || progress.run !== run) {
+    setProgress({ source, run, budget: initialBudget });
+  }
+  const budget = reduceMotion ? length : progress.budget;
   useIntervalTick(
-    () => setBudget(current => Math.min(length, current + step)),
+    () => setProgress(current => ({ ...current, budget: Math.min(length, current.budget + step) })),
     active && !reduceMotion && budget < length ? REVEAL_TICK_MS : null,
   );
 

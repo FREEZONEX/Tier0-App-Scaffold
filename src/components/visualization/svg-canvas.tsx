@@ -4,7 +4,8 @@ import { defineCopy } from "@/lib/app-chrome";
 import { UiText, useCopy } from "@/lib/locale";
 import { sourceProps } from "@/lib/source-location";
 
-import type { Anchor, CanvasEdge, CanvasNode, CanvasScene, Point } from "./canvas-scene";
+import { anchorPoint, edgeTagAnchor, orthogonalRoute } from "./canvas-routing";
+import type { CanvasEdge, CanvasNode, CanvasScene, Point } from "./canvas-scene";
 export type { CanvasEdge, CanvasNode, CanvasScene } from "./canvas-scene";
 
 const canvasCopy = defineCopy({
@@ -32,24 +33,6 @@ export function CanvasEdgeLegend({ scene, name }: { scene: CanvasScene; name: (e
       </svg>{name(edge)}
     </li>)}
   </ul>;
-}
-
-function anchorPoint(node: CanvasNode, side: Anchor): Point {
-  const { x, y, width, height } = node;
-  switch (side) {
-    case "top": return [x + width / 2, y];
-    case "bottom": return [x + width / 2, y + height];
-    case "left": return [x, y + height / 2];
-    case "right": return [x + width, y + height / 2];
-  }
-}
-
-function orthogonalBends(a: Point, b: Point, from: Anchor, to: Anchor): Point[] {
-  const horizontal = (anchor: Anchor) => anchor === "left" || anchor === "right";
-  if (horizontal(from) !== horizontal(to)) return [horizontal(from) ? [b[0], a[1]] : [a[0], b[1]]];
-  const x = (a[0] + b[0]) / 2;
-  const y = (a[1] + b[1]) / 2;
-  return horizontal(from) ? [[x, a[1]], [x, b[1]]] : [[a[0], y], [b[0], y]];
 }
 
 type TagMove = (edgeId: string, offset: Point) => void;
@@ -193,18 +176,9 @@ export function SvgCanvas<N extends CanvasNode>({
         </defs>
         {children}
         {connections.map(({ edge, from, to }) => {
-          const source = anchorPoint(from, edge.from.anchor);
-          const dest = anchorPoint(to, edge.to.anchor);
-          const points = [source, ...(edge.via ?? (edge.routing === "orthogonal"
-            ? orthogonalBends(source, dest, edge.from.anchor, edge.to.anchor) : [])), dest];
-          const end = points[points.length - 1];
-          const previous = points.slice(0, -1).reverse().find(p => p[0] !== end[0] || p[1] !== end[1]) ?? end;
-          const dx = end[0] - previous[0];
-          const dy = end[1] - previous[1];
-          const length = Math.hypot(dx, dy);
-          // Center on the usable part of the branch, before its arrowhead.
-          const fraction = edge.arrow && length ? Math.max(0, (length - 13) / (2 * length)) : 0.5;
-          const at: Point = edge.tag?.at ?? [previous[0] + dx * fraction, previous[1] + dy * fraction];
+          const points = edge.routing === "orthogonal" && !edge.via
+            ? orthogonalRoute(from, edge.from.anchor, to, edge.to.anchor)
+            : [anchorPoint(from, edge.from.anchor), ...(edge.via ?? []), anchorPoint(to, edge.to.anchor)];
           const route = points.map(point => point.join(",")).join(" ");
           const selected = selectedEdgeId === edge.id;
           const tone = edge.tone ?? "neutral";
@@ -223,7 +197,7 @@ export function SvgCanvas<N extends CanvasNode>({
               {onActivateEdge && <polyline points={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}
               {edge.flow && <polyline aria-hidden="true" className="canvas-flow" points={route} fill="none" stroke="currentColor"
                 strokeWidth="3" strokeLinecap="round" strokeDasharray="2 16" pointerEvents="none"/>}
-              {edge.tag && <EdgeTag edge={edge} anchor={at} width={scene.width} height={scene.height} onMove={onMoveEdgeTag}/>}
+              {edge.tag && <EdgeTag edge={edge} anchor={edge.tag.at ?? edgeTagAnchor(points, !!edge.arrow)} width={scene.width} height={scene.height} onMove={onMoveEdgeTag}/>}
               {edge.label && <text data-edge-label={edge.id} fill="var(--foreground)" fontSize="12" x={edge.label.at[0]} y={edge.label.at[1]}>{edge.label.text}</text>}
             </g>
           );

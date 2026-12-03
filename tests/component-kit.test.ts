@@ -419,3 +419,41 @@ test('PeriodTrend preserves small flow readings in its legend and accessible sli
   assert.match(html, /aria-valuetext="09:00，Flow 0\.0004 m³\/s"/);
   assert.match(html, />0\.0004 m³\/s</);
 });
+
+test('comparison cards preserve source precision unless a display format is supplied', async () => {
+  const { ComparisonTile } = await import('../src/components/charts/comparison-panels');
+  const render = (value: number, format?: Intl.NumberFormatOptions) => renderToString(createElement(ComparisonTile, {
+    item: { id: 'flow', label: 'Flow', value, color: 'green' }, format,
+  })).match(/<strong[^>]*>([^<]*)<\/strong>/)?.[1];
+  assert.equal(render(0.00004), '0.00004');
+  assert.equal(render(1.23456), '1.23456');
+  assert.equal(render(1.23456, { maximumFractionDigits: 2 }), '1.23');
+  assert.equal(render(NaN), '—');
+});
+
+test('orthogonal branches leave and enter their port faces after a layout change', async () => {
+  const { orthogonalRoute } = await import('../src/components/visualization/canvas-routing');
+  const source = { id: 'plant', label: '', x: 226, y: 238, width: 148, height: 60 };
+  const dest = { ...source, id: 'press', x: 76, y: 158 };
+  const directions = { top: [0,-1], right: [1,0], bottom: [0,1], left: [-1,0] } as const;
+  const sides = Object.keys(directions) as (keyof typeof directions)[];
+  for (const from of sides) for (const to of sides) {
+    const path = orthogonalRoute(source, from, dest, to);
+    const start = path[0], end = path[path.length - 1], beforeEnd = path[path.length - 2];
+    const [dx, dy] = directions[from], [tx, ty] = directions[to];
+    assert.ok((path[1][0]-start[0])*dx + (path[1][1]-start[1])*dy > 0, from+' output');
+    assert.ok((beforeEnd[0]-end[0])*tx + (beforeEnd[1]-end[1])*ty > 0, to+' input');
+    for (let i = 1; i < path.length; i++) {
+      const [x, y] = path[i-1], [nx, ny] = path[i];
+      assert.ok(x === nx || y === ny);
+      for (const n of [source, dest]) {
+        if (x === nx && x > n.x && x < n.x+n.width) {
+          assert.ok(Math.min(y,ny) >= n.y+n.height || Math.max(y,ny) <= n.y);
+        }
+        if (y === ny && y > n.y && y < n.y+n.height) {
+          assert.ok(Math.min(x,nx) >= n.x+n.width || Math.max(x,nx) <= n.x);
+        }
+      }
+    }
+  }
+});

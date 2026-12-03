@@ -29,3 +29,17 @@ test("reveal slice closes unfinished markdown markers", () => {
   assert.equal(sliceRevealedText("abcdefghij", 40), "abcdefghij");
   assert.equal(sliceRevealedText("**bold**", 0), "");
 });
+
+test("destructive chat commands require confirmation metadata", async () => {
+  const { createElement } = await import("react");
+  const { renderToString } = await import("react-dom/server");
+  const { ChatActionPanel } = await import("../src/components/ui/chat-action-panel");
+  const base = { title: "记录", primaryLabel: "撤销", onPrimary() {} };
+  // @ts-expect-error Legacy JavaScript callers can omit the mandatory confirmation.
+  const invalid = createElement(ChatActionPanel, { ...base, destructive: true });
+  assert.match(renderToString(invalid), /<button[^>]* disabled=/);
+  assert.match(renderToString(createElement(ChatActionPanel, {
+    ...base, destructive: true, confirm: { title: "撤销记录？", description: " " },
+  })), /<button[^>]* disabled=/);
+  assert.doesNotMatch(renderToString(createElement(ChatActionPanel, base)), /<button[^>]* disabled=/);
+});
