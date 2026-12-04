@@ -1,12 +1,18 @@
 /**
- * App collections — the single source of truth for stored data.
+ * App data tables — the single source of truth for stored data.
  *
- * Every collection is declared here with `defineCollection(...)` and listed in
- * `collections`. On first data access the App ensures the whole list in one
- * batch: missing collections are created (and seeded), wider declarations
- * widen storage, and nothing is ever narrowed or dropped from here. Preview
- * and the deployed App share the same collections — never `deleteMany` to
- * "reset" a schema. Rules: AGENTS.md → App Data.
+ * Every table the App uses is declared here with `defineCollection(...)` and
+ * listed in `collections`, with its `access`: "readwrite" (default) or "read".
+ * On first data access the App ensures the whole list in one batch: a
+ * readwrite alias not linked yet creates its table (and seeds it), wider
+ * declarations widen storage (a table other Apps also write waits for the
+ * user's confirmation), read declarations only check the linked table, and
+ * nothing is ever narrowed or dropped from here. A declaration is not a grant:
+ * links (read / readwrite) live in the App data policy under the same alias.
+ * Every table has a draft face and a published face: Preview works on draft
+ * data, the published App on published data — never `deleteMany` to "reset"
+ * a schema. Streams name these tables as `{{collection:<alias>}}`
+ * (src/streams/), reading read declarations only. Rules: AGENTS.md → App Data.
  *
  * Declare each collection's directoryPath from the workspace root using real
  * business names. Inspect/reuse existing directories; industrial data follows
@@ -67,6 +73,17 @@ import type { CollectionDefinition } from "@tier0/sdk-v2/data/define";
 // });
 // export type WorkOrder = Doc<typeof workOrders>;
 //
-// Then list it below: `export const collections = [workOrders] as const ...`.
+// A read link to an existing table (no seed, no indexes; declare only the
+// fields the App reads; writes fail with COLLECTION_READ_ONLY):
+//
+// export const equipment = defineCollection({
+//   alias: "equipment_master",
+//   access: "read",
+//   name: "Equipment",
+//   directoryPath: ["North Plant"], // example only: the table's real business scope
+//   schema: z.object({ code: z.string(), name: z.string() }),
+// });
+//
+// Then list them below: `export const collections = [workOrders, equipment] as const ...`.
 
 export const collections = [] as const satisfies readonly CollectionDefinition[];

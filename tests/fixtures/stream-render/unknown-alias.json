@@ -1,0 +1,16 @@
+{
+  "description": "A placeholder without a collection ID is STREAM_COLLECTION_ALIAS_UNKNOWN.",
+  "definition": {
+    "name": "unknown",
+    "script": {
+      "code": "const a = '{{collection:missing}}';",
+      "timeoutMs": 1000
+    }
+  },
+  "collections": {
+    "orders": "100000000000000001"
+  },
+  "canonical": "{\"name\":\"unknown\",\"script\":{\"code\":\"const a = '{{collection:missing}}';\",\"timeoutMs\":1000}}",
+  "digest": "956f6c0b4378239b70dae6bcb1bbefdf1ca0fba40daa6a300f617f7cb61f2ec8",
+  "error": "STREAM_COLLECTION_ALIAS_UNKNOWN"
+}

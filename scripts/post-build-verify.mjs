@@ -69,6 +69,7 @@ const steps = [
       "src/lib/responsive-contracts.test.mjs",
       "src/lib/scaffold-version-contracts.test.mjs",
       "src/lib/legacy-db-contracts.test.mjs",
+      "src/lib/streams-contracts.test.mjs",
     ],
   },
   {
