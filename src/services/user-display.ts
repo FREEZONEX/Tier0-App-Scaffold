@@ -1,3 +1,5 @@
+import { getRequestHeaders } from "@tanstack/react-start/server";
+import { getCurrentUser } from "@/lib/auth";
 import { loadTier0Sdk, type Tier0Client } from "@/lib/tier0";
 import type { AppUser } from "@/lib/users";
 
@@ -28,9 +30,20 @@ export async function resolveUserDisplay(
   }
 }
 
-/** Resolve the authenticated caller's own name without making login depend on it. */
-export async function withUserDisplay(user: AppUser | null): Promise<AppUser | null> {
+export async function getCurrentUserDisplay(): Promise<AppUser | null> {
+  const user = await getCurrentUser();
+  return withUserDisplay(user, getRequestHeaders());
+}
+
+/** Resolve the caller's display name without making login depend on it. */
+export async function withUserDisplay(
+  user: AppUser | null,
+  headers?: Pick<Headers, "get">,
+): Promise<AppUser | null> {
   if (!user) return null;
+  if (headers?.get("X-Tier0-Template-Preview") === "1") {
+    return { ...user, displayName: "Demo User", avatarUrl: "" };
+  }
   try {
     const { createClient } = await loadTier0Sdk();
     const client = createClient();
