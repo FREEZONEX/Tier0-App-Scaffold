@@ -1,16 +1,16 @@
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { sourceProps } from "@/lib/source-location";
 import { FOCUS_FILL } from "@/lib/interaction";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-
 /**
  * StatCard — dashboard summary tile. Value comes from real (seeded or live)
  * data, never an invented number.
  *
- * `icon` is a muted lucide glyph (no colored chip, so a KPI row stays calm);
- * `tone` is kept for API compatibility; primary metric values remain neutral. `trend` renders a semantic arrow +
- * delta. Numeric `value`s roll to new readings on live refresh. `footer` is free for a link or scope line. Use what the metric needs.
+ * Corner icon, tabular value and an optional bottom detail. Use footer for a
+ * target, scope or observed history; trend for a short period comparison.
+ * Filters and actions belong in the toolbar.
  */
 export type StatTone = "default" | "running" | "paused" | "error" | "info";
 
@@ -39,11 +39,14 @@ export interface StatCardProps {
    */
   format?: Intl.NumberFormatOptions;
   icon?: ReactNode;
+  iconPlacement?: "corner" | "leading";
   /** Small line under the value: trend, scope, or a link to the module. */
   footer?: ReactNode;
   /** Movement vs a prior period, rendered as a semantic arrow + delta. */
   trend?: StatTrend;
   tone?: StatTone;
+  /** Visual hierarchy, independent of status. */
+  surface?: "default" | "featured" | "muted";
   /**
    * Optional. Prefer keeping StatCards read-only (KPI glance only) and put
    * filters/actions in the toolbar below. When set, the card becomes a button.
@@ -53,12 +56,6 @@ export interface StatCardProps {
   active?: boolean;
   className?: string;
 }
-
-const trendIntentClass = {
-  positive: "text-[color:var(--tier0-success-color)]",
-  negative: "text-[color:var(--state-error-fg)]",
-  neutral: "text-muted-foreground",
-} as const;
 
 function TrendArrow({ direction }: { direction: StatTrend["direction"] }) {
   const d =
@@ -75,7 +72,7 @@ function TrendArrow({ direction }: { direction: StatTrend["direction"] }) {
       strokeWidth={2.5}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-3"
+      className="size-3.5"
       aria-hidden="true"
     >
       <path d={d} />
@@ -92,74 +89,68 @@ export function StatCard({
   footer,
   trend,
   tone = "default",
+  surface = "default",
   onClick,
-  active = false,
+  active,
+  iconPlacement = "corner",
   className,
   ...rest
 }: StatCardProps) {
   const interactive = typeof onClick === "function";
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <p className="caption text-muted-foreground">{label}</p>
-        {icon && (
-          <span
-            aria-hidden="true"
-            className="flex shrink-0 text-muted-foreground [&>svg]:size-[18px] [&>svg]:stroke-[1.75]"
-          >
-            {icon}
-          </span>
-        )}
+      <div className="flex min-w-0 items-center gap-2">
+      {icon ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            iconPlacement === "corner" && "absolute right-4 top-4",
+            "grid shrink-0 size-8 place-items-center rounded-[4px] [&>svg]:size-5 [&>svg]:stroke-[1.85]",
+            tone === "default" ? "bg-muted text-muted-foreground" : "bg-[var(--kpi-wash)] text-[color:var(--kpi-icon)]",
+          )}
+        >
+          {icon}
+        </span>
+      ) : null}
+      <p className={cn("caption text-muted-foreground", icon && iconPlacement === "corner" && "pr-10")}>{label}</p>
+      {interactive && iconPlacement === "leading" && <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-hover:translate-x-0.5"/>}
       </div>
-      <p
-        className={cn(
-          // Sized to read as a deliberate big-number KPI even when the card
-          // carries nothing but a label + value (its most common generated
-          // form) — a small number floating in a wide tile reads as hollow.
-          "mt-1 text-3xl font-semibold leading-9 tabular-nums",
-          "text-foreground",
-        )}
-      >
-        {typeof value === "number" ? <AnimatedNumber value={value} format={format} /> : value}
-        {unit && (
-          <span className="ml-1 text-base font-normal text-muted-foreground">
-            {unit}
-          </span>
-        )}
-      </p>
-      {(trend || footer) && (
-        <div className="mt-1.5 flex items-center gap-2">
-          {trend && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-0.5 text-xs font-medium tabular-nums",
-                trendIntentClass[trend.intent ?? "neutral"],
-              )}
-            >
-              <TrendArrow direction={trend.direction} />
-              {trend.label}
+      <div className="mt-3 flex min-w-0 flex-wrap items-end gap-2.5">
+        <p className="min-w-0 [overflow-wrap:anywhere] text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-4xl sm:leading-none">
+          {typeof value === "number" ? (
+            <AnimatedNumber value={value} format={format} />
+          ) : (
+            value
+          )}
+          {unit && (
+            <span className="ml-1.5 text-lg font-normal tracking-normal text-muted-foreground">
+              {unit}
             </span>
           )}
-          {footer && <div className="caption">{footer}</div>}
-        </div>
-      )}
+        </p>
+      </div>
+      {(footer != null || trend) && <div className="mt-auto min-w-0 space-y-1 pt-3 text-sm text-muted-foreground">
+        {footer}
+        {trend && <p className={cn("flex items-center gap-1 tabular-nums", trend.intent === "positive" && "text-state-running-fg", trend.intent === "negative" && "text-state-error-fg")}>
+          <TrendArrow direction={trend.direction}/>{trend.label}
+        </p>}
+      </div>}
     </>
   );
 
-  const surface = cn(
-    "group relative rounded-[4px] border bg-card p-4 text-left shadow-sm",
-    "transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out motion-reduce:transition-none",
-    "animate-[tier0-rise_260ms_var(--motion-spring)_both]",
+  const cardClass = cn(
+    "group relative flex h-full min-h-[7.25rem] min-w-0 flex-col rounded-[4px] border p-4 text-left",
+    "bg-card border-border",
+    "shadow-xs",
     interactive
       ? cn(
-          "cursor-pointer",
+          "cursor-pointer touch-manipulation transition-[box-shadow,border-color,background-color] duration-150 motion-reduce:transition-none",
           FOCUS_FILL,
-          "hover:-translate-y-px hover:bg-[color:var(--tier0-fill-hover)] hover:shadow-card",
-          "active:translate-y-0 active:scale-[0.99]",
-          active ? "border-border bg-muted" : "border-border",
+          "hover:border-foreground/20 hover:shadow-card",
+          "active:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          active && "ring-2 ring-ring/40",
         )
-      : // Read-only KPI — white card, no hover/selected affordance (filters live in the toolbar).
-        "border-border",
+      : null,
     className,
   );
 
@@ -168,9 +159,11 @@ export function StatCard({
       <button
         {...sourceProps(rest)}
         type="button"
+        data-slot="stat-card"
+        data-surface={surface}
         data-tone={tone}
         aria-pressed={active}
-        className={surface}
+        className={cardClass}
         onClick={onClick}
       >
         {body}
@@ -179,7 +172,7 @@ export function StatCard({
   }
 
   return (
-    <div {...sourceProps(rest)} data-tone={tone} className={surface}>
+    <div {...sourceProps(rest)} data-slot="stat-card" data-surface={surface} data-tone={tone} className={cardClass}>
       {body}
     </div>
   );

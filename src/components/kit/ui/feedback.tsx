@@ -210,13 +210,23 @@ function percentText(percent: number): string {
   return `${Number(clampPercent(percent).toFixed(2))}%`;
 }
 
-function progressColor(percent: number, status: ProgressStatus | undefined, strokeColor?: string): string {
+export type ProgressAlarmDirection = "above" | "below";
+
+function progressColor(
+  percent: number,
+  status: ProgressStatus | undefined,
+  strokeColor: string | undefined,
+  alarmThreshold: number | undefined,
+  alarmDirection: ProgressAlarmDirection,
+): string {
   if (strokeColor) return strokeColor;
   if (status === "exception") return "var(--tier0-error-color)";
-  if (status === "success" || (status !== "active" && clampPercent(percent) >= 100)) {
-    return "var(--tier0-success-color)";
+  if (alarmThreshold != null && Number.isFinite(alarmThreshold)) {
+    const hit =
+      alarmDirection === "below" ? percent <= alarmThreshold : percent >= alarmThreshold;
+    if (hit) return "var(--tier0-error-color)";
   }
-  return "var(--tier0-highlight-deep)";
+  return "var(--progress-fill)";
 }
 
 export interface ProgressBarProps {
@@ -225,6 +235,14 @@ export interface ProgressBarProps {
   /** Accessible name, e.g. 「WO-0012 完成率」 (default 进度). */
   label?: string;
   status?: ProgressStatus;
+  /**
+   * Domain alarm line (0–100). The bar turns red when `percent` crosses it.
+   * There is no global default — set it from the requirement (occupancy 80,
+   * budget used 90, and so on).
+   */
+  alarmThreshold?: number;
+  /** Which side of `alarmThreshold` is the alarm. Default `"above"`. */
+  alarmDirection?: ProgressAlarmDirection;
   showInfo?: boolean;
   size?: "sm" | "md";
   strokeColor?: string;
@@ -237,26 +255,31 @@ export function ProgressBar({
   percent,
   label = "进度",
   status,
+  alarmThreshold,
+  alarmDirection = "above",
   showInfo = true,
   size = "md",
   strokeColor,
-  trailColor = "var(--muted)",
+  trailColor = "var(--progress-track)",
   format,
   className,
+  ...rest
 }: ProgressBarProps) {
   const value = clampPercent(percent);
-  const color = progressColor(value, status, strokeColor);
+  const color = progressColor(value, status, strokeColor, alarmThreshold, alarmDirection);
   return (
     <div
+      {...sourceProps(rest)}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Number(value.toFixed(2))}
+      aria-valuetext={Number.isFinite(percent) && percent !== value ? `${percent}%` : undefined}
       className={cn("flex w-full min-w-0 items-center gap-2", className)}
     >
       <div
-        className={cn("relative min-w-0 flex-1 overflow-hidden rounded-full", size === "sm" ? "h-1.5" : "h-2")}
+        className="relative h-[var(--progress-thickness)] min-w-0 flex-1 overflow-hidden rounded-full"
         style={{ backgroundColor: trailColor }}
       >
         <div
@@ -290,6 +313,8 @@ export interface ProgressRingProps {
   size?: number;
   strokeWidth?: number;
   status?: ProgressStatus;
+  alarmThreshold?: number;
+  alarmDirection?: ProgressAlarmDirection;
   showInfo?: boolean;
   strokeColor?: string;
   trailColor?: string;
@@ -305,31 +330,35 @@ export function ProgressRing({
   size = 28,
   strokeWidth = 2.5,
   status,
+  alarmThreshold,
+  alarmDirection = "above",
   showInfo = true,
   strokeColor,
-  trailColor = "var(--muted)",
+  trailColor = "var(--progress-track)",
   format,
   title,
   className,
+  ...rest
 }: ProgressRingProps) {
   const value = clampPercent(percent);
-  const color = progressColor(value, status, strokeColor);
+  const color = progressColor(value, status, strokeColor, alarmThreshold, alarmDirection);
   const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
   const fontSize = Math.max(8, Math.round(size * 0.3));
   return (
     <span
+      {...sourceProps(rest)}
       role="progressbar"
       aria-label={label ?? (typeof title === "string" ? title : "进度")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Number(value.toFixed(2))}
+      aria-valuetext={Number.isFinite(percent) && percent !== value ? `${percent}%` : undefined}
       title={title}
       className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="var(--card)" stroke={trailColor} strokeWidth={strokeWidth} />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={trailColor} strokeWidth={strokeWidth} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -338,15 +367,16 @@ export function ProgressRing({
           stroke={color}
           strokeWidth={strokeWidth}
           strokeLinecap={value > 0 && value < 100 ? "round" : "butt"}
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - value / 100)}
-          className="transition-[stroke-dashoffset] duration-200 ease-out motion-reduce:transition-none"
+          pathLength={100}
+          strokeDasharray={100}
+          strokeDashoffset={100 - value}
+          className="chart-ring-enter transition-[stroke-dashoffset] duration-200 ease-out motion-reduce:transition-none"
         />
       </svg>
       {showInfo ? (
         <span
-          className="absolute inset-0 flex items-center justify-center font-medium tabular-nums leading-none text-text-secondary"
-          style={{ fontSize, color: value >= 100 && !strokeColor ? "var(--tier0-success-deep)" : undefined }}
+          className="absolute inset-0 flex items-center justify-center font-medium tabular-nums leading-none text-foreground"
+          style={{ fontSize }}
         >
           {format ? format(value) : `${Math.round(value)}%`}
         </span>

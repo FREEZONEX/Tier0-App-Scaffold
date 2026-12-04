@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "tier0Scaffold": {
-    "version": 56,
-    "ref": "90ab0b7"
+    "version": 57,
+    "ref": "34fcf47"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -15,6 +15,7 @@
     "dev:local": "VITE_STRICT_PORT=false vite dev --host 127.0.0.1 --port 5173",
     "dev:force": "vite dev --host 0.0.0.0 --port 5173 --force",
     "build": "vite build",
+    "build:deploy": "vite build",
     "postbuild": "npm run test:guidance && npm run test:server && npm run build:verify && npm run auth:union:test && npm run runtime:audit && npm run test:components && npm run test:data && npm run test:streams && npm run test:user-display",
     "test:template": "node --test src/lib/template-state.test.mjs",
     "test:user-display": "node --import tsx --test tests/user-display.test.ts",
@@ -31,7 +32,7 @@
     "gallery:build": "vite build --config gallery/vite.config.ts",
     "gallery:serve": "node scripts/gallery-serve.mjs",
     "gallery:dev": "npm run gallery:build && npm run gallery:serve",
-    "test:components": "node --import tsx --test tests/component-kit.test.ts tests/route-error-default.test.ts tests/sort-display.test.tsx tests/scope-tabs.test.tsx tests/nav-icons.test.tsx tests/popover-aria.test.tsx tests/visitor-sync.test.tsx tests/locale.test.tsx tests/platform-text-size.test.tsx tests/source-forwarding.test.tsx tests/print-sheet.test.tsx",
+    "test:components": "node --import tsx --test tests/component-kit.test.ts tests/chat-kit.test.ts tests/route-error-default.test.ts tests/sort-display.test.tsx tests/scope-tabs.test.tsx tests/nav-icons.test.tsx tests/popover-aria.test.tsx tests/visitor-sync.test.tsx tests/locale.test.tsx tests/platform-text-size.test.tsx tests/source-forwarding.test.tsx tests/print-sheet.test.tsx",
     "test:data": "node --import tsx --test tests/data-layer.test.ts tests/data-schema.test.ts tests/record-changes.test.ts tests/sdk-contract.test.ts tests/collection-directory.test.mjs",
     "test:source": "node --test tests/source-locations.test.mjs tests/source-locations-dev.test.mjs",
     "test": "npm run test:server && npm run test:components && npm run test:data && npm run test:streams && npm run test:ai && npm run test:source",
@@ -58,6 +59,8 @@
     "motion": "^12.38.0",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
+    "react-dnd": "16.0.1",
+    "react-dnd-touch-backend": "16.0.1",
     "react-dom": "19.2.4",
     "read-excel-file": "9.3.10",
     "sonner": "^2.0.7",

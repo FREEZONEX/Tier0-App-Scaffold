@@ -4,12 +4,14 @@
  * RowActions — 操作列.
  *
  * Prefer icons (`action.icon`): fixed-size IconButtons keep every row's ⋯ in
- * the same column. Text labels are the fallback when no icon is given. A
- * reserved ⋯ slot is always measured so rows without overflow still align.
+ * the same column. Without an icon, fall back to a borderless `Button` (not a
+ * green TextButton). A reserved ⋯ slot is always measured so rows without
+ * overflow still align.
  */
 import type { MouseEvent } from "react";
 import { Ellipsis } from "lucide-react";
-import { IconButton, TextButton } from "@/components/kit/ui/buttons";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/kit/ui/buttons";
 import { DropdownMenu } from "@/components/kit/ui/dropdown-menu";
 import { Tooltip } from "@/components/kit/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -19,12 +21,9 @@ export interface RowActionsProps {
   actions: readonly RowAction[];
   /** Inline actions before the ⋯ menu (default 2). */
   inlineCount?: number;
+  /** Keep space for overflow on lists where some rows have additional actions. */
+  reserveOverflow?: boolean;
   className?: string;
-}
-
-function toneOf(action: RowAction) {
-  if (action.danger) return "danger" as const;
-  return action.tone ?? "primary";
 }
 
 function InlineAction({ action }: { action: RowAction }) {
@@ -48,9 +47,18 @@ function InlineAction({ action }: { action: RowAction }) {
       onClick={onClick}
     />
   ) : (
-    <TextButton tone={toneOf(action)} disabled={action.disabled} onClick={onClick}>
+    <Button
+      size="sm"
+      variant="ghost"
+      className={cn(
+        "border-0 px-0 font-normal text-muted-foreground underline-offset-4 hover:bg-transparent hover:underline focus-visible:underline",
+        (action.danger || action.tone === "danger") && "text-destructive hover:text-destructive",
+      )}
+      disabled={action.disabled}
+      onClick={onClick}
+    >
       {action.label}
-    </TextButton>
+    </Button>
   );
 
   if (action.disabled && action.disabledReason) {
@@ -63,7 +71,7 @@ function InlineAction({ action }: { action: RowAction }) {
   return button;
 }
 
-export function RowActions({ actions, inlineCount = 2, className }: RowActionsProps) {
+export function RowActions({ actions, inlineCount = 2, reserveOverflow = true, className }: RowActionsProps) {
   const visible = actions.filter((action) => !action.hidden);
   if (visible.length === 0) return <span className="text-text-tertiary">-</span>;
   const inline = visible.slice(0, inlineCount);
@@ -71,7 +79,7 @@ export function RowActions({ actions, inlineCount = 2, className }: RowActionsPr
 
   return (
     <span
-      className={cn("inline-flex min-w-0 items-center gap-1 whitespace-nowrap", className)}
+      className={cn("inline-flex min-w-0 items-center gap-2 whitespace-nowrap", className)}
       data-grid-no-row-click=""
     >
       {inline.map((action) => (
@@ -100,10 +108,10 @@ export function RowActions({ actions, inlineCount = 2, className }: RowActionsPr
             className="text-muted-foreground hover:text-foreground"
           />
         </DropdownMenu>
-      ) : (
+      ) : reserveOverflow ? (
         /* Keep the ⋯ column so icon rows stay aligned across the table. */
         <span className="inline-flex size-7 shrink-0" aria-hidden="true" />
-      )}
+      ) : null}
     </span>
   );
 }

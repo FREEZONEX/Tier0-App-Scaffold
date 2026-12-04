@@ -84,7 +84,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2 text-xs font-normal leading-5",
+        "inline-flex h-[22px] max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2 text-xs font-medium leading-5",
         toneClass[resolved],
         className,
       )}
@@ -98,7 +98,7 @@ export function StatusBadge({
           <span className="relative size-1.5 rounded-full bg-current" />
         </span>
       ) : null}
-      {label}
+      <span className="min-w-0 truncate" title={typeof label === "string" ? label : undefined}>{label}</span>
     </span>
   );
 }

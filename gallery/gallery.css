@@ -677,3 +677,9 @@ html.theme-switching .doc-filter * {
   border-color: color-mix(in srgb, var(--doc-cat-hue) 25%, transparent);
   background: color-mix(in srgb, var(--doc-cat-hue) 15%, transparent);
 }
+
+.doc-business-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+}
+.doc-business-grid .doc-card-foot { margin-top: auto; }
+.doc-business-grid .doc-card-body { flex: 1; }

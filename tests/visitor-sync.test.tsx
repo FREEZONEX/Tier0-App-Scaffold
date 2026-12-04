@@ -68,7 +68,7 @@ async function openPage() {
 
 /** The Shell's role line, e.g. `editor`; null when it is hidden. */
 function roleLine(html: string): string | null {
-  return /uppercase[^"]*" title="([^"]*)"/.exec(html)?.[1] ?? null;
+  return /data-account-role=""[^>]*>([^<]*)</.exec(html)?.[1] ?? null;
 }
 
 const sse = (status = 200, type = "text/event-stream") => new Response("", { status, headers: { "Content-Type": type } });

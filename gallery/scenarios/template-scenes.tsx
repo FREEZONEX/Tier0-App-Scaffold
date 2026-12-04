@@ -11,13 +11,14 @@ import {
   Download,
   Gauge,
   Play,
+  Pause,
+  RotateCcw,
   Search,
   Workflow,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { TextButton } from "@/components/kit/ui/buttons";
-import { Card } from "@/components/ui/card";
+import { Card, exceptionItemClass } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -28,12 +29,15 @@ import { Timeline, type TimelineItem } from "@/components/ui/timeline";
 import { Input } from "@/components/kit/ui/input";
 import { NumberInput } from "@/components/kit/ui/number-input";
 import { Select } from "@/components/kit/ui/select";
+import { RowActions } from "@/components/kit/meta/row-actions";
 import { DataGrid } from "@/components/kit/ui/data-grid";
 import { ProgressBar } from "@/components/kit/ui/feedback";
 import { CollapseSection } from "@/components/kit/ui/collapse-section";
 import { FormDialog } from "@/components/overlays/form-dialog";
 import { ConfirmDialog } from "@/components/overlays/confirm-dialog";
 import { FieldGroup } from "@/components/forms/form-layout";
+import { PeriodTrend } from "@/components/charts/period-trend";
+import { CategoryMix, ContributionPanel } from "@/components/charts/comparison-panels";
 import { StackedUsageChart } from "@/components/charts/board-charts";
 import { STAGGER_ITEM } from "@/lib/interaction";
 import { cn } from "@/lib/utils";
@@ -58,6 +62,7 @@ type Flow = {
   state: FlowState;
   runs: number;
   success: number;
+  completed?: number;
   owner: string;
   lastError?: string;
 };
@@ -103,6 +108,11 @@ const flowLabel: Record<FlowState, string> = {
   error: "异常",
 };
 
+// Older gallery snapshots stored only a rounded rate.
+const successfulRuns = (flow: Flow) => flow.completed ?? Math.round(flow.runs * flow.success / 100);
+const pastRuns = [193, 218, 204, 239, 210, 247];
+const pastSuccesses = [186, 212, 199, 232, 206, 241];
+
 export function SceneWorkflowHub() {
   const [flows, setFlows] = useLocalData("gallery-flows-v1", flowSeed);
   const [creating,setCreating]=useState(false);
@@ -110,7 +120,7 @@ export function SceneWorkflowHub() {
   const [nameError,setNameError]=useState("");
   const [filter, setFilter] = useState<string>("all");
   const [pausing, setPausing] = useState<Flow | null>(null);
-  const [feed, setFeed] = useState<TimelineItem[]>([
+  const [feed, setFeed] = useLocalData<TimelineItem[]>("gallery-flow-feed-v1", [
     {
       id: "f1",
       title: "来料检验 → MES 回写 · 成功",
@@ -142,7 +152,7 @@ export function SceneWorkflowHub() {
     setFlows((list) =>
       list.map((x) =>
         x.id === f.id
-          ? { ...x, runs: x.runs + 1, state: "running", lastError: undefined }
+          ? { ...x, completed: successfulRuns(x) + 1, success: Math.round((successfulRuns(x) + 1) / (x.runs + 1) * 100), runs: x.runs + 1, state: "running", lastError: undefined }
           : x,
       ),
     );
@@ -165,6 +175,15 @@ export function SceneWorkflowHub() {
   const runs = flows.reduce((s, f) => s + f.runs, 0);
   const issues = flows.filter((f) => f.state === "error");
 
+  const completed = flows.reduce((sum, flow) => sum + successfulRuns(flow), 0);
+  const failures = flows.map(flow => ({
+    id: flow.id, label: flow.name, value: flow.runs - successfulRuns(flow), color: "var(--state-error-fg)",
+  })).filter(item => item.value > 0).sort((a,b) => b.value - a.value);
+  const schedules = (["running", "paused", "error"] as const).map(state => ({
+    id: state, label: flowLabel[state], value: flows.filter(f => f.state === state).length,
+    color: state === "running" ? "var(--tier0-cat-1)" : state === "error" ? "var(--state-error-fg)" : "var(--muted-foreground)",
+  }));
+
   return (
     <WorkbenchLayout
       header={
@@ -183,39 +202,22 @@ export function SceneWorkflowHub() {
         />
       }
       metrics={
-        <>
-          <StatCard
-            label="工作流"
-            value={flows.length}
-            unit="个"
-            icon={<Workflow />}
-          />
-          <StatCard
-            label="24h 运行"
-            value={runs}
-            unit="次"
-            icon={<Activity />}
-            tone="running"
-            trend={{ direction: "up", label: "+18", intent: "positive" }}
-          />
-          <StatCard
-            label="运行中"
-            value={flows.filter((f) => f.state === "running").length}
-            unit="个"
-            icon={<Play />}
-            tone="running"
-          />
-          <StatCard
-            label="需关注"
-            value={issues.length}
-            unit="项"
-            icon={<AlertTriangle />}
-            tone={issues.length ? "error" : "default"}
-          />
-        </>
+        <div className="@container col-span-full min-w-0 space-y-3">
+          <div className="grid gap-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
+            <Card title="近七日运行趋势" actions={<span className="text-xs text-muted-foreground">今日 {runs} 次</span>}>
+              <PeriodTrend label="选择运行日" unit="次" labels={["六天前","五天前","四天前","三天前","前天","昨天","今天"]}
+                series={[
+                  {id:"runs", label:"触发", values:[...pastRuns,runs], color:"var(--tier0-cat-1)", appearance:"area"},
+                  {id:"success", label:"成功", values:[...pastSuccesses,completed], color:"var(--tier0-cat-2)", appearance:"reference"},
+                ]}/>
+            </Card>
+            <Card title="调度状态"><CategoryMix label="工作流调度状态" items={schedules} unit="个" layout="stacked"/></Card>
+          </div>
+        </div>
       }
       aside={
         <>
+          {failures.length > 0 && <ContributionPanel title="今日失败次数" items={failures} unit="次"/>}
           <Card
             title={
               <>
@@ -223,12 +225,14 @@ export function SceneWorkflowHub() {
                 需要处理
               </>
             }
-            flush
           >
             {issues.length ? (
-              <ul className="divide-y divide-border">
+              <ul className="space-y-2">
                 {issues.map((f) => (
-                  <li key={f.id} className="space-y-2 px-4 py-3">
+                  <li
+                    key={f.id}
+                    className={cn("space-y-2", exceptionItemClass.error)}
+                  >
                     <p className="text-sm font-medium">{f.name}</p>
                     <p className="caption">
                       {f.lastError} · 成功率 {f.success}%
@@ -240,9 +244,7 @@ export function SceneWorkflowHub() {
                 ))}
               </ul>
             ) : (
-              <p className="caption px-4 py-6 text-center">
-                所有工作流运行正常
-              </p>
+              <EmptyState size="sm" title="所有工作流运行正常" />
             )}
           </Card>
           <Card
@@ -296,13 +298,14 @@ export function SceneWorkflowHub() {
               key: "state",
               title: "状态",
               width: 112,
+              ellipsis: false,
               render: (f) => (
                 <StatusBadge tone={f.state} pulse={f.state === "running"}>
                   {flowLabel[f.state]}
                 </StatusBadge>
               ),
             },
-            { key: "runs", title: "24h 运行", width: 90 },
+            { key: "runs", title: "今日运行", width: 90 },
             {
               key: "success",
               title: "成功率",
@@ -313,7 +316,9 @@ export function SceneWorkflowHub() {
                     percent={f.success}
                     size="sm"
                     showInfo={false}
-                    status={f.success < 90 ? "exception" : "success"}
+                    alarmThreshold={90}
+                    alarmDirection="below"
+                    label={`${f.name} 成功率`}
                     className="w-16"
                   />
                   <span className="tabular-nums">{f.success}%</span>
@@ -328,21 +333,12 @@ export function SceneWorkflowHub() {
               fixed: "right",
               ellipsis: false,
               render: (f) => (
-                // Same row-action style as the task list: text buttons only.
-                <span className="flex items-center gap-4 whitespace-nowrap">
-                  <TextButton size="sm" onClick={() => run(f)}>
-                    运行
-                  </TextButton>
-                  {f.state === "paused" ? (
-                    <TextButton size="sm" onClick={() => setState(f, "running")}>
-                      恢复
-                    </TextButton>
-                  ) : (
-                    <TextButton size="sm" tone="warning" onClick={() => setPausing(f)}>
-                      暂停
-                    </TextButton>
-                  )}
-                </span>
+                <RowActions reserveOverflow={false} actions={[
+                  { key: "run", label: "运行", icon: <Play fill="currentColor"/>, tone: "success", onClick: () => run(f) },
+                  f.state === "paused"
+                    ? { key: "resume", label: "恢复", icon: <RotateCcw/>, tone: "success", onClick: () => setState(f, "running") }
+                    : { key: "pause", label: "暂停", icon: <Pause/>, tone: "warning", onClick: () => setPausing(f) },
+                ]}/>
               ),
             },
           ]}
@@ -450,10 +446,11 @@ const sevLabel: Record<Severity, string> = {
 const sevTone = { info: "info", warning: "paused", critical: "error" } as const;
 
 export function SceneAuditTimeline() {
-  const [range, setRange] = useState("7d");
+  const [range, setRange] = useState("全部日期");
   const [type, setType] = useState<string>("all");
   const [query, setQuery] = useState("");
-  const filtered = auditEvents.filter(
+  const inRange = auditEvents.filter(e => range === "全部日期" || e.day === range);
+  const filtered = inRange.filter(
     (e) =>
       (type === "all" || e.severity === type) &&
       `${e.actor} ${e.action} ${e.target} ${e.ref}`
@@ -483,54 +480,12 @@ export function SceneAuditTimeline() {
           }
         />
       }
-      metrics={
-        <>
-          <StatCard
-            label="事件"
-            value={auditEvents.length}
-            unit="条"
-            icon={<CalendarClock />}
-          />
-          <StatCard
-            label="高危"
-            value={auditEvents.filter((e) => e.severity === "critical").length}
-            unit="条"
-            icon={<AlertCircle />}
-            tone="error"
-          />
-          <StatCard
-            label="警告"
-            value={auditEvents.filter((e) => e.severity === "warning").length}
-            unit="条"
-            icon={<AlertTriangle />}
-            tone="paused"
-          />
-          <StatCard
-            label="操作人"
-            value={new Set(auditEvents.map((e) => e.actor)).size}
-            unit="人"
-            icon={<Activity />}
-          />
-        </>
-      }
-      aside={
-        <Card title="筛选提示">
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="font-medium">高危</dt>
-              <dd className="caption">权限变更、强制登出等需复核的操作</dd>
-            </div>
-            <div>
-              <dt className="font-medium">警告</dt>
-              <dd className="caption">失败登录、异常导出等偏风险事件</dd>
-            </div>
-            <div>
-              <dt className="font-medium">信息</dt>
-              <dd className="caption">常规读写与配置浏览记录</dd>
-            </div>
-          </dl>
-        </Card>
-      }
+      aside={<Card title="事件分级"><CategoryMix label="当前匹配事件" unit="条" items={
+        (["critical","warning","info"] as const).map(severity => ({
+          id: severity, label: sevLabel[severity], value: filtered.filter(e => e.severity === severity).length,
+          color: severity === "critical" ? "var(--state-error-fg)" : severity === "warning" ? "var(--state-paused-fg)" : "var(--tier0-cat-2)",
+        }))
+      }/></Card>}
     >
       <Card
         flush
@@ -546,11 +501,11 @@ export function SceneAuditTimeline() {
               value={type}
               onChange={setType}
               items={[
-                { key: "all", label: "全部", count: auditEvents.length },
+                { key: "all", label: "全部", count: inRange.length },
                 ...(["critical", "warning", "info"] as Severity[]).map((s) => ({
                   key: s,
                   label: sevLabel[s],
-                  count: auditEvents.filter((e) => e.severity === s).length,
+                  count: inRange.filter((e) => e.severity === s).length,
                 })),
               ]}
             />
@@ -568,11 +523,7 @@ export function SceneAuditTimeline() {
                 aria-label="时间范围"
                 value={range}
                 onChange={(v) => setRange(String(v))}
-                options={[
-                  { value: "7d", label: "近 7 天" },
-                  { value: "30d", label: "近 30 天" },
-                  { value: "90d", label: "近 90 天" },
-                ]}
+                options={["全部日期","今天","昨天"].map(day => ({value: day, label: day}))}
                 className="w-28"
               />
             </>
@@ -646,6 +597,7 @@ export function SceneAuditTimeline() {
                 onClick={() => {
                   setQuery("");
                   setType("all");
+                  setRange("全部日期");
                 }}
               >
                 清除筛选
@@ -669,21 +621,21 @@ const providers = [
     name: "App Builder",
     spend: 1280,
     tokens: 4.1,
-    color: "#73b200",
+    color: "var(--color-chart-1)",
   },
   {
     id: "p2",
     name: "UNS Agent",
     spend: 1065,
     tokens: 3.2,
-    color: "#1d4ed8",
+    color: "var(--color-chart-2)",
   },
   {
     id: "p3",
     name: "Anchor",
     spend: 702,
     tokens: 2.4,
-    color: "#7c3aed",
+    color: "var(--color-chart-3)",
   },
 ];
 const DAY = 3;
@@ -742,6 +694,15 @@ export function SceneAgentSpend() {
             unit="¥"
             icon={<Coins />}
             trend={{ direction: "up", label: "+12%", intent: "negative" }}
+            footer={
+              <ProgressBar
+                percent={used}
+                size="sm"
+                showInfo={false}
+                alarmThreshold={90}
+                label="预算占用"
+              />
+            }
           />
           <StatCard label="月度预算" value={budget} unit="¥" icon={<Gauge />} />
           <StatCard
@@ -749,14 +710,13 @@ export function SceneAgentSpend() {
             value={Math.max(0, 100 - used)}
             unit="%"
             icon={<AlertCircle />}
-            tone={used > 80 ? "error" : used > 60 ? "paused" : "running"}
+            tone={used >= 90 ? "error" : "running"}
           />
           <StatCard
             label="Token 用量"
             value={providers.reduce((s, p) => s + p.tokens, 0)}
             unit="M"
             icon={<Activity />}
-            tone="info"
           />
         </>
       }
@@ -837,7 +797,7 @@ export function SceneAgentSpend() {
             <span className="text-sm font-medium tabular-nums">{used}%</span>
           }
         >
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+          <div className="flex h-[var(--progress-thickness)] w-full overflow-hidden rounded-full bg-[var(--progress-track)]">
             {providers.map((p) => (
               <span
                 key={p.id}

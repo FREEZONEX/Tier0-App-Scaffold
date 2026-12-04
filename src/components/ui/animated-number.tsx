@@ -15,8 +15,8 @@ export interface AnimatedNumberProps {
   className?: string;
 }
 
-/** Intl accepts at most 100, but beyond 20 digits a float carries no meaning. */
-const MAX_FRACTION_DIGITS = 20;
+// Prefer scientific notation once a fixed-point readout would exceed 20 decimals.
+const FIXED_DECIMAL_LIMIT = 20;
 
 /**
  * Number of decimal places needed to print `n` without rounding it, e.g.
@@ -27,7 +27,7 @@ export function fractionDigitsOf(n: number): number {
   const [mantissa, exponent] = Math.abs(n).toString().split("e");
   const decimals = mantissa.split(".")[1]?.length ?? 0;
   const shift = exponent ? -Number(exponent) : 0;
-  return Math.min(MAX_FRACTION_DIGITS, Math.max(0, decimals + shift));
+  return Math.max(0, decimals + shift);
 }
 
 /**
@@ -42,10 +42,15 @@ export function formatAnimatedNumber(
   format?: Intl.NumberFormatOptions,
   locale?: string,
 ): string {
+  if (fractionDigitsOf(shown) > FIXED_DECIMAL_LIMIT &&
+      precisionOf.some((value) => fractionDigitsOf(value) > FIXED_DECIMAL_LIMIT)) {
+    if (format) return shown.toLocaleString(locale, format);
+    return shown.toLocaleString(locale, { notation: "scientific", maximumSignificantDigits: 17 });
+  }
   const minimum = format?.minimumFractionDigits ?? 0;
   const maximum =
     format?.maximumFractionDigits ??
-    Math.max(minimum, ...precisionOf.map(fractionDigitsOf));
+    Math.max(minimum, ...precisionOf.map((value) => Math.min(FIXED_DECIMAL_LIMIT, fractionDigitsOf(value))));
   return shown.toLocaleString(locale, {
     ...format,
     maximumFractionDigits: maximum,
@@ -81,13 +86,19 @@ export function AnimatedNumber({
     if (from === value) return;
     setRollStart(previousTarget);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const span = reduce ? 0 : Math.max(0, Math.min(200, duration));
+    if (reduce) {
+      fromRef.current = value;
+      setShown(value);
+      setRollStart(value);
+      return;
+    }
+    const span = Math.max(0, Math.min(200, duration));
     const start = performance.now();
     const tick = (now: number) => {
       const t = span <= 0 ? 1 : Math.min(1, (now - start) / span);
       const eased = 1 - Math.pow(1 - t, 3);
       // Land on the exact value: `from + (value - from)` can drift in floats.
-      const next = t >= 1 ? value : from + (value - from) * eased;
+      const next = t >= 1 ? value : from * (1 - eased) + value * eased;
       fromRef.current = next;
       setShown(next);
       if (t < 1) frameRef.current = requestAnimationFrame(tick);
