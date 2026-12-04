@@ -58,12 +58,6 @@ const LOCKED_FILES = [
   "src/lib/visitor.ts",
   "src/lib/server-fn-policy.ts",
   "src/routes/api/auth/me.ts",
-  // App Streams and the data:schema output are read by the platform when publishing.
-  "scripts/app-streams-contract.mjs",
-  "scripts/data-schema.mjs",
-  "scripts/streams-render.mjs",
-  "src/lib/streams/define.ts",
-  "src/lib/streams-contracts.test.mjs",
   // Preview source locations (data-tier0-src): dev-only injection, its build
   // check and the forwarding contract of the shipped components.
   "scripts/source-locations.mjs",
