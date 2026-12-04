@@ -190,50 +190,28 @@ Hard invariants:
 
 ## App Data
 
-Business data lives in Tier0 UNS data tables (collections) of the workspace;
-the App links the tables it uses through its data policy. There is no SQL
-database, ORM, connection string, migration or `db:push` step. Every table has
-a **draft face** and a **published face**: Preview, the tier0 MCP and draft
-Streams only touch draft data; the published App and published Streams use
-published data. The App key decides the face; App code never chooses one.
-Publishing ships structure only, never draft records. The full API, limits,
-examples, error codes and tier0 MCP operations are in `docs/app-data.md`; read
-it before data work. Rules that always hold:
+Business data lives in Tier0 UNS collections owned by this App. There is no
+SQL database, ORM, connection string, migration or `db:push` step. Preview and
+the deployed App use the **same** collections and the same records. The full
+API, limits, examples, error codes and tier0 MCP operations are in
+`docs/app-data.md`; read it before data work. Rules that always hold:
 
-- Declare **every** table the App uses in `src/data/collections.ts` with
-  `defineCollection({ alias, access, name, directoryPath, schema, ... })` and
-  list it in `collections`. `access` is `"readwrite"` (the default: ensure
-  creates the table when the alias is not linked yet, links it to this App
-  read/write, and only ever widens it safely) or `"read"` (a read link to an
-  existing table: ensure only checks that the table has the declared fields,
-  never changes it). A read declaration never has `seed` or `indexes` (the
-  SDK rejects both) and its writes fail locally with `COLLECTION_READ_ONLY`
-  (403); declare only the fields the App reads. Storage schemas use the
-  supported Zod subset only; `npm run build` fails with the replacement for
-  anything else. Never declare `_id` / `_meta`, and never hard-code a physical
-  `collectionId` in App source code; time-series `sample*` calls use
-  `await data.resolveCollectionId(<declaration>)`.
-- A declaration is not a grant. Links (read or readwrite) live in the App data
-  policy, keyed by the same alias. A read declaration nobody linked yet fails
-  with `COLLECTION_UNBOUND` (503; the legacy undeclared `{ alias }` form says
-  `EXTERNAL_COLLECTION_UNBOUND`, treat both as "not linked"): show a clear
-  "data source not linked yet" empty state and ask the user to link an
-  existing table in App settings → Data; the client checks again every 30 s.
-  A readwrite alias whose name already exists in that folder fails with
-  `NAME_IN_USE`: pick another name or ask the user to link the existing table;
-  never guess a binding.
-- Preview never writes published data, under any grant
-  (`PREVIEW_PUBLISHED_WRITE_DENIED`). Only for a read link the user may turn
-  on "preview reads published data"; Preview then reads the published face,
-  still read-only.
-- A table only this App links read/write is exclusive: ensure widens it
-  automatically. A table other Apps also link read/write is shared: a
-  widening comes back as `needsConfirmation`, and Preview fails calls on that
-  alias with `SCHEMA_CONFIRMATION_REQUIRED` (409, with the affected Apps and a
-  `requestId`) until the user confirms. Ask the user to confirm it with
-  `tier0_schema_confirm` (it always asks them; you cannot confirm yourself),
-  then retry. Do not rename the alias or copy the table to get around it.
-  Narrowing a shared table is the user's job in the UNS console.
+- Declare every App-owned collection (`directoryPath`, Zod storage schema, indexes, `seed`) in
+  `src/data/collections.ts` and list it in `collections`. Storage schemas use
+  the supported Zod subset only; `npm run build` fails with the replacement
+  for anything else. Never declare `_id` / `_meta`.
+- External authorized collections (owned by the workspace or another App) are
+  **never** added to `src/data/collections.ts` and must **never** hard-code a
+  physical `collectionId` UUID in App source code. Always assign a stable
+  `alias` in the App data policy grant (unique per App, case-insensitive, never
+  colliding with an owned collection alias) and access records through
+  `data.collection({ alias: "<context.alias>", schema? })` (and time-series
+  `sample*` calls through `await data.resolveCollectionId({ alias: "<context.alias>" })`).
+  The SDK resolves `{ alias }` via `/uns/app/context`, never calls `ensure` or
+  `seed`, refreshes on admin rebind without restart, and throws `DataError`
+  with `code: "EXTERNAL_COLLECTION_UNBOUND"` (HTTP 503) when unbound or
+  revoked; handle that code in the UI with a clear "data source not bound yet"
+  empty state instead of crashing.
 - `indexes` holds only genuine business unique keys and TTL — omit it by
   default. All indexes share the workspace's 500-index physical quota (each
   unique key uses 1, a business-field TTL uses 2, archived collections keep
@@ -255,13 +233,9 @@ it before data work. Rules that always hold:
   uses its business hierarchy. See `docs/app-data.md` for path limits and examples.
   New collections without a path fail; an existing alias stays in place even
   when its declaration changes. Do not move data or change access to tidy folders.
-- Seed (readwrite declarations only): fixed `_id`s, coherent across lifecycle
-  states, written **once** into the draft face when the table is created;
-  editing `seed` never reseeds. The published face starts empty and never
-  receives `seed` or draft records, including on the first publish. The
-  Builder data panel resets draft data to the current `seed`
-  (`npm run data:schema -- --seeds`); resetting a shared table's draft data
-  needs the user's confirmation. Never insert baseline data from services.
+- Seed: fixed `_id`s, coherent across lifecycle states, written **once** when a
+  collection is created; editing `seed` never reseeds. Never insert baseline
+  data from services.
 - Model documents, not tables, and keep the collection set lean: embed bounded
   child items, approval/status history, notes and per-record details inside the
   parent document, and keep static code tables/enums in code rather than
@@ -544,26 +518,26 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   (`/apps/dev-credentials/create`, setting `TIER0_API_HOST`,
   `TIER0_WORKSPACE_ID`, `TIER0_APP_ID`, `TIER0_API_KEY`, and `PREVIEW_USER_ID`,
   plus optional `PREVIEW_USER_ROLE` for local RBAC testing). Pure local
-  `npm run dev` loads `.env` / `.env.local` automatically into `process.env`
-  (preserving host env vars and ignoring `TIER0_RUNTIME`). That key accesses
-  this App's **draft data** only
-  (`ensure` and draft record reads/writes; published writes,
-  `schema:replace`/`archive`/`restore`, files, members, notifications, and
-  Streams are blocked with 403). Never set `TIER0_RUNTIME` locally
-  (platform-only; leaving it unset makes `appTopic()` throw to block local
-  cluster MQTT), and never commit `.env*` files, keys, or secrets (git pushes
-  are scanned across all new blobs). App AI (`tier0Model()`) is unavailable
-  locally (503 `HttpError`) because the platform never issues workspace LLM
-  keys to local machines.
+  `npm run dev` (or `npm run dev:local`) loads `.env` / `.env.local`
+  automatically into `process.env` (preserving host env vars and ignoring
+  `TIER0_RUNTIME`). That key accesses this App's collections and records only
+  (`dataAppContext`, `ensure`, discovery/catalog, and record/sample
+  reads/writes; local development, Preview, and the deployed App share the same
+  collections and records); `schema:replace`/`archive`/`restore`, files,
+  members, notifications, Sources, and Streams are blocked with 403. Never set
+  `TIER0_RUNTIME` locally (platform-only; leaving it unset makes `appTopic()`
+  throw to block local cluster MQTT), and never commit `.env*` files, keys, or
+  secrets (git pushes are scanned across all new blobs). App AI (`tier0Model()`)
+  is unavailable locally (503 `HttpError`) because the platform never issues
+  workspace LLM keys to local machines.
 - Scripts and App code call the platform through the SDK, never with a
   hand-written `fetch` / `curl` to `TIER0_API_HOST`.
 - Every App has the same fixed platform capabilities: members, notifications
   (send), files, Stream requests and Stream messages, and the workspace LLM
   (see AI Features), bounded by the workspace plan. Nothing is configured or
   approved per App and there is no permission request to file from code.
-- Data: the App uses the data tables linked to it, read or readwrite (readwrite
-  includes delete), each declared in `src/data/collections.ts` with the
-  matching `access`. For task-required access to existing tables, built-in Builder uses its
+- Data: the App accesses its own collections and external collections granted
+  to it. For task-required access to existing collections, built-in Builder uses its
   injected management identity and the installed SDK grant workflow. Verify the
   real target App and collection in the same workspace; use only required access.
   Read the current policy, apply incremental `changes` with `expectedRevision`,
@@ -664,61 +638,6 @@ credential, browser-side platform call or synthesized identity. Persisted
 business data stays in `@/lib/data` (with `useRecordChanges` for live
 updates). Usage: `docs/platform-integration.md`, "App Stream requests and
 messages".
-
-### This App's own Streams
-
-Stream logic that belongs to this App (approvals, scheduled jobs on its
-records) is declared in code, not created by hand:
-
-- One file per Stream, `src/streams/<name>.ts`, default-exporting
-  `defineStream({ name, description?, script: { code, timeoutMs }, extensions? })`
-  from `src/lib/streams/define.ts`, listed in `streams` in
-  `src/streams/index.ts`. `name` matches `^[a-z][a-z0-9_-]{0,62}$` and the
-  file name. No `sources` / `sourceBindings`: device data comes from
-  workspace Streams.
-- Name tables only as `{{collection:<alias>}}` with an alias declared in
-  `src/data/collections.ts` (any `access`), e.g.
-  `api.uns.use({ collectionId: "{{collection:work_orders}}", access: "write" })`.
-  An undeclared alias is `STREAM_COLLECTION_ALIAS_UNKNOWN`. A table declared
-  `access: "read"` is opened with `access: "read"` only; writing it is
-  `STREAM_WRITES_READ_COLLECTION`. Never write a collection ID or a request
-  code (`stream.<32 hex>`) anywhere in `src/`: draft and published Streams
-  have different ones.
-- App server code calls an entry by name:
-  `client.streams.requests.use({ stream: "<name>", entry: "<entry id>" })`.
-  The SDK looks the code up in `TIER0_STREAM_REQUEST_CODES`, which the
-  platform injects; `STREAM_REQUEST_ENTRY_UNMAPPED` means the Stream or entry
-  is not deployed in this environment yet (or Preview was not restarted).
-- You deploy only the draft Stream, through the tier0 MCP: ensure the tables
-  with `npm run data:schema` output, read this App's `dataAppContext`
-  (it returns each table's draft face, or the published face of a read link
-  with "preview reads published data"), render with
-  `npm run streams:render -- <name> --collections <dataAppContext response>`
-  (an `{alias: id}` map or the ensure response work too), create or update
-  the Stream with the rendered `program`, deploy it, grant its entries to
-  this App, then restart Preview. Never create, deploy or change the
-  published Stream: every publish deploys it from `src/streams/` against the
-  published faces before the new web version goes live. Streams you create
-  by hand are not published.
-- Draft Streams cannot publish business messages: topics are shared by
-  the whole workspace, so a draft Stream would reach published
-  subscribers. Deploying a draft Stream that declares
-  `api.stream.messages.use({ topic, access: "publish" })` fails with
-  `PREVIEW_EXTERNAL_WRITE_DENIED`; subscribing works. Do not rely on
-  publishing in Preview and do not try to work around the refusal: put
-  message publishing in its own Stream so the rest stays testable in
-  Preview, tell the user that publishing is verified only after publishing
-  the App, and check it there.
-- Entries and their inputs/outputs only grow: the previous web version keeps
-  calling the new Stream while the new one builds. Add fields; never rename
-  an entry or change a field's meaning. To remove an entry, first stop
-  calling it; then delete it in a change that adds nothing else to that
-  Stream. Publishing keeps the old Stream for one release and removes the
-  entry on the next; adding and removing entries of one Stream in the same
-  release blocks the publish. Removing a whole declaration likewise waits one
-  release, then disables it.
-- `npm run data:schema` and `npm run build` reject declarations that break
-  these rules.
 
 ## AI Features
 

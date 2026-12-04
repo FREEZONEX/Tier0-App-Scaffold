@@ -1,68 +1,0 @@
-{
-  "description": "Canonical JSON: keys by UTF-16 code units (U+1F600 sorts before U+FFFF), no whitespace, JSON.stringify numbers (1e21, 0.1, -0 -> 0, 1.5e-7) and strings (no HTML escaping; U+2028 and non-ASCII unescaped; control characters as \\u00XX).",
-  "definition": {
-    "name": "canon",
-    "script": {
-      "timeoutMs": 30000,
-      "code": "x"
-    },
-    "extensions": {
-      "b": 1,
-      "a": [
-        3,
-        1,
-        2
-      ],
-      "Z": true,
-      "é": 0.1,
-      "😀": 1e+21,
-      "￿": 0,
-      "small": 1.5e-7,
-      "big": 12345678901234567000,
-      "html": "<a href=\"x\">&</a>",
-      "sep": "  ",
-      "ctrl": "\u0001\t\n",
-      "quote": "\"\\/",
-      "nested": {
-        "y": null,
-        "x": [],
-        "w": {}
-      }
-    }
-  },
-  "collections": {},
-  "canonical": "{\"extensions\":{\"Z\":true,\"a\":[3,1,2],\"b\":1,\"big\":12345678901234567000,\"ctrl\":\"\\u0001\\t\\n\",\"html\":\"<a href=\\\"x\\\">&</a>\",\"nested\":{\"w\":{},\"x\":[],\"y\":null},\"quote\":\"\\\"\\\\/\",\"sep\":\"  \",\"small\":1.5e-7,\"é\":0.1,\"😀\":1e+21,\"￿\":0},\"name\":\"canon\",\"script\":{\"code\":\"x\",\"timeoutMs\":30000}}",
-  "digest": "c62d747f5f7e60a1343d5fff22ffa22a67ba25cd18e425684856ffdb4157c612",
-  "rendered": {
-    "name": "canon",
-    "script": {
-      "timeoutMs": 30000,
-      "code": "x"
-    },
-    "extensions": {
-      "b": 1,
-      "a": [
-        3,
-        1,
-        2
-      ],
-      "Z": true,
-      "é": 0.1,
-      "😀": 1e+21,
-      "￿": 0,
-      "small": 1.5e-7,
-      "big": 12345678901234567000,
-      "html": "<a href=\"x\">&</a>",
-      "sep": "  ",
-      "ctrl": "\u0001\t\n",
-      "quote": "\"\\/",
-      "nested": {
-        "y": null,
-        "x": [],
-        "w": {}
-      }
-    }
-  },
-  "renderedCanonical": "{\"extensions\":{\"Z\":true,\"a\":[3,1,2],\"b\":1,\"big\":12345678901234567000,\"ctrl\":\"\\u0001\\t\\n\",\"html\":\"<a href=\\\"x\\\">&</a>\",\"nested\":{\"w\":{},\"x\":[],\"y\":null},\"quote\":\"\\\"\\\\/\",\"sep\":\"  \",\"small\":1.5e-7,\"é\":0.1,\"😀\":1e+21,\"￿\":0},\"name\":\"canon\",\"script\":{\"code\":\"x\",\"timeoutMs\":30000}}",
-  "renderedDigest": "c62d747f5f7e60a1343d5fff22ffa22a67ba25cd18e425684856ffdb4157c612"
-}

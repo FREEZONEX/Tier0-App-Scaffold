@@ -10,8 +10,7 @@ alignment first — update `package.json` and `package-lock.json` together, adap
 affected calls and verify the build; honor an explicit user request to keep a
 version). It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
-only employee visitors, and adds read / readwrite table declarations over the
-draft / published table faces (Backend `collection-faces/1`). The lockfile records its registry URL and
+only employee visitors. The lockfile records its registry URL and
 integrity, and tests check both; installation alone does not prove a live
 deployment.
 For local verification before SDK publication, install the exact SDK
@@ -616,21 +615,23 @@ dedicated local development Key and `.env` from Tier0 MCP
 `TIER0_WORKSPACE_ID`, `TIER0_APP_ID`, `TIER0_API_KEY`, and `PREVIEW_USER_ID`
 (plus an optional commented `PREVIEW_USER_ROLE` for local RBAC testing):
 
-- **Automatic `.env` loading under local `npm run dev`**: when running
-  `vite dev` outside a platform session (`TIER0_RUNTIME` unset), `vite.config.ts`
-  loads `.env` / `.env.local` via Vite's `loadEnv` and populates unset keys into
-  `process.env` before `devFrontDoor()` runs (so `npm run dev` works directly
-  without manually sourcing `.env`). Host environment variables always take
-  precedence, `vite build` never loads `.env` into `process.env`, and
-  `TIER0_RUNTIME` is explicitly ignored even if present in `.env`.
-- **Draft data only**: the dedicated local development Key is a preview-scoped
-  App credential (`usage_type=local_dev`, requires `app.env-split` enabled and
-  fails closed with 403 if disabled). The gateway allowlist permits only this
-  App's draft data operations (`dataAppContext`, `ensure`, draft record/sample
-  reads and writes, plus read-only published reads when a `read` link enables
-  `previewReadsPublished`). Published writes, `schema:replace` / `archive` /
-  `restore`, files, members, notifications, Sources, and Streams are blocked
-  with 403 (`local_dev_key_route_forbidden`).
+- **Automatic `.env` loading under local `npm run dev` / `npm run dev:local`**:
+  when running `vite dev` outside a platform session (`TIER0_RUNTIME` unset),
+  `vite.config.ts` loads `.env` / `.env.local` via Vite's `loadEnv` and
+  populates unset keys into `process.env` before `devFrontDoor()` runs (so
+  `npm run dev` and `npm run dev:local` work directly without manually sourcing
+  `.env`). Host environment variables always take precedence, `vite build`
+  never loads `.env` into `process.env`, and `TIER0_RUNTIME` is explicitly
+  ignored even if present in `.env`.
+- **Scoped to this App's collections and records only**: the dedicated local
+  development Key (`usage_type=local_dev`, bound to this App with a TTL) is
+  restricted by the gateway allowlist to this App's collection/record
+  operations (`dataAppContext`, `appCollectionsEnsure`, `dataDiscover`,
+  `collectionDescribe`, `catalog`, and record/sample reads and writes). Local
+  development, Preview, and the deployed App share the same collections and
+  records. `schema:replace` / `archive` / `restore`, files, members,
+  notifications, Sources, and Streams are blocked with 403
+  (`local_dev_key_route_forbidden`).
 - **Do not set `TIER0_RUNTIME`**: it is platform-only. Leaving it unset lets
   `@tier0/sdk-v2/data` follow `NODE_ENV !== "production"` preview behavior and
   ensures `appTopic()` throws outside Preview and deployments so local runs
@@ -750,42 +751,34 @@ door holds a request for up to 15 seconds while the App starts.
 Workspace
   ├─ App (APP_ID = agent-platform App UUID)
   │    ├─ App API key                      <- issued by the platform, in the App's process as TIER0_API_KEY
-  │    └─ App data policy (UNS)            <- links: alias → table, read | readwrite
+  │    └─ App data policy (UNS)            <- grants: own collections + authorized external collections
   └─ UNS
        └─ North Plant                     <- verified business scope, shared directory
             ├─ Assembly Line 1
             │    └─ MES                    <- App/module directory within that scope
-            │         └─ table work_orders       <- published face + draft face
-            └─ table quality_records       <- plant-wide data at the common ancestor
+            │         └─ collection work_orders  <- ownerAppId = APP_ID
+            └─ collection quality_records  <- plant-wide data at the common ancestor
 ```
 
-Data tables belong to the workspace; an App uses the tables linked to it.
-Every table the App uses is declared in `src/data/collections.ts` with its
-`access` (`readwrite` by default, or `read`); a declaration is not a grant.
-A readwrite declaration whose alias is not linked yet creates the table under
-its `directoryPath` from the workspace root (the backend reuses or creates
-those business directories) and links it to this App read/write in the same
-transaction; the platform shows which App created a table, but that confers
-nothing. A read declaration never creates or changes a table. Every table has a
-published face and a draft face: Preview (the App's preview key) works on the
-draft face, the published App on the published face, and the App key decides
-which, so the App never hard-codes an ID. Preview never writes published data;
-a read link may let Preview read it when the user turns on "preview reads
-published data". Widening a table other Apps also link read/write waits for the
-user's confirmation. Before linking an existing table or changing a link, follow
-the incremental Builder grant workflow in `AGENTS.md`. A link or its removal
-applies from the next request. The diagram assumes
+Each App owns the collections it ensures (`ownerAppId = APP_ID`). Every new
+collection declares a `directoryPath` from the workspace root; the backend
+reuses or creates those business directories and grants the collection to the
+App in the same transaction (`record:read`, `record:write`, plus `record:delete`
+when the key holds `uns.delete`). The App accesses granted external collections
+through `data.collection({ collectionId })`. Before linking an external
+collection or expanding access, follow the incremental Builder grant workflow in
+`AGENTS.md`. A grant or its removal applies from the next request. The diagram assumes
 its business scopes are verified; its names are examples, not defaults. An
 App/module directory such as MES is valid within the known factory/line scope, and shared data
 belongs at a suitable common ancestor. Use only known, meaningful levels;
 do not force five levels or default to a root-level App container.
 
-Directories are shared business structure, not App resources. Links are
-independent of location. Ensure preserves the location and name of an existing
-alias; moving or renaming an existing table requires a separate authorized
-metadata operation. Moving an App to the trash only stops its credentials;
-deleting it for good unlinks its tables (the last read/write App may choose to
-soft-delete a table) and never reclaims shared business directories.
+Directories are shared business structure, not App-owned resources. Collection
+ownership and grants remain independent of location. Ensure preserves the
+location and name of an existing alias; moving or renaming an existing
+collection requires a separate authorized metadata operation. Preview and the
+deployed App use the same App key and therefore the same collections and
+records. Deleting the App does not reclaim shared business directories.
 
 ### App Container Startup
 
