@@ -283,6 +283,18 @@ summaries stay out of page content. Shell `defaultModules` starts empty; declare
 real workspace routes through `defineNavigationModules`, using one unique href
 per clickable leaf. Do not create an Overview module unless the product needs one.
 
+Use module keys to look up group and item labels in a `defineCopy` table.
+Resolve labels with `useCopy` when rendering, after visibility and permission
+filtering. Use those labels for desktop and mobile navigation, collapsed
+tooltips, accessible names, and the group and destination names in search.
+For example, the same `inspections` destination can display “巡检计划” or
+“Inspection plans”. Keep its key, href and actions stable across locales.
+
+Provide labels for every supported App locale in new navigation. When adapting
+older navigation, use the original label until a translation is available.
+Switching the App locale updates visible labels and search matches in place,
+preserving the selected route, expanded groups and unsaved page input.
+
 ## Product copy and language
 
 The App shows its UI in the platform's language when the platform embeds it

@@ -590,9 +590,11 @@ Product copy and language):
 - Never reload, remount, re-key, `router.invalidate()` or re-navigate to
   change language; unsaved input must survive a switch. `LocaleProvider` in
   `__root.tsx` owns the language; do not add another.
+- Render navigation labels in the current App locale for top-level items,
+  groups and nested items. Use the same labels for the sidebar, collapsed
+  menus, accessible names and navigation search (see `docs/ui-rules.md`).
 - Business data (record values, names users typed) is shown as stored, not
-  translated. `APP_NAME`, navigation labels and role labels stay in
-  `APP_DEFAULT_LOCALE`.
+  translated. `APP_NAME` and role labels stay in `APP_DEFAULT_LOCALE`.
 
 `APP_ID` is a platform-owned runtime identifier: the agent-platform App UUID,
 injected into Preview and deployed runs. Never hard-code, rename, or surface
