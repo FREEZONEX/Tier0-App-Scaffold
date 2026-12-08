@@ -2,8 +2,13 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` is pinned to `0.22.0` in
-`package.json`. It keeps the 0.10.1 data and platform contracts, accepts Stream
+The unified `@tier0/sdk-v2` defaults to `0.22.0` in
+`package.json` (an exact npm release; keep the installed version unless a task,
+bug fix or scaffold alignment requires a newer compatible release, in which case
+you may upgrade `@tier0/sdk-v2` directly without requiring a full scaffold
+alignment first — update `package.json` and `package-lock.json` together, adapt
+affected calls and verify the build; honor an explicit user request to keep a
+version). It keeps the 0.10.1 data and platform contracts, accepts Stream
 request contracts that omit both `sideEffect` and `idempotency`, and accepts
 only employee visitors, and adds read / readwrite table declarations over the
 draft / published table faces (Backend `collection-faces/1`). The lockfile records its registry URL and
@@ -201,9 +206,10 @@ SDK/runtime/API drift. Preserve API errors instead of converting them to `[]`.
 The no-role `allActiveMembers=1` state is distinct from no assigned members;
 do not silently substitute the entire Workspace or fabricate users.
 
-Existing Apps require the scaffold's exact `@tier0/sdk-v2` version, the
-matching lockfile and a managed preview restart. Upgrading a Skill or the default template alone
-does not modify an existing App.
+Existing Apps that need these member-picker capabilities must upgrade to a
+compatible `@tier0/sdk-v2` release (updating `package.json` and
+`package-lock.json` together) and restart the managed preview. Upgrading a
+Skill or the default template alone does not modify an existing App.
 
 ### App Stream requests and messages
 
@@ -449,10 +455,12 @@ the gateway maps each alias to a real model of the workspace:
 
 When unsure, use `default`. Any other alias throws (the type is
 `Tier0ModelAlias`). A string model id (`model: "openai/..."`) would go to the
-AI SDK's own global gateway, not the workspace; never use one. For local
-development export both variables in your shell (an OpenAI-compatible endpoint
-that knows both aliases, and a key of your own); never write them into
-`.env.example` or source.
+AI SDK's own global gateway, not the workspace; never use one. In local git
+development (Tier0 MCP `.env`), the platform never issues workspace LLM keys, so
+`tier0Model()` throws a 503 `HttpError` ("AI is not configured") locally. If you
+want to exercise AI against your own OpenAI-compatible endpoint locally, export
+both variables in your shell (never write them into `.env.example`, `.env`
+committed to git, or source).
 
 ```ts
 // src/services/ai/summary.ts — server only
@@ -502,6 +510,63 @@ The installed SDK is v7: read `node_modules/ai/docs` (for example
 v4–v6 examples (`system:`, `maxSteps`, `toDataStreamResponse`,
 `result.toUIMessageStreamResponse()`) no longer apply.
 
+### Attachments
+
+Files live in the platform File Storage; the App's key reads them on the
+server only. The browser gets a file through one App route that checks the
+visitor's App roles for the record that owns the file, answers 403 without
+access, and streams the file with `client.files` otherwise. Preview and
+download use the same route (`AttachmentUpload readOnly` and
+`FilePreview` / `ImagePreview` take its URL), so the permission check lives in
+one place; never hand File Storage paths or signed URLs to the browser, and a
+Workspace Owner or Builder identity is no substitute for the App role.
+
+```ts
+// src/routes/api/work-orders/$id.attachments.$fileId.ts
+import { createFileRoute } from "@tanstack/react-router";
+import { requireAuth } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import { HttpError, withErrors } from "@/lib/route-handlers";
+import { loadTier0Sdk } from "@/lib/tier0";
+import { getWorkOrderAttachment } from "@/services/work-orders";
+
+// Only these open inline; anything else downloads, so an uploaded HTML or
+// SVG file never runs on the App's origin.
+const INLINE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"]);
+
+/** RFC 5987 ext-value: encodeURIComponent leaves ' ( ) * unescaped. */
+const encodeFilename = (name: string) =>
+  encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+export const Route = createFileRoute("/api/work-orders/$id/attachments/$fileId")({
+  server: {
+    handlers: {
+      GET: withErrors(async ({ params, request }) => {
+        const user = await requireAuth();
+        if (!can(user.roles, "work_order.read")) throw new HttpError(403, "No access to this attachment");
+        // The service checks the file belongs to this work order and applies any per-record rule.
+        const file = await getWorkOrderAttachment(params.id, params.fileId);
+        const { createClient } = await loadTier0Sdk();
+        // Throws for a storage error (non-2xx); withErrors answers its status.
+        const stored = await createClient().files.download({ filePath: file.filePath }, { signal: request.signal });
+        const inline = INLINE_TYPES.has(file.contentType);
+        return new Response(stored.body, {
+          headers: {
+            "Content-Type": inline ? file.contentType : "application/octet-stream",
+            "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeFilename(file.name)}`,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+          },
+        });
+      }),
+    },
+  },
+});
+```
+
+On the page:
+`<AttachmentUpload readOnly value={attachments.map((a) => ({ uid: a.id, name: a.name, size: a.size, type: a.contentType, url: `/api/work-orders/${id}/attachments/${a.id}` }))} />`.
+
 ## Environment Variables
 
 There is no explicit mode switch. If a variable is missing, the app uses its
@@ -542,6 +607,40 @@ resolves to `local-app`, a placeholder that must never be treated as the app's
 identity; Preview and deployed runs always carry the platform value. Tier0 SDK
 variables are injected by the platform during deployment. Do not place them in
 `.env.example`, and do not generate application UI for end users to edit them.
+
+### Local Development (`.env` via Tier0 MCP)
+
+When developing an App locally through the Tier0 git workflow, obtain a
+dedicated local development Key and `.env` from Tier0 MCP
+(`/apps/dev-credentials/create`). The generated `.env` sets `TIER0_API_HOST`,
+`TIER0_WORKSPACE_ID`, `TIER0_APP_ID`, `TIER0_API_KEY`, and `PREVIEW_USER_ID`
+(plus an optional commented `PREVIEW_USER_ROLE` for local RBAC testing):
+
+- **Automatic `.env` loading under local `npm run dev` / `npm run dev:local`**:
+  when running `vite dev` outside a platform session (`TIER0_RUNTIME` unset),
+  `vite.config.ts` loads `.env` / `.env.local` via Vite's `loadEnv` and
+  populates unset keys into `process.env` before `devFrontDoor()` runs (so
+  `npm run dev` and `npm run dev:local` work directly without manually sourcing
+  `.env`). Host environment variables always take precedence, `vite build`
+  never loads `.env` into `process.env`, and `TIER0_RUNTIME` is explicitly
+  ignored even if present in `.env`.
+- **Draft data only**: the dedicated local development Key (`usage_type=local_dev`,
+  a preview-scoped App credential bound to this App with a TTL) is restricted
+  by the gateway allowlist to this App's draft data operations (`dataAppContext`,
+  `appCollectionsEnsure`, `dataDiscover`, `collectionDescribe`, `catalog`, and
+  draft record/sample reads and writes, plus read-only published reads when a
+  `read` link enables `previewReadsPublished`). Published writes,
+  `schema:replace` / `archive` / `restore`, files, members, notifications,
+  Sources, and Streams are blocked with 403 (`local_dev_key_route_forbidden`).
+- **Do not set `TIER0_RUNTIME`**: it is platform-only. Leaving it unset lets
+  `@tier0/sdk-v2/data` follow `NODE_ENV !== "production"` preview behavior and
+  ensures `appTopic()` throws outside Preview and deployments so local runs
+  cannot connect to cluster MQTT.
+- **No local workspace AI**: the platform never issues workspace LLM keys to
+  local machines; `tier0Model()` throws a 503 `HttpError` locally.
+- **Keep secrets out of git**: `.env*` is gitignored (`!.env.example` only).
+  Never commit `.env`, API keys, git tokens, or private keys; `git push` runs
+  secret scanning across all newly introduced blobs.
 
 ### Agent-registered visual assets
 

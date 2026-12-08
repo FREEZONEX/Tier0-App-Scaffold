@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Check, ChevronDown, CircleX, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { CheckboxIndicator } from "@/components/kit/ui/checkbox";
 import {
   CONTROL_PADDING_X,
@@ -383,6 +384,7 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
 
   return (
     <div
+      {...sourceProps(props)}
       ref={frameRef}
       className={cn(
         controlFrameClass({ size, status, variant, disabled, active: visible, fixedHeight: true }),

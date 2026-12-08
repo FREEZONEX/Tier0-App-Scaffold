@@ -24,6 +24,7 @@ export interface PopoverProps {
   onOpenChange?: (open: boolean) => void;
   /** click (default) · hover · manual (only `open` controls it). */
   trigger?: "click" | "hover" | "manual";
+  followPointer?: boolean;
   placement?: Placement;
   offset?: number;
   /** Panel width follows the trigger (true) or is at least as wide ("min"). */
@@ -57,6 +58,7 @@ export function Popover({
   defaultOpen = false,
   onOpenChange,
   trigger = "click",
+  followPointer = false,
   placement = "bottom-start",
   offset = 8,
   sameWidth = false,
@@ -69,6 +71,7 @@ export function Popover({
 }: PopoverProps) {
   const layerId = useId();
   const anchorRef = useRef<HTMLSpanElement>(null);
+  const pointer = useRef<DOMRect | null>(null);
   const floatingRef = useRef<HTMLDivElement>(null);
   const [isOpen, setOpen] = useControllableState(open, defaultOpen, onOpenChange);
   const visible = isOpen && !disabled;
@@ -78,6 +81,7 @@ export function Popover({
     anchorRef,
     floatingRef,
     placement,
+    pointerAnchor: followPointer ? pointer : undefined,
     offset,
     sameWidth,
   });
@@ -89,8 +93,9 @@ export function Popover({
     closeOnOutside: closeOnOutsideClick && trigger !== "manual",
     closeOnEscape,
     onDismiss: (reason) => {
+      hover.clearTimers();
       setOpen(false);
-      if (reason === "escape") anchorRef.current?.querySelector<HTMLElement>("button, [tabindex], a, input")?.focus();
+      if (reason === "escape" && trigger !== "hover") anchorRef.current?.querySelector<HTMLElement>("button, [tabindex], a, input")?.focus();
     },
   });
 
@@ -142,6 +147,16 @@ export function Popover({
     <>
       <span
         ref={anchorRef}
+        onPointerMoveCapture={followPointer ? event => {
+          pointer.current = event.pointerType === "mouse" ? new DOMRect(event.clientX, event.clientY, 0, 0) : null;
+        } : undefined}
+        onPointerDownCapture={followPointer ? event => {
+          pointer.current = new DOMRect(event.clientX, event.clientY, 0, 0);
+        } : undefined}
+        onKeyDownCapture={followPointer ? () => { pointer.current = null; } : undefined}
+        onFocusCapture={followPointer ? event => {
+          if (event.target.matches(":focus-visible")) pointer.current = event.target.getBoundingClientRect();
+        } : undefined}
         className={cn("inline-flex max-w-full", anchorClassName)}
         onClick={trigger === "click" && !disabled ? () => setOpen(!isOpen) : undefined}
         onMouseEnter={trigger === "hover" && !disabled ? hover.onEnter : undefined}

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { useControllableState } from "@/components/kit/ui/floating";
 
 export interface SwitchProps {
@@ -34,6 +35,7 @@ export function Switch({
   id,
   title,
   "aria-label": ariaLabel,
+  ...rest
 }: SwitchProps) {
   const [isOn, setOn] = useControllableState(checked, defaultChecked);
   const small = size === "sm";
@@ -42,6 +44,7 @@ export function Switch({
 
   return (
     <button
+      {...sourceProps(rest)}
       type="button"
       id={id}
       role="switch"

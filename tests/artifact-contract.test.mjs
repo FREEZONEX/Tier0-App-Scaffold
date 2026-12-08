@@ -23,3 +23,14 @@ test("the App stays on the platform's defaults for what v1 refuses", () => {
   assert.doesNotMatch(artifact, /^\s*image\s*=/mu);
   assert.doesNotMatch(artifact, /serve = "static"/u);
 });
+
+test("production build bundles via build:deploy without re-running full postbuild verification", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(pkg.scripts?.["build:deploy"], "vite build");
+  assert.equal(pkg.scripts?.build, "vite build");
+  assert.ok(pkg.scripts?.postbuild, "npm run build must keep postbuild verification for Builder and CI");
+  assert.match(
+    artifact,
+    /^args = \["sh", "-c", "npm ci && npm run build:deploy && npm prune --omit=dev"\]$/mu,
+  );
+});

@@ -15,7 +15,7 @@ read the named file **before** that kind of work:
 | Before you… | Read |
 |---|---|
 | declare/change collections, write services that touch records, add live updates, evolve a schema | `docs/app-data.md` |
-| build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md` |
+| build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md`（生成前勾选第四节走查） |
 | register or change roles | `docs/role-registration.md` |
 | use the Tier0 SDK, notifications, MQTT, files, env vars, scaffold version | `docs/platform-integration.md` |
 | add AI features (LLM calls, chat, agent tools) | `docs/platform-integration.md` ("Calling the workspace LLM") |
@@ -151,8 +151,9 @@ artifact.toml                  platform build/run contract
 Do not modify generated `src/routeTree.gen.ts`. Preserve `src/start.ts`,
 `src/router.tsx`, `src/lib/data/**`, Gateway/auth helpers, the health,
 manifest, auth and `api/uns/subscribe` routes, the root document structure,
-production entry, and existing Vite SSR policy unless the user explicitly asks
-for platform/runtime work.
+production entry, existing Vite SSR policy and the Preview source-locations
+plugin (`scripts/source-locations.mjs`) unless the user explicitly asks for
+platform/runtime work.
 
 Write temporary source copies, backups, and reports to `.tier0-output/` at the
 workspace root. It is not committed and is left out of source downloads.
@@ -425,6 +426,14 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   canvas; do not wrap it in a decorative `Card` / `PageCard`. Keep the single
   `page-shell` inset. Use another composition only when the
   user asks or the workflow does not fit, and record why.
+- Print with `PrintSheet` (import it from `@/components/kit/ui/print-sheet`,
+  not a kit barrel; A4, 12 mm margins, one page per record, nothing of the
+  surrounding page) or, for template printing, `PrintDialog`; never write
+  print CSS yourself. Show
+  attachments with `AttachmentUpload readOnly` (image and PDF preview,
+  download), each file served by one App route that checks the App role first.
+  See `docs/component-kit.md` → 打印与附件 and `docs/platform-integration.md`
+  → Attachments.
 - Wrap every ordinary `_app` workspace page in
   `<div className="page-shell ...">`; no second outer `px-*` / `py-*` layer.
   Station, review and monitor layouts own their spacing.
@@ -442,8 +451,11 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   `defaultErrorComponent`, so new pages need no `errorComponent` of their own.
 - Do not add a page-introduction subtitle that explains navigation or repeats
   the title. Shell `defaultModules` starts empty; declare real routes through
-  `defineNavigationModules`, one unique href per clickable leaf. Assign every
-  group and leaf a business-appropriate icon imported from `lucide-react`.
+  `defineNavigationModules`, one unique href per clickable leaf. Keep the
+  sidebar flat; use `children` only for 3+ related destinations in one
+  business area. Assign every group and leaf a business-appropriate icon
+  imported from `lucide-react`. Card header extras and row "处理" actions
+  use outline buttons, not green `TextButton`s.
 - Interactive pages remain usable at 375px without page-level overflow; wide
   tables own their horizontal scroll region and search/filter controls have a
   bounded width. Check affected pages at a real 375px viewport when browser
@@ -453,6 +465,12 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   `src/styles/globals.css`, no `tailwind.config.js` or second design system.
 - Never import `gallery/fixtures.ts` into an app; enabled inputs use white
   surfaces, gray fill only for disabled controls.
+- In Preview (`vite dev`) every JSX element of App code carries
+  `data-tier0-src="<path>:<line>:<column>"`. When the user picks an element in
+  the Preview, it reaches you with that location: open that line first. Never
+  write, read or style on `data-tier0-src`; production builds never have it.
+  When you change a shipped component's root element, keep its
+  `{...sourceProps(rest)}` (`src/lib/source-location.ts`).
 
 ## Tier0 SDK and Platform
 
@@ -461,11 +479,15 @@ work, then follow its nested domain Skill for the operation. The installed
 package's types and Skills describe this version; an SDK repository update
 alone neither upgrades the App nor refreshes platform-managed Skills.
 
-Use the installed `@tier0/sdk-v2` (pinned exactly in `package.json`;
-never change that dependency) for platform info (`tier0.system.info()`),
+Use `@tier0/sdk-v2` (exact version declared in `package.json`) for platform info (`tier0.system.info()`),
 workspace members (`tier0.members.listWorkspace`), App-scoped member pickers
 (`tier0.members.listApp({ appId: resolveAppId() })`), notifications, files and
-MQTT (`Tier0MQClient`, server only). Load it lazily inside the
+MQTT (`Tier0MQClient`, server only). Keep the installed version when no upgrade
+is needed or when the user asks to keep a specific version; when a feature, bug
+fix or scaffold alignment requires a newer compatible release, you may upgrade
+`@tier0/sdk-v2` directly without requiring a full scaffold alignment first —
+update `package.json` and `package-lock.json` together, adapt affected calls
+and verify the build. Load it lazily inside the
 server action through `@/lib/tier0` (`loadTier0Sdk()`, `loadTier0Mq()`); never
 top-level import or invoke it on SSR startup paths, and keep `vite.config.ts`
 `ssr.external: ["@tier0/sdk-v2", "mqtt"]`. App records use `@/lib/data`, not
@@ -517,6 +539,24 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   itself. Never read, copy, log or return it from App code, put it into
   `.env.example`, collections, pages or user-facing settings, or generate or
   hard-code a key.
+- **Local git development (external Agent)**: request a dedicated local
+  development Key and gitignored `.env` via Tier0 MCP
+  (`/apps/dev-credentials/create`, setting `TIER0_API_HOST`,
+  `TIER0_WORKSPACE_ID`, `TIER0_APP_ID`, `TIER0_API_KEY`, and `PREVIEW_USER_ID`,
+  plus optional `PREVIEW_USER_ROLE` for local RBAC testing). Pure local
+  `npm run dev` (or `npm run dev:local`) loads `.env` / `.env.local`
+  automatically into `process.env` (preserving host env vars and ignoring
+  `TIER0_RUNTIME`). That key accesses this App's **draft data** only
+  (`dataAppContext`, `ensure`, discovery/catalog, and draft record/sample
+  reads/writes, plus read-only published reads when a `read` link enables
+  `previewReadsPublished`); published writes, `schema:replace`/`archive`/
+  `restore`, files, members, notifications, Sources, and Streams are blocked
+  with 403. Never set
+  `TIER0_RUNTIME` locally (platform-only; leaving it unset makes `appTopic()`
+  throw to block local cluster MQTT), and never commit `.env*` files, keys, or
+  secrets (git pushes are scanned across all new blobs). App AI (`tier0Model()`)
+  is unavailable locally (503 `HttpError`) because the platform never issues
+  workspace LLM keys to local machines.
 - Scripts and App code call the platform through the SDK, never with a
   hand-written `fetch` / `curl` to `TIER0_API_HOST`.
 - Every App has the same fixed platform capabilities: members, notifications
@@ -578,9 +618,11 @@ Product copy and language):
 - Never reload, remount, re-key, `router.invalidate()` or re-navigate to
   change language; unsaved input must survive a switch. `LocaleProvider` in
   `__root.tsx` owns the language; do not add another.
+- Render navigation labels in the current App locale for top-level items,
+  groups and nested items. Use the same labels for the sidebar, collapsed
+  menus, accessible names and navigation search (see `docs/ui-rules.md`).
 - Business data (record values, names users typed) is shown as stored, not
-  translated. `APP_NAME`, navigation labels and role labels stay in
-  `APP_DEFAULT_LOCALE`.
+  translated. `APP_NAME` and role labels stay in `APP_DEFAULT_LOCALE`.
 
 `APP_ID` is a platform-owned runtime identifier: the agent-platform App UUID,
 injected into Preview and deployed runs. Never hard-code, rename, or surface

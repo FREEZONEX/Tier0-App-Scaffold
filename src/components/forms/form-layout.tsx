@@ -87,6 +87,8 @@ export interface LineItemSectionProps
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Let a table provide its own cell padding inside the section frame. */
+  flush?: boolean;
   children: ReactNode;
 }
 
@@ -94,6 +96,7 @@ export function LineItemSection({
   title,
   description,
   actions,
+  flush = false,
   children,
   className,
   ...props
@@ -107,7 +110,7 @@ export function LineItemSection({
         className,
       )}
     >
-      <div className="flex min-w-0 flex-col gap-3 border-b border-border bg-surface-inset px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-inset px-3 py-2.5">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold leading-6 text-foreground">
             {title}
@@ -120,7 +123,7 @@ export function LineItemSection({
         </div>
         {actions ? <div className="shrink-0">{actions}</div> : null}
       </div>
-      <div className="grid min-w-0 gap-3 p-4 [&>*]:min-w-0">{children}</div>
+      <div className={cn("grid min-w-0 gap-3 [&>*]:min-w-0", !flush && "p-4")}>{children}</div>
     </section>
   );
 }

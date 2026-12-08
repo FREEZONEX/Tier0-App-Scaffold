@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 /** Local preview fixtures only; applications supply their own persistence adapter. */
 export function useLocalData<T>(key:string, initial:T) {
  const [value,setValue]=useState<T>(()=>{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw) as T:initial;}catch{return initial;}});
- const update=useCallback((action:SetStateAction<T>)=>{const next=typeof action==='function'?(action as (v:T)=>T)(value):action;try{localStorage.setItem(key,JSON.stringify(next));setValue(next);}catch(error){console.error(error);toast.error('保存失败，请检查本地存储');}},[key,value]);
+ const update=useCallback((action:SetStateAction<T>)=>{const next=typeof action==='function'?(action as (v:T)=>T)(value):action;try{localStorage.setItem(key,JSON.stringify(next));setValue(next);return true;}catch(error){console.error(error);toast.error('保存失败，请检查本地存储');return false;}},[key,value]);
  return [value,update] as const;
 }
 export function downloadCsv(name:string,rows:Record<string,unknown>[]){

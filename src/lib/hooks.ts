@@ -1,8 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { isAppSleeping, onPageRuntime } from "@tier0/sdk-v2/page-runtime";
 import { isAppWaiting, requestJson } from "@/lib/utils";
+
+/** UI animation clock. Pass null to stop; rerenders keep the current cadence. */
+export function useIntervalTick(tick: () => void, delay: number | null) {
+  const onTick = useEffectEvent(tick);
+  useEffect(() => {
+    if (delay === null || !Number.isFinite(delay) || delay <= 0) return;
+    const timer = window.setInterval(() => onTick(), delay);
+    return () => window.clearInterval(timer);
+  }, [delay]);
+}
 
 export interface RequestResult<T> {
   /** Latest successful response, or null if no response yet. */

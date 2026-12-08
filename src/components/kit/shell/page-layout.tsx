@@ -4,6 +4,7 @@ import type { BackTarget } from "@/components/ui/back-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { FOCUS_FILL } from "@/lib/interaction";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 
 export interface PageContainerProps {
   /** Page title shown above the content card. */
@@ -19,9 +20,10 @@ export interface PageContainerProps {
 }
 
 /** PageContainer — standard workspace page frame: title row + content cards on the canvas. */
-export function PageContainer({ title, extra, back, children, fill = false, className }: PageContainerProps) {
+export function PageContainer({ title, extra, back, children, fill = false, className, ...rest }: PageContainerProps) {
   return (
     <div
+      {...sourceProps(rest)}
       className={cn(
         "page-shell flex flex-col gap-3",
         fill && "flex-1",

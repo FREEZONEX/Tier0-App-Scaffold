@@ -8,6 +8,8 @@ import { OverlayActionButton } from "@/components/overlays/overlay-frame";
 export interface FormDialogProps
   extends Omit<DialogProps, "children" | "footer"> {
   children: ReactNode;
+  /** Optional line count or total, aligned opposite the footer actions. */
+  summary?: ReactNode;
   submitLabel?: string;
   cancelLabel?: string;
   /**
@@ -23,6 +25,7 @@ export interface FormDialogProps
 
 export function FormDialog({
   children,
+  summary,
   submitLabel,
   cancelLabel,
   pending = false,
@@ -40,6 +43,7 @@ export function FormDialog({
       onOpenChange={onOpenChange}
       footer={
         <>
+          {summary != null && <div className="mr-auto self-center text-sm text-muted-foreground tabular-nums">{summary}</div>}
           <OverlayActionButton
             action={{ label: cancelLabel ?? uiText("cancel"), variant: "outline", disabled: pending }}
             onDefaultClick={() => onOpenChange(false)}

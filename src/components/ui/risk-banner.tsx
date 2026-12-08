@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 
 /**
  * RiskBanner — page-level summary of risk states in the data ("2 项物料即将
@@ -16,9 +17,18 @@ export interface RiskBannerProps {
 }
 
 const severityConfig = {
-  info: { icon: Info, tone: "state-info" },
-  warning: { icon: AlertTriangle, tone: "state-paused" },
-  error: { icon: OctagonAlert, tone: "state-error" },
+  info: {
+    icon: Info,
+    tone: "bg-state-info-wash text-foreground [&_svg]:text-state-info-fg",
+  },
+  warning: {
+    icon: AlertTriangle,
+    tone: "bg-state-paused-wash text-foreground [&_svg]:text-state-paused-fg",
+  },
+  error: {
+    icon: OctagonAlert,
+    tone: "bg-state-error-wash text-foreground [&_svg]:text-state-error-fg",
+  },
 } as const;
 
 export function RiskBanner({
@@ -26,10 +36,12 @@ export function RiskBanner({
   children,
   action,
   className,
+  ...rest
 }: RiskBannerProps) {
   const { icon: Icon, tone } = severityConfig[severity];
   return (
     <div
+      {...sourceProps(rest)}
       role="status"
       className={cn(
         "flex items-center gap-3 rounded-[4px] border-0 px-3 py-2.5",

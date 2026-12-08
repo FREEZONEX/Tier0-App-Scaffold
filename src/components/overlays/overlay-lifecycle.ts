@@ -15,6 +15,9 @@ export function overlayWidthClass(size: OverlaySize) {
   return widthBySize[size];
 }
 
+const openModal = '[role="dialog"][aria-modal="true"][data-state="open"]';
+const tabStops = 'a[href],button,input,select,textarea,summary,[contenteditable="true"],[tabindex]';
+
 export function useOverlayLifecycle({
   open,
   onOpenChange,
@@ -26,7 +29,6 @@ export function useOverlayLifecycle({
   initialFocusRef?: RefObject<HTMLElement | null>;
   closeOnEsc?: boolean;
 }) {
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // The open/close lifecycle must run exactly once per open, no matter how
@@ -43,8 +45,7 @@ export function useOverlayLifecycle({
   useEffect(() => {
     if (!open) return;
 
-    restoreFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const trigger = document.activeElement;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -56,9 +57,23 @@ export function useOverlayLifecycle({
     }, 0);
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || (event.key !== "Tab" && event.key !== "Escape")) return;
+      const panel = closeButtonRef.current?.closest(openModal);
+      const panels = document.querySelectorAll(openModal);
+      if (!panel || panel !== panels[panels.length - 1]) return;
       if (event.key === "Escape" && latestRef.current.closeOnEsc) {
         event.preventDefault();
         latestRef.current.onOpenChange(false);
+      }
+      // Nested portaled pickers own their Tab handling while focus is in the picker.
+      if (event.key !== "Tab" || !panel.contains(document.activeElement)) return;
+      const stops = Array.from(panel.querySelectorAll<HTMLElement | SVGElement>(tabStops))
+        .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert]")
+          && el.getClientRects().length > 0 && getComputedStyle(el).visibility === "visible");
+      const boundary = event.shiftKey ? stops[0] : stops.at(-1);
+      if (document.activeElement === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
       }
     }
 
@@ -68,7 +83,9 @@ export function useOverlayLifecycle({
       window.clearTimeout(focusTimeoutId);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
-      restoreFocusRef.current?.focus();
+      if (trigger?.isConnected && (trigger instanceof HTMLElement || trigger instanceof SVGElement)) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 

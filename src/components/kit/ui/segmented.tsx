@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { CONTROL_HEIGHT, type ControlSize } from "@/components/kit/ui/control-styles";
 import { useControllableState, useIsoLayoutEffect } from "@/components/kit/ui/floating";
 import type { OptionItem } from "@/components/kit/ui/types";
@@ -37,6 +38,7 @@ export function Segmented<V extends string | number = string | number>({
   disabled = false,
   className,
   "aria-label": ariaLabel,
+  ...rest
 }: SegmentedProps<V>) {
   const items = options.map(normalize);
   const [selected, setSelected] = useControllableState<V | undefined>(value, defaultValue ?? items.find((item) => !item.disabled)?.value);
@@ -68,14 +70,15 @@ export function Segmented<V extends string | number = string | number>({
 
   return (
     <div
+      {...sourceProps(rest)}
       ref={trackRef}
       role="radiogroup"
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
       className={cn(
-        "relative inline-flex max-w-full items-stretch gap-0.5 rounded-[4px] border border-border bg-muted/60 p-0.5",
+        "relative inline-flex max-w-full items-stretch gap-0.5 rounded-[4px] border border-border bg-muted/60 p-0.5 pointer-coarse:overflow-x-auto",
         CONTROL_HEIGHT[size],
-        block && "flex w-full",
+        block ? "flex w-full" : "w-fit",
         disabled && "pointer-events-none opacity-50",
         className,
       )}
@@ -83,7 +86,7 @@ export function Segmented<V extends string | number = string | number>({
       {thumb ? (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 bottom-0.5 rounded-[4px] bg-card shadow-sm ring-1 ring-border/60 transition-transform duration-[var(--motion-base)] ease-[var(--motion-spring)]"
+          className="absolute top-0.5 bottom-0.5 rounded-[4px] bg-card shadow-sm ring-1 ring-border/60 transition-transform duration-[var(--motion-base)] ease-[var(--motion-spring)] motion-reduce:transition-none"
           style={{ left: 0, transform: `translateX(${thumb.left}px)`, width: thumb.width }}
         />
       ) : null}
@@ -113,7 +116,7 @@ export function Segmented<V extends string | number = string | number>({
               trackRef.current?.querySelector<HTMLButtonElement>(`[data-segment-index="${next}"]`)?.focus();
             }}
             className={cn(
-              "relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] transition-colors outline-none focus-visible:bg-fill-hover focus-visible:text-foreground",
+              "relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] transition-colors outline-none focus-visible:bg-fill-hover focus-visible:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               ITEM_STYLE[size],
               block && "flex-1",
               isSelected ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",

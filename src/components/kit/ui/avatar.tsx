@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 
 const AVATAR_SIZE = {
   xs: { box: "size-5", icon: "size-3" },
@@ -25,7 +26,7 @@ export interface AvatarProps {
   className?: string;
 }
 
-export function Avatar({ name, src, size = "md", shape = "circle", title, className }: AvatarProps) {
+export function Avatar({ name, src, size = "md", shape = "circle", title, className, ...rest }: AvatarProps) {
   // Remember which URL failed, so a new URL (re-queried after expiry) is tried again.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const trimmed = name?.trim() ?? "";
@@ -33,6 +34,7 @@ export function Avatar({ name, src, size = "md", shape = "circle", title, classN
 
   return (
     <span
+      {...sourceProps(rest)}
       title={title ?? (trimmed || undefined)}
       aria-label={trimmed || undefined}
       className={cn(
@@ -76,11 +78,12 @@ export interface BadgeProps {
   className?: string;
 }
 
-export function Badge({ count = 0, max = 99, dot = false, showZero = false, children, color, title, className }: BadgeProps) {
+export function Badge({ count = 0, max = 99, dot = false, showZero = false, children, color, title, className, ...rest }: BadgeProps) {
   const hidden = !dot && count <= 0 && !showZero;
   const text = count > max ? `${max}+` : String(count);
   const indicator = hidden ? null : (
     <span
+      {...(children === undefined ? sourceProps(rest) : undefined)}
       title={title ?? (dot ? undefined : text)}
       className={cn(
         "inline-flex items-center justify-center whitespace-nowrap rounded-full font-medium tabular-nums text-white shadow-[0_0_0_1px_var(--card)]",
@@ -97,7 +100,7 @@ export function Badge({ count = 0, max = 99, dot = false, showZero = false, chil
 
   if (children === undefined) return indicator;
   return (
-    <span className="relative inline-flex shrink-0">
+    <span {...sourceProps(rest)} className="relative inline-flex shrink-0">
       {children}
       {indicator}
     </span>

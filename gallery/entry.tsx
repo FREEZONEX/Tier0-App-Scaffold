@@ -1,27 +1,19 @@
-import { TaskWorkspace } from './scenarios/task-workspace';
+import { MaterialListExample } from "./scenarios/material-list-example";
 import { AdvancedFilterDemo, KeywordSearchDemo } from './scenarios/list-search-demos';
 import { ViewEditorExample } from './scenarios/view-editor';
 import { AnchorNavigationExample, DropdownLayoutExample } from './scenarios/layout-controls';
-import {
-  SceneEmptyContrast,
-  SceneOpsMonitor,
-} from './scenarios/business-scenes';
-import {
-  SceneAgentSpend,
-  SceneAuditTimeline,
-  SceneWorkflowHub,
-} from './scenarios/template-scenes';
+import { SceneEmptyContrast } from './scenarios/business-scenes';
 import { SceneShell } from './scenarios/scene-shell';
 import { SESSION_EXPIRED_EVENT } from '@/lib/component-kit/api-client';
 import { ComponentKitProvider } from '@/components/kit/provider';
 import { adapter } from './fixtures';
 import {createRootRoute,createRouter,createMemoryHistory,RouterProvider} from '@tanstack/react-router';import {emptyDraft} from '@/components/editors/custom-fields/field-type-meta';
-import React,{useState,useRef}from'react';import{createRoot}from'react-dom/client';import{Plus,Settings,Search,Download,PenLine,Trash2}from'lucide-react';import{registry}from'./registry';import{Sample}from'./samples';import{options,fields,rows,sections,views,org,images}from'./fixtures';import{columnStatesFrom}from'@/lib/component-kit/list-columns';import{Button}from'@/components/ui/button';import{Toaster}from'@/components/toaster';import'./preview.css';
+import React,{useState,useRef}from'react';import{createRoot}from'react-dom/client';import{Plus,Settings,Search,Download}from'lucide-react';import{registry}from'./registry';import{Sample}from'./samples';import{options,fields,rows,sections,views,org,images}from'./fixtures';import{columnStatesFrom}from'@/lib/component-kit/list-columns';import{Button}from'@/components/ui/button';import{Toaster}from'@/components/toaster';import'./preview.css';
 (() => {
   const theme = new URLSearchParams(location.search).get('theme');
   document.documentElement.classList.toggle('dark', theme === 'dark');
 })();
-const sample=new URLSearchParams(location.search).get('sample')||'Input';const variants=new Set(["Shell", "ImpactPreviewDialog", "RecommendationAction", "ClientOnly", "AsyncView", "DataTable", "TableViewport", "TableCellText", "TableStatusCell", "RequiredMark", "FieldLabel", "FileUpload", "FieldGroup", "FormGrid", "LineItemSection", "RecordSelect", "MonitorLayout", "ReviewLayout", "StationLayout", "ConfirmDialog", "Dialog", "DialogActions", "Drawer", "FormDialog", "OverlayPortal", "OverlayHeader", "OverlayFooter", "OverlayActionButton", "Toaster", "Button", "Card", "EmptyState", "StatusFilterChips", "PageHeader", "RiskBanner", "StatCard", "StatusBadge"]);
+const sample=new URLSearchParams(location.search).get('sample')||'Input';const variants=new Set(["MeterTopologyInitial", "MeterTopologyRevised", "WorkcellLayout", "Shell", "ImpactPreviewDialog", "RecommendationAction", "ClientOnly", "AsyncView", "DataTable", "TableViewport", "TableCellText", "TableStatusCell", "RequiredMark", "FieldLabel", "FileUpload", "FieldGroup", "FormGrid", "LineItemSection", "RecordSelect", "MonitorLayout", "ReviewLayout", "StationLayout", "ConfirmDialog", "Dialog", "DialogActions", "Drawer", "FormDialog", "OverlayPortal", "OverlayHeader", "OverlayFooter", "OverlayActionButton", "Toaster", "Button", "Card", "EmptyState", "StatusFilterChips", "PageHeader", "RiskBanner", "StatCard", "StatusBadge", "ChatThread", "ChatMessage", "ChatComposer", "StreamText", "ChatPanel", "ChatDock", "ChatLauncher", "ChatReasoning", "ChatCodeBlock", "ChatStatus", "ChatRetrieval", "ChatSpark", "ThinkingLoader", "ChatHistory", "ChatHistoryButton", "ChatHistorySelect", "ChatToolCall", "ChatToolGroup", "ChatMetricCard", "ChatMetricRow", "ChatActionPanel"]);
 class Boundary extends React.Component<any,any>{state={e:null};static getDerivedStateFromError(e:any){return{e}}componentDidCatch(e:any){(window as any).__demoError=String(e);parent.postMessage({type:'sample-error',name:sample,error:String(e)},'*')}render(){return this.state.e?<div className="demo-error">此样例仍需适配，请重置样例重试。<br/>{String(this.state.e)}</div>:this.props.children}}
 function SegmentedDemo(){
  const [selected,setSelected]=useState<string | number>('a');
@@ -60,7 +52,7 @@ case'DateRangePicker':body=<Comp defaultValue={['2026-09-18','2026-09-25']}/>;br
 case'CalendarPanel':body=<Comp viewYear={wall.year} viewMonth={wall.month} onViewChange={(year:number,month:number)=>W({...wall,year,month})} today={wall} selected={wall} onPick={W}/>;break;
 case'TimeColumns':body=<Comp value={wall} onChange={W} withSeconds/>;break;
 case'IconButton':body=<div className="demo-row"><Comp icon={<Plus/>} label="新增" onClick={hit}/><Comp icon={<Settings/>} label="设置" variant="outline"/><Comp icon={<Plus/>} label="禁用" disabled/></div>;break;
-case'TextButton':body=<div className="demo-row"><Comp icon={<Plus/>} onClick={hit}>新增物料</Comp><Comp tone="danger">删除</Comp><Comp disabled>不可编辑</Comp></div>;break;
+case'TextButton':body=<><div className="demo-row"><Comp>字段配置</Comp><Comp>排序</Comp><Comp tone="danger">删除字段</Comp></div><p className="caption">仅用于工具栏设置或表单内稀疏操作；卡片表头和行操作请用描边按钮。</p></>;break;
 case'SplitButton':body=<Comp icon={<Download/>} variant="primary" onClick={hit} menuItems={[{key:'all',label:'导出全部',onClick:hit},{key:'selected',label:'导出已选',onClick:hit}]}>导出</Comp>;break;
 case'Tag':case'StatusTag':body=<div className="demo-row">{['default','processing','success','warning','error'].map((tone,i)=><Comp key={tone} tone={tone} dot closable={name==='Tag'}>{['草稿','执行中','已完成','待审核','异常'][i]}</Comp>)}</div>;break;
 case'ColorDotLabel':body=<div className="demo-row"><Comp color="#050b14">装配车间</Comp><Comp color="#166534">质检车间</Comp></div>;break;
@@ -73,7 +65,7 @@ case'Empty':body=<Comp description="暂无物料记录"><Button onClick={hit}>�
 case'Spin':body=<Comp tip="正在加载"/>;break;
 case'Skeleton':body=<Comp rows={3} avatar/>;break;
 case'TableSkeleton':body=<Comp rows={4} columns={4}/>;break;
-case'ProgressBar':body=<><Comp percent={68}/><Comp percent={100} status="success"/><Comp percent={35} status="exception"/></>;break;
+case'ProgressBar':body=<><Comp percent={68} label="未完成"/><Comp percent={100} label="已完成"/><Comp percent={86} alarmThreshold={80} label="占用超过 80% 报警"/><Comp percent={35} alarmThreshold={90} alarmDirection="below" label="成功率低于 90% 报警"/></>;break;
 case'ProgressRing':body=<div className="demo-row"><Comp percent={68}/><Comp percent={100} status="success"/></div>;break;
 case'Popover':body=<Comp content={<div className="p-4">查看、编辑或停用当前物料。<Button onClick={hit}>编辑</Button></div>}><Button>点击打开气泡</Button></Comp>;break;
 case'DropdownMenu':body=<DropdownLayoutExample/>;break;
@@ -108,7 +100,8 @@ case'ViewScopeSelect':body=<Comp value={typeof v==='object'?v:{all:true}} onChan
 case'ViewListDrawer':body=<Comp {...common} activeCode="all" onCreate={hit} onEdit={hit} onCopy={hit} onDelete={hit} onChanged={hit}/>;break;
 case'ViewEditorDrawer':body=<ViewEditorExample/>;break;
 case'FormDrawer':case'FullscreenModal':body=<><Button onClick={()=>O(true)}>打开表单</Button><Comp {...common} anchors={[{key:'base',label:'基本信息'}]} footer={<Button onClick={done}>保存演示</Button>}>{form}</Comp></>;break;
-case'MetaListPage':body=<Comp objectCode="product" title="物料档案" onCreate={hit} onOpenRecord={hit} importable exportable topTabs={[{key:'all',label:'全部',count:3},{key:'mine',label:'我负责的',count:2,scope:'MINE'},{key:'cancelled',label:'已取消',count:1,scope:'CANCELLED'}]} rowActions={()=>[{key:'edit',label:'编辑',icon:<PenLine/>,onClick:hit},{key:'delete',label:'删除',icon:<Trash2/>,danger:true,onClick:hit}]} />;break;
+case'OperationalList':return <><MaterialListExample queue/><Toaster/></>;
+case'MetaListPage':return <><MaterialListExample/><Toaster/></>;
 case'ReferenceInput':case'PersonInput':case'ReferenceSelect':body=<Comp {...common} aria-label={name==='PersonInput'?'负责人':'关联物料'} value={typeof v==='object'?v:{id:'demo-1',name:'精密铝合金支架',code:'MAT-1001'}}/>;break;
 case'ReferencePicker':case'PersonPicker':body=<Comp {...common} value={null} multiple/>;break;
 case'ImportDialog':body=<Comp {...common}/>;break;
@@ -118,19 +111,22 @@ case'PrintDialog':body=<Comp {...common} ids={['demo-1']}/>;break;
 case'MobileCard':body=<Comp config={{titleFields:['code','name'],indicatorField:'qty',displayFields:['status'],components:[]}} fields={fields} record={rows[0]} actions={<Button onClick={hit}>查看详情</Button>}/>;break;
 case'MobileCardConfigDialog':body=<Comp {...common} cardKey="report"/>;break;
 case'SessionExpiredDialog':body=<><Button onClick={()=>window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT))}>显示会话过期提示</Button><Comp/></>;break;
-case'WorkbenchLayout':body=<Comp header={<registry.PageHeader title="物料工作台" actions={<Button>新增物料</Button>}/>} metrics={<><registry.StatCard label="在库物料" value={1284} unit="项"/><registry.StatCard label="待检批次" value={12} unit="批" tone="info"/><registry.StatCard label="临期" value={5} unit="批" tone="paused"/><registry.StatCard label="冻结" value={2} unit="批" tone="error"/></>} aside={<registry.Card title="需要关注"><p className="caption">2 个批次临近有效期</p></registry.Card>}><registry.Card title="物料列表">{form}</registry.Card></Comp>;break;
+case'WorkbenchLayout':body=<Comp header={<registry.PageHeader title="物料工作台" actions={<Button>新增物料</Button>}/>} metrics={<><registry.StatCard label="在库物料" value={1284} unit="项" tone="info"/><registry.StatCard label="待检批次" value={12} unit="批" tone="info"/><registry.StatCard label="临期" value={5} unit="批" tone="info"/><registry.StatCard label="冻结" value={2} unit="批" tone="error"/></>} aside={<registry.Card title="需要关注"><p className="caption">2 个批次临近有效期</p></registry.Card>}><registry.Card title="物料列表">{form}</registry.Card></Comp>;break;
 case'PageContainer':case'PageCard':case'ResponsivePage':case'PageToolbar':body=<Comp title="物料档案"><Button>新增物料</Button>{form}</Comp>;break;
 case'PageHeaderLink':body=<Comp to="/" onClick={(e:any)=>{e.preventDefault();hit()}}>返回物料档案</Comp>;break;
 
 case'RouteError':body=<Comp error={new Error('示例加载错误')} reset={hit}/>;break;
 case'KeywordSearch':body=<KeywordSearchDemo/>;break;
 case'AdvancedFilter':body=<AdvancedFilterDemo/>;break;
-case'SceneTaskOps':body=<SceneShell active="SceneTaskOps"><TaskWorkspace/></SceneShell>;break;
-case'SceneOpsMonitor':body=<SceneShell active="SceneOpsMonitor"><SceneOpsMonitor/></SceneShell>;break;
-case'SceneEmptyContrast':body=<SceneShell active="SceneEmptyContrast"><SceneEmptyContrast/></SceneShell>;break;
-case'SceneWorkflowHub':body=<SceneShell active="SceneWorkflowHub"><SceneWorkflowHub/></SceneShell>;break;
-case'SceneAuditTimeline':body=<SceneShell active="SceneAuditTimeline"><SceneAuditTimeline/></SceneShell>;break;
-case'SceneAgentSpend':body=<SceneShell active="SceneAgentSpend"><SceneAgentSpend/></SceneShell>;break;
+case'SceneFacility':case'SceneFloor':case'SceneRooms':case'SceneVendors':case'SceneDocuments':case'SceneDispatch':case'SceneShipmentIntake':case'SceneShipping':
+case'SceneTaskOps':case'SceneOpsMonitor':case'SceneBatchFlow':
+case'SceneWorkflowHub':case'SceneAuditTimeline':case'SceneAgentSpend':
+case'SceneEnergyNetwork':case'SceneMeterLedger':
+case'SceneWarehouseCount':case'SceneCountLedger':return <><SceneShell initial={name}/><Toaster/></>;
+case'SceneEmptyContrast':body=<SceneEmptyContrast/>;break;
+case'SceneAiChat':return <Sample name="ChatPanel"/>;
+case'SceneAiDock':return <Sample name="ChatDock"/>;
+case'SceneAiLauncher':return <Sample name="ChatLauncher"/>;
 default:body=<GenericDemo name={name} common={common} value={value} V={V} list={list} L={L} hit={hit}/>;
 }
 return <><div className="sample-body"><div className="demo-stack">{body}</div>{msg&&<p className="demo-status">{msg}</p>}</div><Toaster/></>;

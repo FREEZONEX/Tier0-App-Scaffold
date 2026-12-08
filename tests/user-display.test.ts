@@ -19,6 +19,17 @@ const visitor: AppUser = {
 
 const AVATAR = "https://oss.example.test/avatar/12345.png?X-Amz-Expires=86400&X-Amz-Signature=sig";
 
+test("template preview shows a demo name while keeping each visitor's identity and roles", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => { throw new Error("unexpected query"); });
+  const headers = new Headers({ "X-Tier0-Template-Preview": "1" });
+  const otherVisitor = { ...visitor, id: "67890", username: "67890", roles: ["coordinator"], primaryRole: "coordinator" };
+  for (const user of [visitor, otherVisitor]) {
+    assert.deepEqual(await withUserDisplay(user, headers), { ...user, displayName: "Demo User", avatarUrl: "" });
+  }
+  assert.equal(await withUserDisplay(null, headers), null);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 function member(userId: string, userName = "Mercy", nickName = "", avatarUrl = "") {
   return { userId, userName, nickName, avatarUrl, status: "active", roles: [], updatedAt: "2026-11-10T00:00:00Z" };
 }

@@ -101,7 +101,7 @@ export function OverlayHeader({
 
 export function OverlayFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex shrink-0 flex-col-reverse gap-2 px-5 pt-4 pb-5 sm:flex-row sm:justify-end">
+    <div className="flex shrink-0 flex-wrap justify-end gap-2 px-5 pt-4 pb-5">
       {children}
     </div>
   );

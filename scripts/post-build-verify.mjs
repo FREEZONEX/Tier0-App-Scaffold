@@ -14,6 +14,11 @@ const steps = [
     },
   },
   {
+    // Preview source locations are written under `vite dev` only.
+    label: "No Preview source locations in the build",
+    command: ["node", "scripts/source-location-build-check.mjs"],
+  },
+  {
     label: "Gate integrity",
     command: ["node", "scripts/gate-integrity.mjs"],
   },

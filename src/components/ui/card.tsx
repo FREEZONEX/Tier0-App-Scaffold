@@ -2,16 +2,28 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Card — Tier0 panel: white surface, icon + title header over one hairline,
+ * Card — Tier0 panel: white surface, compact header aligned with the body,
  * roomy body. Keeps the scaffold Card API (title / actions / footer / accent /
  * flush). Put a lucide icon before the title text; it renders muted.
  *
- * Variants: "panel" (default), "frame" (ReUI muted shell + inset panel for a
- * toolbar-heavy work surface), "plain" (single box for nested/small cards).
+ * Variants: "panel" (default — white header flush into white body),
+ * "frame" (muted shell + inset panel for a toolbar-heavy work surface),
+ * "plain" (single box for nested/small cards sitting in a gray well).
+ *
+ * Headers stay compact (min-h-10, extra top padding), unfilled, and without a hairline —
+ * depth comes from the workspace canvas (`--workspace`, sidebar gray
+ * mixed 60% with white). Do not add extra header fills on nested/plain cards.
+ * KPI surfaces stay neutral; semantic tints belong to the icon tile or trend.
+ * Exception rows use a semantic left bar (not a gray ring, and not an
+ * accent on the outer Card). Routine work cards stay white.
  */
 export interface CardProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   title?: ReactNode;
+  /**
+   * Header extra actions. Use `Button size="sm" variant="outline"`
+   * (e.g. 维保中心 / 全部模具). Do not put brand-green `TextButton`s here.
+   */
   actions?: ReactNode;
   footer?: ReactNode;
   accent?: "running" | "paused" | "error" | "info";
@@ -26,6 +38,20 @@ const accentClass: Record<NonNullable<CardProps["accent"]>, string> = {
   error: "border-l-[3px] border-l-[color:var(--state-error-fg)]",
   info: "border-l-[3px] border-l-[color:var(--state-info-fg)]",
 };
+
+/**
+ * Nested exception rows: semantic left bar + soft fill, no extra ring.
+ * error = severe (red), paused = mid (amber), info = low (blue).
+ * Put these inside a plain Card — do not also accent the outer shell.
+ */
+export const exceptionItemClass = {
+  error:
+    "rounded-[4px] border-l-[3px] border-l-[color:var(--state-error-fg)] bg-state-error-wash p-3",
+  paused:
+    "rounded-[4px] border-l-[3px] border-l-[color:var(--state-paused-fg)] bg-state-paused-wash p-3",
+  info:
+    "rounded-[4px] border-l-[3px] border-l-[color:var(--state-info-fg)] bg-state-info-wash p-3",
+} as const;
 
 export function Card({
   title,
@@ -48,10 +74,10 @@ export function Card({
       data-variant={variant}
       className={cn(
         "group/card flex min-w-0 flex-col rounded-[4px] text-sm text-card-foreground",
-        framed && "gap-1 border border-border bg-fill-hover p-1",
+        framed && "gap-1 border border-border bg-sidebar p-1",
         panel &&
-          "overflow-hidden border border-border/80 bg-card shadow-card transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] motion-reduce:transition-none",
-        variant === "plain" && "overflow-hidden bg-card ring-1 ring-foreground/10",
+          "overflow-hidden border border-border/80 bg-card shadow-card",
+        variant === "plain" && "overflow-hidden bg-card border border-border/70",
         !framed && accent && accentClass[accent],
         className,
       )}
@@ -61,21 +87,21 @@ export function Card({
         <div
           data-slot="card-header"
           className={cn(
-            "flex flex-wrap items-center justify-between gap-x-3 gap-y-2",
-            framed && "min-h-9 px-3 py-1.5",
-            panel && "px-5 pt-4 pb-0",
-            variant === "plain" && "px-4 pt-3.5 pb-0",
+            "flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5",
+            framed && "min-h-10 px-3 pb-2 pt-3",
+            panel && "min-h-10 bg-card px-4 pb-2 pt-3",
+            variant === "plain" && "px-4 pt-2.5 pb-0",
           )}
         >
           {title && (
             <h3
               data-slot="card-title"
               className={cn(
-                "flex min-w-0 max-w-full items-center gap-2 truncate font-semibold tracking-tight text-foreground",
-                "[&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg]:stroke-[1.75]",
+                "flex min-w-0 max-w-full items-center gap-2 [overflow-wrap:anywhere] font-semibold tracking-tight text-foreground",
+                "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] [&_svg]:text-muted-foreground",
                 framed && "text-sm",
-                panel && "gap-2.5 text-base leading-snug",
-                variant === "plain" && "text-base font-medium leading-snug",
+                panel && "text-sm leading-snug",
+                variant === "plain" && "text-sm font-medium leading-snug",
               )}
             >
               {title}
@@ -102,13 +128,10 @@ export function Card({
             "[&_[data-slot=data-grid]]:rounded-none [&_[data-slot=data-grid]]:border-0",
           !flush &&
             (panel
-              ? hasHeader
-                ? "px-5 pb-5 pt-4"
-                : "p-5"
+              ? (hasHeader ? "px-4 pb-4 pt-2" : "p-4")
               : hasHeader
-                ? "px-4 pb-4 pt-3.5"
+                ? "px-4 pb-4 pt-3"
                 : "p-4"),
-          flush && hasHeader && (panel ? "pt-3.5" : "pt-3"),
         )}
       >
         {children}
@@ -118,7 +141,7 @@ export function Card({
           data-slot="card-footer"
           className={cn(
             "text-xs text-muted-foreground",
-            framed ? "px-3 py-1.5" : "px-5 py-3",
+            framed ? "px-3 py-1" : "border-t border-border/70 px-4 py-2.5",
           )}
         >
           {footer}

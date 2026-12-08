@@ -10,10 +10,11 @@ import {
   Factory,
   Gauge,
   Plus,
+  ShieldOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, exceptionItemClass } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -28,7 +29,7 @@ import { Segmented } from "@/components/kit/ui/segmented";
 import { ProgressBar } from "@/components/kit/ui/feedback";
 import { DualAxisChart } from "@/components/charts/board-charts";
 import { STAGGER_ITEM } from "@/lib/interaction";
-import { cn } from "@/lib/utils";
+import { ApiRequestError, cn } from "@/lib/utils";
 import type { RequestResult } from "@/lib/hooks";
 
 const OPS_TREND = [
@@ -64,7 +65,7 @@ type Alarm = {
   id: string;
   line: string;
   text: string;
-  level: "error" | "paused";
+  level: "error" | "paused" | "info";
   at: number;
 };
 
@@ -229,7 +230,12 @@ export function SceneOpsMonitor() {
             value={avgOee}
             unit="%"
             icon={<Gauge />}
-            tone="running"
+            tone={avgOee < 80 ? "error" : "running"}
+            trend={
+              avgOee >= 80
+                ? { direction: "up", label: `+${(avgOee - 80).toFixed(1)}`, intent: "positive" }
+                : { direction: "down", label: `${(avgOee - 80).toFixed(1)}`, intent: "negative" }
+            }
           />
           <StatCard
             label="今日产出"
@@ -241,7 +247,6 @@ export function SceneOpsMonitor() {
             label="运行线体"
             value={`${running.length}/${lines.length}`}
             icon={<CheckCircle2 />}
-            tone="running"
           />
           <StatCard
             label="未确认告警"
@@ -261,14 +266,16 @@ export function SceneOpsMonitor() {
                 未确认告警
               </>
             }
-            flush
           >
             {alarms.length ? (
-              <ul className="divide-y divide-border">
+              <ul className="space-y-2">
                 {alarms.map((a) => (
-                  <li key={a.id} className="flex items-start gap-3 px-4 py-3">
+                  <li
+                    key={a.id}
+                    className={cn("flex items-start gap-3", exceptionItemClass[a.level])}
+                  >
                     <StatusBadge tone={a.level} pulse className="mt-0.5">
-                      {a.level === "error" ? "停机" : "预警"}
+                      {a.level === "error" ? "停机" : a.level === "paused" ? "预警" : "提示"}
                     </StatusBadge>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">{a.line}</p>
@@ -287,7 +294,7 @@ export function SceneOpsMonitor() {
                 ))}
               </ul>
             ) : (
-              <p className="caption px-4 py-6 text-center">告警均已确认</p>
+              <EmptyState size="sm" title="告警均已确认" />
             )}
           </Card>
           <Card
@@ -301,7 +308,7 @@ export function SceneOpsMonitor() {
             {acked.length ? (
               <Timeline items={acked} />
             ) : (
-              <p className="caption">确认的告警会出现在这里</p>
+              <EmptyState size="sm" title="确认的告警会出现在这里" />
             )}
           </Card>
         </>
@@ -337,14 +344,14 @@ export function SceneOpsMonitor() {
               bar={{
                 name: "产量",
                 unit: "件",
-                color: "#b2ed1d",
+                color: "var(--color-chart-1)",
                 format: String,
                 integer: true,
               }}
               line={{
                 name: "不良率",
                 unit: "%",
-                color: "#1d4ed8",
+                color: "var(--color-chart-2)",
                 format: (v) => `${v}`,
                 tickSuffix: "%",
               }}
@@ -368,7 +375,7 @@ export function SceneOpsMonitor() {
                 className={cn(
                   "space-y-3 rounded-[4px] bg-muted p-3 transition-[background-color,box-shadow] duration-[var(--motion-fast)] hover:bg-[color:var(--tier0-fill-active)]",
                   l.state === "error" &&
-                    "bg-[color:var(--state-error-bg)] hover:bg-[color:var(--state-error-bg)]",
+                    "bg-state-error-wash hover:bg-state-error-wash",
                   STAGGER_ITEM,
                 )}
               >
@@ -407,13 +414,6 @@ export function SceneOpsMonitor() {
                   percent={Math.round((l.output / l.target) * 100)}
                   size="sm"
                   showInfo={false}
-                  /* 达标 #73B200；未达标用前景黑，不跟默认 success/highlight 分流。 */
-                  strokeColor={
-                    l.output >= l.target
-                      ? "var(--tier0-highlight-deep)"
-                      : "var(--foreground)"
-                  }
-                  trailColor="var(--tier0-surface-muted)"
                 />
                 {l.state !== "running" && (
                   <Button
@@ -439,10 +439,10 @@ export function SceneOpsMonitor() {
 }
 
 /* ------------------------------------------------------------------------ *
- * 加载 / 空态 / 错误 / 数据 — one AsyncView, four states.
+ * 加载 / 空态 / 错误 / 无权限 / 数据 — one AsyncView, five states.
  * ------------------------------------------------------------------------ */
 
-type DemoState = "loading" | "empty" | "error" | "data";
+type DemoState = "loading" | "empty" | "error" | "forbidden" | "data";
 const demoRows = [
   {
     id: "r1",
@@ -472,7 +472,12 @@ export function SceneEmptyContrast() {
   const result = useMemo<RequestResult<typeof demoRows>>(
     () => ({
       data: state === "data" ? demoRows : state === "empty" ? [] : null,
-      error: state === "error" ? new Error("库存服务暂时不可用（503）") : null,
+      error:
+        state === "error"
+          ? new Error("库存服务暂时不可用（503）")
+          : state === "forbidden"
+            ? new ApiRequestError(403, "/api/materials", "这份台账对当前账号不可用")
+            : null,
       isLoading: state === "loading",
       refresh: () => {
         setState("loading");
@@ -515,6 +520,7 @@ export function SceneEmptyContrast() {
               { value: "loading", label: "加载中" },
               { value: "empty", label: "空数据" },
               { value: "error", label: "失败" },
+              { value: "forbidden", label: "无权限" },
               { value: "data", label: "有数据" },
             ]}
           />
@@ -536,6 +542,13 @@ export function SceneEmptyContrast() {
                     新建物料
                   </Button>
                 }
+              />
+            }
+            forbidden={
+              <EmptyState
+                icon={<ShieldOff aria-hidden="true" />}
+                title="没有查看权限"
+                description="这份数据对当前账号不可用"
               />
             }
           >

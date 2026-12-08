@@ -68,6 +68,7 @@ export {
   type ProgressBarProps,
   type ProgressRingProps,
   type ProgressStatus,
+  type ProgressAlarmDirection,
 } from "@/components/kit/ui/feedback";
 
 // Floating layers & menus

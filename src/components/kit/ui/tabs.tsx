@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import { cn } from "@/lib/utils";
+import { sourceProps } from "@/lib/source-location";
 import { useControllableState, useIsoLayoutEffect } from "@/components/kit/ui/floating";
 import type { TabItem } from "@/components/kit/ui/types";
 
@@ -70,6 +71,7 @@ export function Tabs<K extends string = string>({
   className,
   barClassName,
   "aria-label": ariaLabel,
+  ...rest
 }: TabsProps<K>) {
   const [active, setActive] = useControllableState<K | undefined>(
     activeKey,
@@ -92,7 +94,7 @@ export function Tabs<K extends string = string>({
   }
 
   return (
-    <div className={cn("min-w-0", className)}>
+    <div {...sourceProps(rest)} className={cn("min-w-0", className)}>
       <div
         className={cn(
           "flex min-w-0 items-center gap-3",

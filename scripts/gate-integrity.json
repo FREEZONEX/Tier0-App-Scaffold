@@ -28,8 +28,8 @@
     "scripts/route-smoke.mjs": "da51585d9a8e9db9dc04e5d039f168539bfa89bd7dd51794437a4b62e016507b",
     "scripts/route-nesting.mjs": "3b6b33dda03adcd2083e7f5cbfab02e4fdae98c1991451d7d7d1360dfc42677d",
     "scripts/responsive-contract.mjs": "dcde5d6bf6da9e383dd388f9640a3a751e84ed5e95a2f49e4fa45c5c40cad584",
-    "scripts/post-build-verify.mjs": "c1f0878129ac0847084e28f862876a4ae3f84d75855f743b5c7c7387ebbf224e",
-    "scripts/gate-integrity.mjs": "746e7a2138dcdf277348fee7e64ece77514e027fcfc2b33b680257f025898e62",
+    "scripts/post-build-verify.mjs": "03c58f1a6de20d5102421f73168f4fa3fd0433a6f134306a48ced12020524dfd",
+    "scripts/gate-integrity.mjs": "072f892a98f6a0d8f7d7765f8fc4accaa420a573f7cd0f132c60643a2b569b73",
     "scripts/scaffold-version.mjs": "f1163c8d3c30c9889a248cd57cc2b75313120608ea460842c32761c1479aaef8",
     "scripts/legacy-db-gate.mjs": "14e141fc96e47b57b32f92ef600165d47be337c537a066b35c8d669a28a842cb",
     "src/lib/data/index.ts": "33278612e5cba21e1251ea07014f6360f6878ca5e019204c7023efc4e80c2f5c",
@@ -45,6 +45,12 @@
     "scripts/data-schema.mjs": "5cea328385d04d823741def798acaa89ec21be12eea6055e0bf476cbc15bc4b2",
     "scripts/streams-render.mjs": "7dfd811bccb3864406161cab9bd780a33db631f50e619ce5060dab407989fc15",
     "src/lib/streams/define.ts": "d37b1b719fc76ff8891f6bf88c5f71cb68845403476c801fed8e51a81b7f37f1",
-    "src/lib/streams-contracts.test.mjs": "3f989993124e12ae5718aae74a43ba2d61e7151fede3688ddff34d5c7837e5f3"
+    "src/lib/streams-contracts.test.mjs": "3f989993124e12ae5718aae74a43ba2d61e7151fede3688ddff34d5c7837e5f3",
+    "scripts/source-locations.mjs": "41599b414e56a2a5a15a79427fd156e0e7211303975dfa2c64063e766e031eb8",
+    "scripts/source-location-build-check.mjs": "d0a1c4f5402807546cc00aff04f9fefcee632db20024526ff1b2cf5e0023ce7b",
+    "src/lib/source-location.ts": "f593f5b0a43dbc3ae2c05e4eaac956a960817b5e5f75740ab86ba570a59d605a",
+    "tests/source-locations.test.mjs": "912fa6623d148b97419b6e7f6e524416b0b4e145fe7d0a80a497cad893301deb",
+    "tests/source-locations-dev.test.mjs": "b1b51cfc8f8460c96c89a052e7ea0eebe5100cb01451da8245f728a494517ee6",
+    "tests/source-forwarding.test.tsx": "a1006c8dc3301cc15a74619afd143c3a56a4b8139fbdae538d63a2602fc6161c"
   }
 }
