@@ -13,6 +13,7 @@ import {
   injectBasePathIntoHtml,
   normalizeBasePath,
   requestBaseUrl,
+  resolveListenHost,
   shouldInjectHtmlBasePath,
 } from "../server-url.mjs";
 
@@ -331,4 +332,23 @@ test("preserves split <head> tag across chunks and 3-byte UTF-8 split across the
     ),
   );
   assert.equal(overLimitOut.toString("utf8"), `${"a".repeat(padLen)}工单数据`);
+});
+
+test("prefers explicit HOST over container-injected HOSTNAME when resolving listen host", () => {
+  assert.equal(
+    resolveListenHost({ HOST: "0.0.0.0", HOSTNAME: "deadbeef1234" }),
+    "0.0.0.0",
+  );
+  assert.equal(
+    resolveListenHost({ HOST: "127.0.0.1", HOSTNAME: "deadbeef1234" }),
+    "127.0.0.1",
+  );
+  assert.equal(
+    resolveListenHost({ HOST: "  0.0.0.0  ", HOSTNAME: "deadbeef1234" }),
+    "0.0.0.0",
+  );
+  assert.equal(resolveListenHost({ HOST: "", HOSTNAME: "127.0.0.1" }), "127.0.0.1");
+  assert.equal(resolveListenHost({ HOSTNAME: "127.0.0.1" }), "127.0.0.1");
+  assert.equal(resolveListenHost({ HOST: "   ", HOSTNAME: "   " }), "0.0.0.0");
+  assert.equal(resolveListenHost({}), "0.0.0.0");
 });

@@ -20,6 +20,7 @@ import {
   createBasePathHtmlStream,
   normalizeBasePath,
   requestBaseUrl,
+  resolveListenHost,
   shouldInjectHtmlBasePath,
 } from "./server-url.mjs";
 
@@ -31,7 +32,7 @@ const SERVER_ENTRY = pathToFileURL(
 ).href;
 
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOSTNAME || process.env.HOST || "0.0.0.0";
+const HOST = resolveListenHost(process.env);
 const APP_BASE_PATH = normalizeBasePath(process.env.APP_BASE_PATH);
 
 const MIME_TYPES = {

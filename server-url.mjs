@@ -65,6 +65,24 @@ function isAsciiWhitespace(byte) {
 }
 
 /**
+ * Resolve the interface address `server.mjs` binds to.
+ *
+ * Explicit bind configuration (`HOST`) always takes precedence over
+ * OS/container-injected `HOSTNAME` (Docker injects `HOSTNAME=<container_id>`,
+ * which fails with `EAI_AGAIN` when resolved inside `--network none` containers).
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string}
+ */
+export function resolveListenHost(env = process.env) {
+  const host = typeof env?.HOST === "string" ? env.HOST.trim() : "";
+  if (host) return host;
+  const hostname = typeof env?.HOSTNAME === "string" ? env.HOSTNAME.trim() : "";
+  if (hostname) return hostname;
+  return "0.0.0.0";
+}
+
+/**
  * Normalize a raw `APP_BASE_PATH` into `""` (root) or a leading-slash prefix
  * without trailing slashes (e.g. `"/apps/uuid"`). Safely degrades the
  * unreplaced sentinel `"/__TIER0_BASE__"` to `""`.
