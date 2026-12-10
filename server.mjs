@@ -5,7 +5,7 @@
  * `dist/server/server.js` (default export = `{ fetch }`). This file wraps
  * that handler with `node:http` to listen on a port, serve static client
  * assets from `dist/client/` (under both root and `APP_BASE_PATH` prefixes),
- * and inject `window.__TIER0_BASE_PATH__` into SSR HTML responses.
+ * and inject `window.__TIER0_BASE_PATH__` into uncompressed SSR HTML responses.
  *
  * Run via `npm start` (which is `node server.mjs`).
  */
@@ -17,9 +17,10 @@ import { dirname, extname, join, normalize, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import {
-  injectBasePathIntoHtml,
+  createBasePathHtmlStream,
   normalizeBasePath,
   requestBaseUrl,
+  shouldInjectHtmlBasePath,
 } from "./server-url.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -32,8 +33,6 @@ const SERVER_ENTRY = pathToFileURL(
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOSTNAME || process.env.HOST || "0.0.0.0";
 const APP_BASE_PATH = normalizeBasePath(process.env.APP_BASE_PATH);
-
-const HTML_INJECT_BUFFER_LIMIT = 64 * 1024;
 
 const MIME_TYPES = {
   ".js": "application/javascript; charset=utf-8",
@@ -151,57 +150,6 @@ async function tryServeStatic(req, res) {
   return false;
 }
 
-function createBasePathHtmlStream(webBody, basePath) {
-  async function* transform() {
-    const reader = webBody.getReader();
-    const decoder = new TextDecoder();
-    let pending = "";
-    let injected = false;
-    let passthrough = false;
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          if (!passthrough) {
-            pending += decoder.decode();
-            if (pending) {
-              const result = injected
-                ? { html: pending, injected: true }
-                : injectBasePathIntoHtml(pending, basePath);
-              yield Buffer.from(result.html, "utf8");
-            }
-          }
-          break;
-        }
-
-        if (passthrough) {
-          yield value;
-          continue;
-        }
-
-        pending += decoder.decode(value, { stream: true });
-        const result = injectBasePathIntoHtml(pending, basePath);
-        if (result.injected) {
-          injected = true;
-          passthrough = true;
-          pending = "";
-          yield Buffer.from(result.html, "utf8");
-        } else if (pending.length >= HTML_INJECT_BUFFER_LIMIT) {
-          passthrough = true;
-          const flush = pending;
-          pending = "";
-          yield Buffer.from(flush, "utf8");
-        }
-      }
-    } finally {
-      reader.releaseLock();
-    }
-  }
-
-  return Readable.from(transform());
-}
-
 const server = createServer(async (req, res) => {
   // Propagate client disconnects to the fetch handler: abort the Web Request
   // signal and cancel the Web response stream so SSE-style handlers can clean
@@ -215,25 +163,23 @@ const server = createServer(async (req, res) => {
       process.env.TIER0_APP_ID,
       HOST,
       PORT,
-      APP_BASE_PATH,
     );
     const webReq = nodeRequestToWebRequest(req, baseUrl, abortController.signal);
     const webRes = await handler.fetch(webReq);
-    const isHtml =
-      req.method !== "HEAD" &&
+    const injectHtml =
       Boolean(webRes.body) &&
-      /^text\/html\b/i.test(webRes.headers.get("content-type") || "");
+      shouldInjectHtmlBasePath(req.method, webRes.status, webRes.headers);
 
     res.statusCode = webRes.status;
     webRes.headers.forEach((value, key) => {
-      if (isHtml && key.toLowerCase() === "content-length") return;
+      if (injectHtml && key.toLowerCase() === "content-length") return;
       res.setHeader(key, value);
     });
     if (webRes.body) {
       // pipeline destroys the Node Readable when `res` closes, which in turn
       // cancels the underlying Web ReadableStream. A disconnecting client is
       // an expected outcome (SSE), so swallow the resulting pipeline error.
-      const bodyStream = isHtml
+      const bodyStream = injectHtml
         ? createBasePathHtmlStream(webRes.body, APP_BASE_PATH)
         : Readable.fromWeb(webRes.body);
       try {

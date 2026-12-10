@@ -1,12 +1,13 @@
 /**
- * Rebuild the browser-facing origin of a production request and normalize
- * runtime base path configuration for `server.mjs`.
+ * Rebuild the browser-facing origin of a production request, normalize runtime
+ * base path configuration, and stream-inject `window.__TIER0_BASE_PATH__` for
+ * `server.mjs`.
  *
  * AENV's port proxy rewrites `Host` to the guest address (`guestIP:port`) and
  * carries the public authority in `X-Forwarded-Host` / `X-Forwarded-Proto`.
- * Enterprise's gateway preserves the browser-facing `Host`, sets matching
- * `X-Forwarded-Host` and `X-Forwarded-Proto` (which may be `"http"` on
- * internal/offline networks), and mounts path-mode apps under `APP_BASE_PATH`.
+ * Enterprise's gateway preserves the browser-facing `Host` and sets matching
+ * `X-Forwarded-Host` / `X-Forwarded-Proto` (which may be `"http"` on
+ * internal/offline networks across path, port, and subdomain modes).
  *
  * TanStack Start's request middleware compares a write's `Origin` with
  * `request.url`, so the Web Request must be built from the public origin;
@@ -15,15 +16,19 @@
  * Trust rules for forwarded headers:
  * 1. Cloud subdomain proxy: a single, syntactically valid `X-Forwarded-Host`
  *    whose first label is this App's UUID (`TIER0_APP_ID`).
- * 2. Enterprise / path-mounted proxy: `APP_BASE_PATH` is set (non-empty) and
- *    a single, syntactically valid `X-Forwarded-Host` matches `Host`
- *    case-insensitively (no host spoofing possible).
+ * 2. Matching-Host proxy (Enterprise path / port / subdomain modes): a single,
+ *    syntactically valid `X-Forwarded-Host` equals a single, syntactically
+ *    valid `Host` case-insensitively — no host rewrite occurs, so host
+ *    spoofing is impossible and `X-Forwarded-Proto` (`"http"` / `"https"`) is
+ *    respected safely.
  * 3. Direct / loopback caller without `X-Forwarded-Host`: keep `Host` and
  *    respect `X-Forwarded-Proto` (`"http"` or `"https"`).
  *
  * Any untrusted or malformed `X-Forwarded-Host` is ignored completely (falling
  * back to `https://${host}`), preserving the anti-spoofing CSRF boundary.
  */
+
+import { Readable } from "node:stream";
 
 const APP_ID_RE = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const HOST_RE =
@@ -36,6 +41,8 @@ const HOST_RE =
 const BASE_PATH_SENTINEL_RE = /^\x2f__TIER0_BASE__$/;
 export const BASE_PATH_SENTINEL = `${globalThis.String.fromCharCode(47)}__TIER0_BASE__`;
 
+export const HTML_INJECT_BUFFER_LIMIT = 64 * 1024;
+
 function singleHeader(value) {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
@@ -45,6 +52,16 @@ function singleHeader(value) {
 function forwardedProto(headers) {
   const proto = singleHeader(headers["x-forwarded-proto"]);
   return proto && proto.toLowerCase() === "http" ? "http" : "https";
+}
+
+function isAsciiWhitespace(byte) {
+  return (
+    byte === 0x20 ||
+    byte === 0x09 ||
+    byte === 0x0a ||
+    byte === 0x0c ||
+    byte === 0x0d
+  );
 }
 
 /**
@@ -83,25 +100,181 @@ export function buildBasePathScript(basePath) {
   return `<script>window.__TIER0_BASE_PATH__=${safeJson};</script>`;
 }
 
-const HEAD_OPEN_RE = /<head\b[^>]*>/i;
+/**
+ * Return whether an HTTP response is an uncompressed HTML document eligible
+ * for streaming `<head>` base-path injection.
+ *
+ * Skips HEAD requests, bodyless/not-modified statuses (204/304), non-HTML
+ * content types, and any non-identity `Content-Encoding` (e.g. gzip/br/deflate).
+ *
+ * @param {string | undefined} method
+ * @param {number} status
+ * @param {Headers} headers
+ * @returns {boolean}
+ */
+export function shouldInjectHtmlBasePath(method, status, headers) {
+  if (method === "HEAD") return false;
+  if (status === 204 || status === 304) return false;
+  const contentType = headers.get("content-type") || "";
+  if (!/^text\/html\b/i.test(contentType)) return false;
+  const contentEncoding = (headers.get("content-encoding") || "").trim();
+  if (contentEncoding && contentEncoding.toLowerCase() !== "identity") {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Scan raw bytes for the first opening `<head...>` tag (ASCII case-insensitive)
+ * and return the byte offset immediately after its closing `>`, or `-1` if no
+ * complete opening `<head>` tag is present yet.
+ *
+ * Because UTF-8 guarantees multi-byte sequences only use bytes >= 0x80, ASCII
+ * byte scanning can never falsely match inside or corrupt multi-byte characters.
+ *
+ * @param {Uint8Array} buf
+ * @returns {number}
+ */
+export function findHeadCloseOffset(buf) {
+  const len = buf.length;
+  for (let i = 0; i + 5 < len; i++) {
+    if (
+      buf[i] !== 0x3c ||
+      (buf[i + 1] | 0x20) !== 0x68 ||
+      (buf[i + 2] | 0x20) !== 0x65 ||
+      (buf[i + 3] | 0x20) !== 0x61 ||
+      (buf[i + 4] | 0x20) !== 0x64
+    ) {
+      continue;
+    }
+
+    const boundary = buf[i + 5];
+    if (boundary === 0x3e) return i + 6;
+    if (!isAsciiWhitespace(boundary) && boundary !== 0x2f) continue;
+
+    let quote = 0;
+    for (let j = i + 5; j < len; j++) {
+      const b = buf[j];
+      if (quote) {
+        if (b === quote) quote = 0;
+      } else if (b === 0x22 || b === 0x27) {
+        quote = b;
+      } else if (b === 0x3e) {
+        return j + 1;
+      }
+    }
+    return -1;
+  }
+  return -1;
+}
 
 /**
  * Inject the runtime base-path script immediately after the opening `<head>`
- * tag. Returns `{ html, injected }`.
+ * tag in an HTML string. Returns `{ html, injected }`.
  *
  * @param {string} html
  * @param {string | undefined | null} basePath
  * @returns {{ html: string, injected: boolean }}
  */
 export function injectBasePathIntoHtml(html, basePath) {
-  const match = HEAD_OPEN_RE.exec(html);
-  if (!match) return { html, injected: false };
-  const script = buildBasePathScript(basePath);
-  const insertAt = match.index + match[0].length;
+  const buf = Buffer.from(html, "utf8");
+  const insertAt = findHeadCloseOffset(buf);
+  if (insertAt === -1) return { html, injected: false };
+  const scriptBuf = Buffer.from(buildBasePathScript(basePath), "utf8");
   return {
-    html: `${html.slice(0, insertAt)}${script}${html.slice(insertAt)}`,
+    html: Buffer.concat([
+      buf.subarray(0, insertAt),
+      scriptBuf,
+      buf.subarray(insertAt),
+    ]).toString("utf8"),
     injected: true,
   };
+}
+
+/**
+ * Stream-inject `window.__TIER0_BASE_PATH__` into an uncompressed HTML
+ * `ReadableStream<Uint8Array>` using pure raw-byte (`Buffer`) scanning and
+ * passthrough, so multi-byte UTF-8 sequences split across arbitrary chunk or
+ * buffer boundaries are never decoded, re-encoded, or lost.
+ *
+ * @param {ReadableStream<Uint8Array>} webBody
+ * @param {string | undefined | null} basePath
+ * @param {number} [bufferLimit]
+ * @returns {Readable}
+ */
+export function createBasePathHtmlStream(
+  webBody,
+  basePath,
+  bufferLimit = HTML_INJECT_BUFFER_LIMIT,
+) {
+  const scriptBuf = Buffer.from(buildBasePathScript(basePath), "utf8");
+
+  async function* transform() {
+    const reader = webBody.getReader();
+    /** @type {Buffer[]} */
+    let buffered = [];
+    let bufferedBytes = 0;
+    let passthrough = false;
+    let finished = false;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          finished = true;
+          if (!passthrough && bufferedBytes > 0) {
+            const combined =
+              buffered.length === 1
+                ? buffered[0]
+                : Buffer.concat(buffered, bufferedBytes);
+            yield combined;
+          }
+          break;
+        }
+
+        if (passthrough) {
+          yield value;
+          continue;
+        }
+
+        const chunk = Buffer.isBuffer(value)
+          ? value
+          : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+        buffered.push(chunk);
+        bufferedBytes += chunk.length;
+
+        const combined =
+          buffered.length === 1
+            ? buffered[0]
+            : Buffer.concat(buffered, bufferedBytes);
+        const insertAt = findHeadCloseOffset(combined);
+        if (insertAt !== -1) {
+          passthrough = true;
+          buffered = [];
+          bufferedBytes = 0;
+          yield combined.subarray(0, insertAt);
+          yield scriptBuf;
+          if (insertAt < combined.length) {
+            yield combined.subarray(insertAt);
+          }
+        } else if (bufferedBytes >= bufferLimit) {
+          passthrough = true;
+          buffered = [];
+          bufferedBytes = 0;
+          yield combined;
+        } else if (buffered.length > 1) {
+          buffered = [combined];
+        }
+      }
+    } finally {
+      if (!finished) {
+        await reader.cancel().catch(() => {});
+      }
+      reader.releaseLock();
+    }
+  }
+
+  return Readable.from(transform());
 }
 
 /**
@@ -109,14 +282,9 @@ export function injectBasePathIntoHtml(html, basePath) {
  *
  * @param {Record<string, string | string[] | undefined>} headers
  * @param {string | undefined} appId
- * @param {string | undefined} [appBasePath]
  * @returns {{ host: string, proto: "http" | "https" } | undefined}
  */
-export function forwardedOrigin(
-  headers,
-  appId,
-  appBasePath = process.env.APP_BASE_PATH,
-) {
+export function forwardedOrigin(headers, appId) {
   const fwdHost = singleHeader(headers["x-forwarded-host"]);
   if (!fwdHost || !HOST_RE.test(fwdHost)) return undefined;
 
@@ -128,16 +296,13 @@ export function forwardedOrigin(
     }
   }
 
-  const basePath = normalizeBasePath(appBasePath);
-  if (basePath) {
-    const reqHost = singleHeader(headers.host);
-    if (
-      reqHost &&
-      HOST_RE.test(reqHost) &&
-      reqHost.toLowerCase() === fwdHost.toLowerCase()
-    ) {
-      return { host: reqHost, proto: forwardedProto(headers) };
-    }
+  const reqHost = singleHeader(headers.host);
+  if (
+    reqHost &&
+    HOST_RE.test(reqHost) &&
+    reqHost.toLowerCase() === fwdHost.toLowerCase()
+  ) {
+    return { host: reqHost, proto: forwardedProto(headers) };
   }
 
   return undefined;
@@ -154,17 +319,10 @@ export function forwardedOrigin(
  * @param {string | undefined} appId
  * @param {string} fallbackHost
  * @param {number | string} fallbackPort
- * @param {string | undefined} [appBasePath]
  * @returns {string}
  */
-export function requestBaseUrl(
-  headers,
-  appId,
-  fallbackHost,
-  fallbackPort,
-  appBasePath = process.env.APP_BASE_PATH,
-) {
-  const origin = forwardedOrigin(headers, appId, appBasePath);
+export function requestBaseUrl(headers, appId, fallbackHost, fallbackPort) {
+  const origin = forwardedOrigin(headers, appId);
   if (origin) {
     headers.host = origin.host;
     headers["x-forwarded-proto"] = origin.proto;
