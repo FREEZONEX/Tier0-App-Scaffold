@@ -103,6 +103,24 @@ function devFrontDoor(hostInSession: boolean): Plugin {
   };
 }
 
+/**
+ * Resolve the optional build-time base path (e.g. the deterministic relocation
+ * sentinel `"/__TIER0_BASE__"` for prebuilt artifacts, or a custom prefix).
+ * Returns `undefined` when unset or `"/"` so local `vite dev` and default
+ * builds stay mounted at root with zero behavior change.
+ */
+function resolveBuildBasePath(): string | undefined {
+  const raw = (
+    process.env.VITE_BASE_PATH ||
+    process.env.NEXT_PUBLIC_BASE_PATH ||
+    ""
+  ).trim();
+  if (!raw || raw === "/") return undefined;
+  const withLeadingSlash = raw.startsWith("/") ? raw : `/${raw}`;
+  const normalized = withLeadingSlash.replace(/\/+$/, "");
+  return normalized || undefined;
+}
+
 export default defineConfig(({ mode, command }) => {
   const hostInSession = Boolean(process.env.TIER0_RUNTIME?.trim());
   if (command === "serve" && !hostInSession) {
@@ -111,9 +129,10 @@ export default defineConfig(({ mode, command }) => {
 
   const allowAllHosts = process.env.VITE_ALLOWED_HOSTS === "all";
   const strictPort = process.env.VITE_STRICT_PORT !== "false";
+  const buildBasePath = resolveBuildBasePath();
 
   return {
-    base: process.env.VITE_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || "/",
+    base: buildBasePath ? `${buildBasePath}/` : "/",
     server: {
       watch: {
         // Sandbox session data is not application source. Ignoring it prevents
@@ -158,8 +177,7 @@ export default defineConfig(({ mode, command }) => {
       tanstackStart({
         srcDirectory: "src",
         router: {
-          basepath:
-            process.env.VITE_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || undefined,
+          basepath: buildBasePath,
         },
       }),
       viteReact(),
