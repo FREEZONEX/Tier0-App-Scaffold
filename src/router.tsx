@@ -1,5 +1,6 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { RouteErrorBoundary } from "@/components/ui";
+import { getBasePath } from "@/lib/base-path";
 import { routeTree } from "./routeTree.gen";
 
 /**
@@ -21,10 +22,7 @@ export const getRouter = () =>
     defaultPreload: "intent",
     scrollRestoration: true,
     defaultErrorComponent: RouteErrorBoundary,
-    basepath:
-      (import.meta.env.VITE_BASE_PATH as string | undefined) ||
-      (import.meta.env.NEXT_PUBLIC_BASE_PATH as string | undefined) ||
-      undefined,
+    basepath: getBasePath() || undefined,
   });
 
 declare module "@tanstack/react-router" {

@@ -19,6 +19,7 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
 import { runWithAbortSignal } from "@tier0/sdk-v2/data";
 import { requireAuth } from "@/lib/auth";
+import { getBasePath } from "@/lib/base-path";
 import { isPublicServerFn } from "@/lib/server-fn-policy";
 import { readVisitor } from "@/lib/visitor";
 
@@ -36,9 +37,18 @@ const PUBLIC_PATHS = [
   "/_serverFn",
 ];
 
+function stripBasePath(pathname: string): string {
+  const base = getBasePath();
+  if (!base) return pathname;
+  if (pathname === base) return "/";
+  if (pathname.startsWith(`${base}/`)) return pathname.slice(base.length);
+  return pathname;
+}
+
 function isPublicPath(pathname: string): boolean {
+  const normalized = stripBasePath(pathname);
   return PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(path + "/"),
+    (path) => normalized === path || normalized.startsWith(path + "/"),
   );
 }
 

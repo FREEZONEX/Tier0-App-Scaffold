@@ -3,8 +3,9 @@
  *
  * TanStack Start's Vite build emits a fetch-style handler at
  * `dist/server/server.js` (default export = `{ fetch }`). This file wraps
- * that handler with `node:http` to listen on a port and to serve the static
- * client assets from `dist/client/`.
+ * that handler with `node:http` to listen on a port, serve static client
+ * assets from `dist/client/` (under both root and `APP_BASE_PATH` prefixes),
+ * and inject `window.__TIER0_BASE_PATH__` into uncompressed SSR HTML responses.
  *
  * Run via `npm start` (which is `node server.mjs`).
  */
@@ -12,19 +13,27 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { dirname, extname, join, normalize } from "node:path";
+import { dirname, extname, join, normalize, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { requestBaseUrl } from "./server-url.mjs";
+import {
+  createBasePathHtmlStream,
+  normalizeBasePath,
+  requestBaseUrl,
+  resolveListenHost,
+  shouldInjectHtmlBasePath,
+} from "./server-url.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIR = join(__dirname, "dist", "client");
+const CLIENT_DIR_PREFIX = `${CLIENT_DIR}${sep}`;
 const SERVER_ENTRY = pathToFileURL(
   join(__dirname, "dist", "server", "server.js"),
 ).href;
 
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOSTNAME || process.env.HOST || "0.0.0.0";
+const HOST = resolveListenHost(process.env);
+const APP_BASE_PATH = normalizeBasePath(process.env.APP_BASE_PATH);
 
 const MIME_TYPES = {
   ".js": "application/javascript; charset=utf-8",
@@ -42,7 +51,13 @@ const MIME_TYPES = {
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
   ".otf": "font/otf",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
+
+const PUBLIC_ASSET_RE =
+  /\.(woff2?|ttf|otf|png|jpe?g|svg|webp|ico|txt|xml|webmanifest)$/i;
 
 const handlerModule = await import(SERVER_ENTRY);
 const handler = handlerModule.default;
@@ -72,32 +87,62 @@ function nodeRequestToWebRequest(req, baseUrl, signal) {
   return new Request(url, init);
 }
 
+function staticCandidatePaths(pathname) {
+  const relPaths = [];
+  if (
+    APP_BASE_PATH &&
+    (pathname === APP_BASE_PATH || pathname.startsWith(`${APP_BASE_PATH}/`))
+  ) {
+    relPaths.push(pathname.slice(APP_BASE_PATH.length) || "/");
+  }
+  relPaths.push(pathname);
+
+  const files = [];
+  for (const p of relPaths) {
+    if (p === "/" || p === "") continue;
+    if (p.startsWith("/assets/")) {
+      files.push(join(CLIENT_DIR, p));
+    } else if (p === "/favicon.ico") {
+      files.push(join(CLIENT_DIR, "favicon.ico"));
+    } else if (PUBLIC_ASSET_RE.test(p)) {
+      files.push(join(CLIENT_DIR, p));
+    }
+  }
+  return files;
+}
+
 async function tryServeStatic(req, res) {
   if (req.method !== "GET" && req.method !== "HEAD") return false;
   const url = new URL(req.url, "http://x");
-  let p = decodeURIComponent(url.pathname);
-  if (p.includes("..")) return false;
-  // Only serve known client assets to avoid leaking arbitrary files.
-  const candidates = [];
-  if (p === "/" || p === "") candidates.push(null); // fall through to SSR
-  if (p.startsWith("/assets/")) candidates.push(join(CLIENT_DIR, p));
-  if (p === "/favicon.ico") candidates.push(join(CLIENT_DIR, "favicon.ico"));
-  if (/\.(woff2?|ttf|otf|png|jpe?g|svg|webp|ico)$/.test(p)) {
-    candidates.push(join(CLIENT_DIR, p));
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return false;
   }
+  if (pathname.includes("..") || pathname.includes("\0")) return false;
+
+  // Serve known client assets under both root (`/assets/*`, `/<public>`) and
+  // `${APP_BASE_PATH}/...` so requests succeed regardless of whether an
+  // upstream gateway strips the mount prefix.
+  const candidates = staticCandidatePaths(pathname);
   for (const file of candidates) {
-    if (!file) continue;
     const safe = normalize(file);
-    if (!safe.startsWith(CLIENT_DIR)) continue;
+    if (!safe.startsWith(CLIENT_DIR_PREFIX)) continue;
     try {
       const s = await stat(safe);
       if (!s.isFile()) continue;
       const data = await readFile(safe);
       res.writeHead(200, {
-        "Content-Type": MIME_TYPES[extname(safe)] || "application/octet-stream",
+        "Content-Type":
+          MIME_TYPES[extname(safe).toLowerCase()] || "application/octet-stream",
         "Content-Length": data.length,
       });
-      res.end(data);
+      if (req.method === "HEAD") {
+        res.end();
+      } else {
+        res.end(data);
+      }
       return true;
     } catch {
       // not found, try next
@@ -122,14 +167,24 @@ const server = createServer(async (req, res) => {
     );
     const webReq = nodeRequestToWebRequest(req, baseUrl, abortController.signal);
     const webRes = await handler.fetch(webReq);
+    const injectHtml =
+      Boolean(webRes.body) &&
+      shouldInjectHtmlBasePath(req.method, webRes.status, webRes.headers);
+
     res.statusCode = webRes.status;
-    webRes.headers.forEach((value, key) => res.setHeader(key, value));
+    webRes.headers.forEach((value, key) => {
+      if (injectHtml && key.toLowerCase() === "content-length") return;
+      res.setHeader(key, value);
+    });
     if (webRes.body) {
       // pipeline destroys the Node Readable when `res` closes, which in turn
       // cancels the underlying Web ReadableStream. A disconnecting client is
       // an expected outcome (SSE), so swallow the resulting pipeline error.
+      const bodyStream = injectHtml
+        ? createBasePathHtmlStream(webRes.body, APP_BASE_PATH)
+        : Readable.fromWeb(webRes.body);
       try {
-        await pipeline(Readable.fromWeb(webRes.body), res);
+        await pipeline(bodyStream, res);
       } catch {
         // Client went away mid-stream or the stream was cancelled.
       }
