@@ -1,6 +1,6 @@
 "use client";
 import { RecordDetails } from "@/components/ui/record-summary";
-import { useLocalData, downloadCsv } from "./local-data";
+import { useLocalData, downloadCsv, readLegacyList } from "./local-data";
 
 import { useRef, useState, type CSSProperties } from "react";
 import {
@@ -114,15 +114,9 @@ const successfulRuns = (flow: Flow) => flow.completed ?? Math.round(flow.runs * 
 const pastRuns = [193, 218, 204, 239, 210, 247];
 const pastSuccesses = [186, 212, 199, 232, 206, 241];
 
-export function SceneWorkflowHub() {
-  const queue = useRef<HTMLDivElement>(null);
-  const [flows, setFlows] = useLocalData("gallery-flows-v1", flowSeed);
-  const [creating,setCreating]=useState(false);
-  const [name,setName]=useState("");
-  const [nameError,setNameError]=useState("");
-  const [filter, setFilter] = useState<string>("all");
-  const [pausing, setPausing] = useState<Flow | null>(null);
-  const [feed, setFeed] = useLocalData<TimelineItem[]>("gallery-flow-feed-v1", [
+function initialWorkflowSnapshot() {
+  const flows = readLegacyList("gallery-flows-v1", flowSeed);
+  const feed = readLegacyList<TimelineItem>("gallery-flow-feed-v1", [
     {
       id: "f1",
       title: "来料检验 → MES 回写 · 成功",
@@ -142,17 +136,31 @@ export function SceneWorkflowHub() {
       tone: "running",
     },
   ]);
-  const push = (title: string, meta: string, tone: TimelineItem["tone"]) =>
-    setFeed((list) =>
-      [
-        { id: uid(), title, meta: `${clock(now())} · ${meta}`, tone },
-        ...list,
-      ].slice(0, 6),
-    );
+  return { flows, feed };
+}
+
+export function SceneWorkflowHub() {
+  const queue = useRef<HTMLDivElement>(null);
+  const [initial] = useState(initialWorkflowSnapshot);
+  // Keep the schedule and activity in one storage write, including on quota failure.
+  const [{ flows, feed }, save] = useLocalData("gallery-workflow-v2", initial);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [pausing, setPausing] = useState<Flow | null>(null);
+
+  function record(update: (rows: Flow[]) => Flow[], title: string, meta: string, tone: TimelineItem["tone"]) {
+    const event = { id: uid(), title, meta: `${clock(now())} · ${meta}`, tone };
+    return save((current) => ({
+      flows: update(current.flows),
+      feed: [event, ...current.feed].slice(0, 6),
+    }));
+  }
 
   function run(f: Flow) {
-    const saved = setFlows((list) =>
-      list.map((x) => {
+    const saved = record(
+      (rows) => rows.map((x) => {
         if (x.id !== f.id) return x;
         const completed = successfulRuns(x) + 1;
         const runs = x.runs + 1;
@@ -163,24 +171,22 @@ export function SceneWorkflowHub() {
           lastError: undefined,
         };
       }),
+      `${f.name} · 成功`, "手动触发", "running",
     );
-    if (!saved) return;
-    if (push(`${f.name} · 成功`, "手动触发", "running")) {
-      toast.success(`已运行「${f.name}」`);
-    }
+    if (saved) toast.success(`已运行「${f.name}」`);
   }
-  function setState(f: Flow, state: FlowState) {
-    const saved = setFlows((list) => list.map((x) => (x.id === f.id ? { ...x, state } : x)));
-    if (!saved) return false;
-    const logged = push(
+
+  function setState(f: Flow, state: "running" | "paused") {
+    const saved = record(
+      (rows) => rows.map((x) => (x.id === f.id ? { ...x, state } : x)),
       `${f.name} · ${state === "paused" ? "已暂停" : "已恢复"}`,
       "调度变更",
       state === "paused" ? "paused" : "info",
     );
-    if (logged) toast.success(
+    if (saved) toast.success(
       `「${f.name}」${state === "paused" ? "已暂停，不再按计划触发" : "已恢复调度"}`,
     );
-    return true;
+    return saved;
   }
 
   const visible = flows.filter((f) => filter === "all" || f.state === filter);
@@ -379,10 +385,8 @@ export function SceneWorkflowHub() {
             setNameError("请输入工作流名称");
             return;
           }
-          const saved = setFlows((list) => [
-            { id: uid(), name: title, owner: "计划组", state: "paused", runs: 0, success: 0 },
-            ...list,
-          ]);
+          const flow: Flow = { id: uid(), name: title, owner: "计划组", state: "paused", runs: 0, success: 0 };
+          const saved = record((rows) => [flow, ...rows], `${title} · 已创建`, "调度已暂停", "paused");
           if (!saved) return;
           if (filter !== "paused") setFilter("all");
           setCreating(false);

@@ -9,6 +9,17 @@ function readValue(key: string) {
   }
 }
 
+/** Import old list snapshots without writing during render or deleting the old keys. */
+export function readLegacyList<T>(key: string, fallback: T[]): T[] {
+  try {
+    const raw = readValue(key);
+    const rows: unknown = raw === null ? null : JSON.parse(raw);
+    return Array.isArray(rows) ? rows : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function subscribe(onChange: () => void) {
   window.addEventListener("storage", onChange);
   window.addEventListener("gallery-data", onChange);

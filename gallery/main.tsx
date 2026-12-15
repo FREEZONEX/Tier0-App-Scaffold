@@ -2,7 +2,7 @@ import { LocaleContext } from "@/lib/locale";
 import { ViewToggle } from "@/components/ui/toolbar-controls";
 import { Segmented } from "@/components/kit/ui/segmented";
 import { RecordSelect } from "@/components/forms/record-select";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -38,7 +38,6 @@ import {
   Tablet,
   X,
 } from "lucide-react";
-import { Sample } from "./samples";
 import catalog from "./integrated-catalog.json";
 import scaffoldIndex from "./scaffold-index.json";
 import {
@@ -142,6 +141,7 @@ const categoryIcons: Record<string, typeof LayoutGrid> = {
 
 const params = new URLSearchParams(location.search);
 const sampleName = params.get("sample");
+const Sample = lazy(async () => ({ default: (await import("./samples")).Sample }));
 function readGalleryLocation() {
   const search = new URLSearchParams(location.search);
   const item = search.get("item");
@@ -773,5 +773,11 @@ function Gallery() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <LocaleContext.Provider value="zh-CN">{sampleName ? <Sample name={sampleName} /> : <Gallery />}</LocaleContext.Provider>,
+  <LocaleContext.Provider value="zh-CN">
+    {sampleName ? (
+      <Suspense fallback={<div role="status" aria-label="正在加载预览" />}>
+        <Sample name={sampleName} />
+      </Suspense>
+    ) : <Gallery />}
+  </LocaleContext.Provider>,
 );
