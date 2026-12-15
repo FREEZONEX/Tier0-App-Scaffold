@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import {
   BASE_PATH_SENTINEL,
   HTML_INJECT_BUFFER_LIMIT,
+  InvalidRequestUrlError,
   buildBasePathScript,
   createBasePathHtmlStream,
   findHeadCloseOffset,
@@ -14,6 +15,7 @@ import {
   normalizeBasePath,
   requestBaseUrl,
   resolveListenHost,
+  resolveRequestUrl,
   shouldInjectHtmlBasePath,
 } from "../server-url.mjs";
 
@@ -351,4 +353,46 @@ test("prefers explicit HOST over container-injected HOSTNAME when resolving list
   assert.equal(resolveListenHost({ HOSTNAME: "127.0.0.1" }), "127.0.0.1");
   assert.equal(resolveListenHost({ HOST: "   ", HOSTNAME: "   " }), "0.0.0.0");
   assert.equal(resolveListenHost({}), "0.0.0.0");
+});
+
+test("resolveRequestUrl anchors protocol-relative and backslash paths to baseUrl origin", () => {
+  const baseUrl = "https://victim.example";
+
+  // Standard origin-form path + query
+  const normal = resolveRequestUrl("/api/ai/chat?stream=1&foo=bar", baseUrl);
+  assert.equal(normal.origin, "https://victim.example");
+  assert.equal(normal.host, "victim.example");
+  assert.equal(normal.pathname, "/api/ai/chat");
+  assert.equal(normal.search, "?stream=1&foo=bar");
+
+  // Protocol-relative request targets MUST NOT override baseUrl's authority
+  for (const target of [
+    "//evil.com/api/ai/chat",
+    "///evil.com/api/ai/chat?x=1",
+    "/\\evil.com/api/ai/chat",
+    "//evil.com:8443/apps/test/api/ai/chat",
+  ]) {
+    const resolved = resolveRequestUrl(target, baseUrl);
+    assert.equal(resolved.origin, "https://victim.example", target);
+    assert.equal(resolved.host, "victim.example", target);
+    assert.ok(
+      resolved.pathname.startsWith("//"),
+      `expected pathname to retain leading // for downstream guard (${target} -> ${resolved.pathname})`,
+    );
+  }
+
+  // Absolute-form and non-slash targets must be rejected as InvalidRequestUrlError (400)
+  for (const bad of [
+    "https://evil.com/api/ai/chat",
+    "http://evil.com/api/ai/chat",
+    "*",
+    "",
+    "relative/path",
+  ]) {
+    assert.throws(
+      () => resolveRequestUrl(bad, baseUrl),
+      (err) => err instanceof InvalidRequestUrlError,
+      bad,
+    );
+  }
 });

@@ -18,9 +18,11 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import {
   createBasePathHtmlStream,
+  InvalidRequestUrlError,
   normalizeBasePath,
   requestBaseUrl,
   resolveListenHost,
+  resolveRequestUrl,
   shouldInjectHtmlBasePath,
 } from "./server-url.mjs";
 
@@ -69,7 +71,7 @@ if (!handler || typeof handler.fetch !== "function") {
 }
 
 function nodeRequestToWebRequest(req, baseUrl, signal) {
-  const url = new URL(req.url, baseUrl);
+  const url = resolveRequestUrl(req.url, baseUrl);
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
     if (Array.isArray(v)) v.forEach((vv) => headers.append(k, vv));
@@ -113,7 +115,12 @@ function staticCandidatePaths(pathname) {
 
 async function tryServeStatic(req, res) {
   if (req.method !== "GET" && req.method !== "HEAD") return false;
-  const url = new URL(req.url, "http://x");
+  let url;
+  try {
+    url = resolveRequestUrl(req.url, "http://x");
+  } catch {
+    return false;
+  }
   let pathname;
   try {
     pathname = decodeURIComponent(url.pathname);
@@ -192,6 +199,13 @@ const server = createServer(async (req, res) => {
       res.end();
     }
   } catch (err) {
+    if (err instanceof InvalidRequestUrlError) {
+      if (!res.headersSent) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid request URL" }));
+      }
+      return;
+    }
     console.error("[server.mjs] request failed:", err);
     if (!res.headersSent) {
       res.writeHead(500, { "Content-Type": "application/json" });

@@ -353,3 +353,58 @@ export function requestBaseUrl(headers, appId, fallbackHost, fallbackPort) {
   const proto = hasForwardedHost ? "https" : forwardedProto(headers);
   return `${proto}://${host}`;
 }
+
+/**
+ * Error thrown when an incoming HTTP request-target is malformed or attempts
+ * to override the server's resolved base origin.
+ */
+export class InvalidRequestUrlError extends RangeError {
+  constructor(message) {
+    super(message);
+    this.name = "InvalidRequestUrlError";
+  }
+}
+
+/**
+ * Anchor an incoming Node `req.url` strictly to `baseUrl`'s origin.
+ *
+ * `new URL(req.url, baseUrl)` treats protocol-relative (`//evil.com/...`,
+ * `/\evil.com/...`) and absolute-form (`http://evil.com/...`) request-targets
+ * as authority overrides, replacing `baseUrl`'s host and bypassing same-origin
+ * CSRF middleware (`isSameOrigin`) and TanStack Start's `getNormalizedURL`.
+ * Assigning pathname/search onto a fresh origin-only URL keeps `url.origin`
+ * locked to `baseUrl` while preserving `//...` in `url.pathname` so downstream
+ * guards reject or normalize it safely.
+ *
+ * @param {string | undefined} reqUrl
+ * @param {string} baseUrl
+ * @returns {URL}
+ */
+export function resolveRequestUrl(reqUrl, baseUrl) {
+  let base;
+  try {
+    base = new URL(baseUrl);
+  } catch {
+    throw new InvalidRequestUrlError("Invalid base URL");
+  }
+  if (typeof reqUrl !== "string" || !reqUrl.startsWith("/")) {
+    throw new InvalidRequestUrlError(
+      "Request target must be an origin-form path",
+    );
+  }
+  const qIdx = reqUrl.indexOf("?");
+  const rawPath = qIdx === -1 ? reqUrl : reqUrl.slice(0, qIdx);
+  const rawSearch = qIdx === -1 ? "" : reqUrl.slice(qIdx);
+  let url;
+  try {
+    url = new URL(base.origin);
+    url.pathname = rawPath;
+    url.search = rawSearch;
+  } catch {
+    throw new InvalidRequestUrlError("Malformed request target");
+  }
+  if (url.origin !== base.origin) {
+    throw new InvalidRequestUrlError("Request target escaped base origin");
+  }
+  return url;
+}
