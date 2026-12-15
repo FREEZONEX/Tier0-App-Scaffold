@@ -1,10 +1,19 @@
+import { RecordDetails } from "@/components/ui/record-summary";
+import { DataTable } from "@/components/data/table-layout";
+import { AxonometricBlock as Block, AxonometricModule, AxonometricLabel } from "@/components/visualization/axonometric";
+import { ResponsivePage } from "@/components/ui/responsive-page";
+import { PageHeader } from "@/components/ui/page-header";
 import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
 import { useLocalData } from "./local-data";
+import { Segmented } from "@/components/kit/ui/segmented";
 import { StatCard } from "@/components/ui/stat-card";
-import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
-import { Activity, Minus, Plus, TriangleAlert, Database, Factory, Gauge, Monitor, RadioTower, Workflow, Wind } from "lucide-react";
+import { ProcessFlow } from "@/components/visualization/process-flow";
+import { CanvasMetricNode } from "@/components/visualization/canvas-metric-node";
+import { branchLayout } from "@/components/visualization/branch-layout";
+import { CanvasControls, ZoomControls } from "@/components/ui/zoom-controls";
+import { Activity, ChevronsDownUp, ChevronsUpDown, Cog, Database, Factory, Gauge, Monitor, Scissors, ScanLine, RadioTower, Workflow, Wind } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { CanvasEdgeLegend, SvgCanvas, type CanvasEdge, type CanvasScene, type CanvasNode } from "@/components/visualization/svg-canvas";
+import { CanvasEdgeLegend, SvgCanvas, type CanvasScene } from "@/components/visualization/svg-canvas";
 import { ProgressBar } from "@/components/kit/ui/feedback";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,177 +29,195 @@ const meters = [
   { id: "third", label: "三车间", reading: 8650 },
 ];
 const total = meters.reduce((sum, meter) => sum + meter.reading, 0);
-type MeterNode = CanvasNode & {
+type Reading = {
+  id: string;
+  label: string;
   reading: number;
-  kind: "meter" | "branch" | "loss" | "device";
-  parent?: MeterNode;
+  kind: "meter" | "loss" | "device";
+  parent?: Reading;
 };
+const rootMeter: Reading = {id:"main",label:"全厂用电总表",reading:total,kind:"meter"};
+const meterBranches = meters.map(meter => {
+  const node: Reading = { ...meter, kind: "meter", parent: rootMeter };
+  const children: Reading[] = meter.measured != null && meter.equipment ? [
+    {id: meter.id+"-device", label: meter.equipment, reading: meter.measured, kind: "device", parent: node},
+    {id: meter.id+"-loss", label: meter.label+"损耗差额", reading: meter.reading-meter.measured, kind: "loss", parent: node},
+  ] : [];
+  return {node, children};
+});
 
-function energyScene(expanded: boolean, compact: boolean, width: number): CanvasScene<MeterNode> {
-  const lateral = compact && width >= 490;
-  const root: MeterNode = {
-    id: "main", label: "全厂用电总表", reading: total, kind: "meter",
-    x: lateral ? 8 : compact ? 28 : width / 2 - 72, y: 12, width: 144, height: 58,
-  };
-  const nodes = [root];
-  const edges: CanvasEdge[] = [];
-  let top = lateral ? 8 : 94;
-  const gap = 12;
-  const widths = meters.map(m => expanded && m.measured !== undefined ? 202 : 118);
-  const rowWidth = widths.reduce((a, b) => a + b, 0) + (meters.length - 1) * gap;
-  let left = (width - rowWidth) / 2;
-  const branchWidth = compact ? Math.min(160, (width - 90) / (lateral ? 3 : 2)) : 118;
-  const branchX = lateral ? (width - branchWidth) / 2 : 28;
-  const detailX = compact ? width - branchWidth - 12 : 0;
-
-  function connect(child: MeterNode, parent: MeterNode, isSplit: boolean) {
-    const cx = child.x + child.width / 2;
-    const px = parent.x + parent.width / 2;
-    const cy = child.y + child.height / 2;
-    const py = parent.y + parent.height / 2;
-    const busY = (parent.y + parent.height + child.y) / 2;
-    const busX = isSplit || lateral ? (parent.x + parent.width + child.x) / 2 : 12;
-    edges.push({
-      id: isSplit ? "detail-" + child.id : "supply-" + child.id,
-      from: { node: parent.id, anchor: compact ? (isSplit || lateral ? "right" : "left") : "bottom" },
-      to: { node: child.id, anchor: compact ? "left" : "top" },
-      via: compact ? [[busX, py], [busX, cy]] : [[px, busY], [cx, busY]],
-      arrow: true, dashed: child.kind === "loss", tone: child.kind === "loss" ? "warning" : "accent",
-      flow: true,
-      tag: compact ? undefined : { text: (child.reading / parent.reading * 100).toFixed(1) + "%" },
-    });
-  }
-
-  if (lateral) {
-    const rowHeights = meters.map(m => expanded && m.measured !== undefined ? 136 : 74);
-    root.y = (rowHeights.reduce((a, b) => a + b, 0) - root.height) / 2;
-  }
-  meters.forEach((m, index) => {
-    const split = expanded && m.measured !== undefined;
-    const blockHeight = compact && split ? 124 : 62;
-    const cx = left + widths[index] / 2;
-    const branch: MeterNode = {
-      ...m, parent: root, kind: m.measured !== undefined && m.measured < m.reading ? "branch" : "meter",
-      width: branchWidth, height: compact ? 60 : 56,
-      x: compact ? branchX : cx - branchWidth / 2, y: compact ? top + (blockHeight - 60) / 2 : 143,
-    };
-    nodes.push(branch);
-    connect(branch, root, false);
-    if (split && m.equipment && m.measured !== undefined) {
-      for (const loss of [false, true]) {
-        const child: MeterNode = {
-          id: m.id + (loss ? "-loss" : "-device"), label: loss ? `${m.label}损耗差额` : m.equipment,
-          reading: loss ? m.reading - m.measured : m.measured, kind: loss ? "loss" : "device", parent: branch,
-          x: compact ? detailX : cx + (loss ? 4 : -100), y: compact ? top + (loss ? 66 : 0) : 272,
-          width: compact ? branchWidth : 96, height: compact ? 58 : 56,
-        };
-        nodes.push(child);
-        connect(child, branch, true);
-      }
-    }
-    left += widths[index] + gap;
-    top += blockHeight + 12;
-  });
-  return { width, height: compact ? top : expanded ? 342 : 214, nodes, edges };
+function branchId(node?: Reading) {
+  if (!node?.parent) return;
+  return node.kind === "meter" ? node.id : node.parent.id;
 }
 
-export function EnergyDrawing() {
+export function EnergyDrawing({ active, inspect }: { active?: string; inspect?: (id?: string) => void } = {}) {
   const [expanded, setExpanded] = useState(true);
   const [zoom, setZoom] = useState(1);
-  const [detail, setDetail] = useState<MeterNode>();
+  const [detail, setDetail] = useState<Reading>();
+  const [local, setLocal] = useState<string>();
   const viewport = useRef<HTMLDivElement>(null);
   const { width } = useElementSize(viewport);
-  const compact = width > 0 && width < 810;
-  const scene = energyScene(expanded, compact, compact ? width : 908);
   const controlId = useId();
-  return <Card title={<><Workflow/>电力计量拓扑</>}>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <CanvasEdgeLegend scene={scene} name={edge => edge.tone === "warning" ? "损耗差额" : "供电流向"}/>
-        <span className="inline-flex items-center gap-1"><TriangleAlert size={13} className="text-state-error-fg"/>平衡差异</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-1">
-        <Button variant="outline" size="sm" aria-expanded={expanded} aria-controls={controlId}
-          onClick={() => setExpanded(!expanded)}>{expanded ? "收起设备支路" : "展开设备支路"}</Button>
-        <Button variant="outline" size="icon" aria-label="缩小" disabled={zoom <= 1} onClick={() => setZoom(zoom - .25)}><Minus/></Button>
-        <span className="w-11 text-center text-xs tabular-nums" aria-live="polite">{zoom * 100}%</span>
-        <Button variant="outline" size="icon" aria-label="放大" disabled={zoom >= 2} onClick={() => setZoom(zoom + .25)}><Plus/></Button>
-        {zoom > 1 && <Button variant="outline" size="sm" onClick={() => setZoom(1)}>适应宽度</Button>}
-      </div>
+  const scene = branchLayout<Reading>(Math.min(900, width || 650), rootMeter,
+    expanded ? meterBranches : meterBranches.map(({node}) => ({node})),
+    node => node.kind === "loss" ? {tone: "warning", dashed: true} : {tone: "accent"});
+  const branch = active ?? local;
+  const highlighted = branch
+    ? new Set(scene.nodes.filter(n => !n.parent || branchId(n) === branch).map(n => n.id))
+    : undefined;
+  function setScale(next: number) {
+    const el = viewport.current;
+    const center = el ? (el.scrollLeft + el.clientWidth / 2) / zoom : 0;
+    setZoom(next);
+    if (el) requestAnimationFrame(() => {
+      el.scrollLeft = next === 1 ? 0 : center * next - el.clientWidth / 2;
+    });
+  }
+  return <Card title={<><Workflow/>电力计量拓扑</>} actions={
+    <CanvasControls>
+      <Button variant="outline" size="sm" aria-expanded={expanded} aria-controls={controlId}
+        onClick={() => setExpanded(!expanded)}>
+        {expanded ? <ChevronsDownUp/> : <ChevronsUpDown/>}
+        {expanded ? "收起设备支路" : "展开设备支路"}
+      </Button>
+      <ZoomControls controls={controlId} value={zoom} inlineReset onChange={setScale}/>
+    </CanvasControls>
+  }>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <CanvasEdgeLegend scene={scene} name={edge => edge.tone === "warning" ? "计量差额" : "供电流向"}/>
+      <span>占上级用电比例</span>
     </div>
-    <div data-canvas-viewport ref={viewport} id={controlId} className="overflow-x-auto rounded-[4px] bg-muted/20">
-      <div className="mx-auto" style={{width: `${zoom * 100}%`, maxWidth: scene.width * zoom}}>
-        <SvgCanvas label="全厂用电计量与损耗分解" scene={scene} fitWidth onActivateNode={setDetail} renderNode={n => {
-          const loss = n.kind === "loss";
-          const Icon = loss ? Activity : n.kind === "device" ? Wind : n.id === "main" ? Factory : Gauge;
-          const tone = loss ? "warning" : n.kind === "branch" ? "error" : "normal";
-          return <>
-            <CanvasNodeSurface width={n.width} height={n.height} tone={tone} dashed={loss}
-              emphasis={n.id === "main" ? "primary" : n.kind === "device" ? "subtle" : "standard"}/>
-            <Icon x="8" y="8" size={13} color="var(--foreground)" strokeWidth={1.6}/>
-            <text x="26" y="19" fontSize="12">{loss ? "损耗差额" : n.label}</text>
-            {n.kind === "branch" && <TriangleAlert x={n.width - 17} y="8" size="11" color="var(--state-error-fg)"/>}
-            <text x="8" y={compact && n.parent ? 36 : 43} fontSize="14" fontWeight="650">{n.reading.toLocaleString("en-US")} <tspan fontSize="10" fontWeight="400">kWh</tspan></text>
-            {compact && n.parent && <text x="8" y="51" fontSize="11" className="fill-muted-foreground">占上级 {(100 * n.reading / n.parent.reading).toFixed(1)}%</text>}
-          </>;
-        }}/>
+    <div data-canvas-viewport ref={viewport} id={controlId} className="tier0-diagram overflow-x-auto">
+      <div className="mx-auto" style={{width: scene.width*zoom}}>
+        <SvgCanvas label="全厂用电计量与损耗分解" scene={scene}
+          description={scene.nodes.map(n => n.label + " " + n.reading + " kWh").join("，")}
+          highlightedNodes={highlighted}
+          onInspectNode={n => (inspect ?? setLocal)(branchId(n))}
+          onActivateNode={setDetail} renderNode={n => (
+          <CanvasMetricNode width={n.width} height={n.height} primary={!n.parent}
+            tone={n.kind === "loss" ? "warning" : "normal"}
+            label={n.kind === "loss" ? "损耗差额" : n.label}
+            icon={!n.parent ? Factory : n.kind === "device" ? (n.label === "空压机" ? Wind : Cog) : n.kind === "loss" ? Activity : Gauge}
+            value={n.reading.toLocaleString("zh-CN")} unit="kWh"
+            share={n.parent?.reading ? n.reading / n.parent.reading * 100 : undefined}/>
+        )}/>
       </div>
     </div>
     <Dialog open={!!detail} onOpenChange={open => { if (!open) setDetail(undefined); }} size="sm" title={detail?.label ?? "计量明细"}>
-      {detail && <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm [&_dt]:text-muted-foreground [&_dd]:text-right [&_dd]:tabular-nums">
-        <dt>{detail.kind === "loss" ? "未计入设备的用电" : "计量读数"}</dt><dd>{detail.reading.toLocaleString()} kWh</dd>
-        {detail.parent && <><dt>上级电表</dt><dd>{detail.parent.label}</dd><dt>占上级用电</dt><dd>{(100 * detail.reading / detail.parent.reading).toFixed(1)}%</dd></>}
-        <dt>占全厂用电</dt><dd>{(100 * detail.reading / total).toFixed(1)}%</dd>
-      </dl>}
+      {detail && <RecordDetails items={[
+        { label: detail.kind === "loss" ? "未计入设备的用电" : "计量读数", value: detail.reading.toLocaleString() + " kWh" },
+        ...(detail.parent ? [
+          { label: "上级电表", value: detail.parent.label },
+          { label: "占上级用电", value: (100 * detail.reading / detail.parent.reading).toFixed(1) + "%" },
+        ] : []),
+        { label: "占全厂用电", value: (100 * detail.reading / total).toFixed(1) + "%" },
+      ]} />}
     </Dialog>
   </Card>;
 }
 
-export function MeterLedger() {
-  const [selected, select] = useState<(typeof meters)[number]>();
-  return <section className="space-y-5 p-4 sm:p-6">
-    <h1 className="text-2xl font-semibold">分表台账</h1>
-    <div className="overflow-auto rounded border bg-card"><table className="w-full whitespace-nowrap text-left text-sm">
-      <thead className="bg-muted/40"><tr>{["分表", "读数（kWh）", "下级设备", "操作"].map(label => <th className="p-3" key={label}>{label}</th>)}</tr></thead>
-      <tbody>{meters.map(m => <tr key={m.id} className="border-t"><th className="p-3">{m.label}</th><td>{m.reading.toLocaleString()}</td><td>{m.equipment ?? "—"}</td><td className="p-2"><Button size="sm" variant="ghost" onClick={() => select(m)}>核对读数</Button></td></tr>)}</tbody>
-    </table></div>
-    <Dialog open={!!selected} onOpenChange={open => { if (!open) select(undefined); }} title={selected?.label ?? "分表明细"} size="sm">
-      {selected && <dl className="grid grid-cols-2 gap-3 text-sm"><dt>分表读数</dt><dd>{selected.reading.toLocaleString()} kWh</dd><dt>占总表</dt><dd>{(selected.reading / total * 100).toFixed(1)}%</dd>
-        {selected.measured !== undefined && <><dt>设备读数</dt><dd>{selected.measured.toLocaleString()} kWh</dd><dt>上下级差额</dt><dd>{(selected.reading - selected.measured).toLocaleString()} kWh</dd></>}
-      </dl>}
+type Meter = (typeof meters)[number];
+
+function meterGap(meter: Meter) {
+  return meter.measured === undefined ? undefined : meter.reading - meter.measured;
+}
+
+const differences = meters
+  .filter((meter) => (meterGap(meter) ?? 0) > 0)
+  .sort((a, b) => meterGap(b)! - meterGap(a)!);
+
+function MeterDetails({ meter, close }: { meter?: Meter; close: () => void }) {
+  return (
+    <Dialog open={!!meter} onOpenChange={(open) => { if (!open) close(); }} title={meter?.label ?? "分表明细"} size="sm">
+      {meter && <RecordDetails items={[
+        { label: "分表读数", value: meter.reading.toLocaleString() + " kWh" },
+        { label: "占总表", value: (meter.reading / total * 100).toFixed(1) + "%" },
+        ...(meter.measured !== undefined ? [
+          { label: meter.equipment ?? "下级设备", value: meter.measured.toLocaleString() + " kWh" },
+          { label: "上下级差额", value: meterGap(meter)?.toLocaleString() + " kWh" },
+        ] : []),
+      ]} />}
     </Dialog>
-  </section>;
+  );
+}
+
+export function MeterLedger() {
+  const [selected, select] = useState<Meter>();
+  const [scope, setScope] = useState("全部分表");
+  const rows = scope === "全部分表" ? meters : differences;
+  return (
+    <ResponsivePage>
+      <PageHeader title="分表台账" />
+      <Segmented aria-label="分表范围" value={scope} options={["全部分表", "仅看差额"]} onChange={setScope} />
+      <DataTable aria-label="分表台账" className="whitespace-nowrap text-sm">
+        <thead><tr>
+          <th>分表</th><th className="text-right">读数（kWh）</th><th>下级设备</th>
+          <th className="text-right">差额（kWh）</th><th>操作</th>
+        </tr></thead>
+        <tbody>{rows.map((meter) => (
+          <tr key={meter.id} className="border-t">
+            <th scope="row" className="text-sm">{meter.label}</th>
+            <td className="text-right tabular-nums">{meter.reading.toLocaleString()}</td>
+            <td>{meter.equipment ?? "—"}</td>
+            <td className="text-right tabular-nums">{meterGap(meter)?.toLocaleString() ?? "—"}</td>
+            <td><Button size="sm" variant="outline" aria-label={"核对读数 · " + meter.label} onClick={() => select(meter)}>核对读数</Button></td>
+          </tr>
+        ))}</tbody>
+      </DataTable>
+      <MeterDetails meter={selected} close={() => select(undefined)} />
+    </ResponsivePage>
+  );
 }
 
 export function EnergyOverview({ networkFirst = false }: { networkFirst?: boolean } = {}) {
-  const devices = meters.filter(m => m.measured !== undefined);
-  const differences = devices.filter(m => m.reading > (m.measured ?? 0));
-  const metrics = [
-    ["计量点位", 1 + meters.length + devices.length, Gauge],
-    ["厂区总表", 1, Factory],
-    ["车间分表", meters.length, Workflow],
-    ["设备电表", devices.length, Wind],
-    ["平衡差异", differences.length, Activity],
-  ] as const;
-  return <section className="min-w-0 w-full space-y-4 bg-muted/40 p-4 text-foreground">
-    <h1 className="text-2xl font-semibold">{networkFirst ? "配电损耗追踪" : "能源流向"}</h1>
-    {networkFirst && <EnergyDrawing/>}
-    <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:12}}>
-      {metrics.map(([label, value, Icon]) => <StatCard key={label} label={label} value={value} icon={<Icon/>} tone={label === "平衡差异" ? "default" : "running"}/>)}
-    </div>
-    <Card title={<span className="flex items-center gap-2"><Activity size={18} className="text-muted-foreground"/>计量差额（{differences.length}）</span>}>
-      <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
-        {differences.map(m => <div key={m.id} className="rounded-[4px] bg-muted/40 p-3">
-          <div className="flex items-center gap-2 font-semibold"><Activity size={22} className="text-muted-foreground"/>{m.label}电表</div>
-          <p className="mt-2 text-sm text-muted-foreground">上下级差额 <strong className="text-foreground">{(m.reading - (m.measured ?? 0)).toLocaleString("en-US")} kWh</strong></p>
-          <ProgressBar className="my-2" label={`${m.label}差额占比`} percent={(1 - (m.measured ?? 0) / m.reading) * 100}
-            size="sm" showInfo={false} />
-          <p className="text-sm text-muted-foreground">占分表读数 {((1 - (m.measured ?? 0) / m.reading) * 100).toFixed(1)}%</p>
-        </div>)}
+  const [selected, select] = useState<Meter>();
+  const [active, inspect] = useState<string>();
+  const devices = meters.filter((meter) => meter.measured !== undefined);
+  const pointCount = 1 + meters.length + devices.length;
+  const gapTotal = differences.reduce((sum, meter) => sum + meterGap(meter)!, 0);
+  const ranking = (
+    <Card title="计量差额">
+      <div className="grid divide-y @[40rem]:@max-[960px]:gap-x-6 @[40rem]:@max-[960px]:grid-cols-3 @[40rem]:@max-[960px]:divide-y-0">
+        {differences.map((meter) => {
+          const gap = meterGap(meter)!;
+          const ratio = gap / meter.reading * 100;
+          return (
+            <div key={meter.id} onPointerEnter={e => { if (e.pointerType !== "touch") inspect(meter.id); }} onPointerLeave={() => inspect(undefined)}
+              onFocus={() => inspect(meter.id)} onBlur={() => inspect(undefined)}
+              className={"-mx-2 grid items-center gap-2 px-2 py-3 transition-colors first:pt-0 last:pb-0 @[40rem]:@max-[960px]:py-0 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 " + (active === meter.id ? "bg-muted/70" : "")}>
+              <div className="flex flex-wrap items-center justify-between gap-2 max-sm:contents">
+                <strong className="font-semibold max-sm:text-[length:var(--tier0-text-label-size)]">{meter.label}</strong>
+                <Button size="sm" variant="outline" className="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1"
+                  aria-label={"核对读数 · " + meter.label} onClick={() => select(meter)}>核对读数</Button>
+              </div>
+              <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm tabular-nums max-sm:justify-start max-sm:text-xs">
+                <span><strong className="text-lg tracking-tight">{gap.toLocaleString()}</strong> kWh</span>
+                <span className="text-muted-foreground">占分表 {ratio.toFixed(1)}%</span>
+              </p>
+              <div className="col-span-full mt-1"><ProgressBar label={meter.label + "差额占比"} percent={ratio} size="sm" showInfo={false} /></div>
+            </div>
+          );
+        })}
       </div>
     </Card>
-    {!networkFirst && <EnergyDrawing/>}
-  </section>;
+  );
+  return (
+    <ResponsivePage className="@container">
+      <PageHeader title={networkFirst ? "配电损耗追踪" : "能源流向"} />
+      <div data-metrics="grouped" className="grid">
+        <StatCard accent="blue" label="厂区总表" value={total} unit="kWh" icon={<Factory />} />
+        <StatCard accent="violet" label="计量点位" value={pointCount} unit="个" icon={<Gauge />} />
+        <StatCard accent="teal" label="差额支路" value={differences.length} unit="条" icon={<Workflow />} />
+        <StatCard accent="brand" label="已测支路差额" value={gapTotal} unit="kWh" icon={<Activity />} />
+      </div>
+      <div className={networkFirst ? "grid items-start gap-3 @[960px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]" : "grid gap-3 sm:gap-4"}>
+        {networkFirst ? <EnergyDrawing active={active} inspect={inspect}/> : ranking}
+        {networkFirst ? ranking : <EnergyDrawing active={active} inspect={inspect}/>}
+      </div>
+      <MeterDetails meter={selected} close={() => select(undefined)} />
+    </ResponsivePage>
+  );
 }
 
 const layout: CanvasScene = {
@@ -203,83 +230,162 @@ const layout: CanvasScene = {
 };
 
 export function StationDrawing() {
-  const [raised, setRaised] = useState(false);
-  // Project the same floor coordinates and lift equipment along the screen Z axis.
-  const floor = raised ? "matrix(.86 .40 -.72 .48 171 18)" : "translate(0 0)";
-  function labelAt(x: number, y: number, height = 0) {
-    return raised ? [171 + .86 * x - .72 * y, 18 + .40 * x + .48 * y - height] : [x, y];
-  }
-  function solid(x: number, y: number, w: number, d: number, h: number) {
-    const corners = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
-    const top = corners.map(([u, v]) => labelAt(u, v, h).join(","));
-    const base = corners.map(([u, v]) => labelAt(u, v).join(","));
-    return <g stroke="var(--muted-foreground)" strokeWidth=".8">
-      {raised && <>
-        <polygon points={[top[1], top[2], base[2], base[1]].join(" ")} fill="var(--border)" />
-        <polygon points={[top[2], top[3], base[3], base[2]].join(" ")} fill="var(--muted)" />
-      </>}
-      <polygon points={top.join(" ")} fill="var(--card)" />
-    </g>;
-  }
-  return <div className="min-w-0 w-full max-w-3xl">
-    <div className="flex gap-1" role="group" aria-label="空间视角">
-      {["平面图", "轴测图"].map((name, i) => <Button key={name} variant="outline" aria-pressed={raised === Boolean(i)}
-        className="aria-pressed:bg-muted" onClick={() => setRaised(Boolean(i))}>{name}</Button>)}
+  const [projection, setProjection] = useState("轴测图");
+  const raised = projection === "轴测图";
+  const height = raised ? 1 : 0;
+  const [selected, select] = useState("assembly");
+  const project = (x: number, y: number) => (raised ? [201 + 0.82 * (x - y), 60 + 0.43 * (x + y)] : [x, y]);
+  const scene = { ...layout, width: raised ? 632 : 480, height: raised ? 372 : 246, nodes: [] };
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="flex flex-wrap justify-between gap-2">
+        <Segmented
+          aria-label="空间视角"
+          options={["轴测图", "平面图"]}
+          value={projection}
+          onChange={setProjection}
+        />
+        <Segmented
+          aria-label="当前工位"
+          options={layout.nodes.map((n) => ({ value: n.id, label: n.label }))}
+          value={selected}
+          onChange={select}
+        />
+      </div>
+      <div className="overflow-hidden rounded-xl bg-[var(--ax-canvas)] [&_svg]:min-w-0">
+        <SvgCanvas
+          label={raised ? "工位轴测布局" : "工位平面布局"}
+          interactiveContent
+          fitWidth
+          scene={scene}
+          renderNode={() => null}
+        >
+          <g transform={raised ? "matrix(.82 .43 -.82 .43 201 60)" : undefined}>
+            <Block x={12} y={15} width={456} depth={208} height={12 * height} radius={12}>
+              <rect x={10} y={10} width={436} height={188} rx={7} stroke="var(--ax-line)" fill="none" />
+              <path
+                d="M53 195V133H399m-9 -5 9 5 -9 5"
+                fill="none"
+                stroke="var(--tier0-brand)"
+                strokeWidth="1.6"
+                strokeDasharray="6 4"
+              />
+              <Block x={164} y={153} width={124} depth={38} height={5 * height} radius={6}>
+                <rect
+                  x={3}
+                  y={3}
+                  width={118}
+                  height={32}
+                  rx={5}
+                  fill="var(--tier0-highlight-20)"
+                  stroke="var(--tier0-brand)"
+                  strokeDasharray="4 3"
+                />
+              </Block>
+              {[0, 1, 2].map((k) => (
+                <Block
+                  key={k}
+                  x={370 - 8 * k * height}
+                  y={160 - 8 * k * height}
+                  width={27}
+                  depth={25}
+                  height={6 * height}
+                />
+              ))}
+            </Block>
+            <g transform={`translate(${-12 * height} ${-12 * height})`}>
+              <Block x={29} y={34} width={422} depth={80} height={8 * height} radius={8} />
+              {layout.nodes.map((n) => (
+                <g
+                  key={n.id}
+                  role="button"
+                  aria-pressed={selected === n.id}
+                  aria-label={n.label}
+                  tabIndex={0}
+                  onClick={() => select(n.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault();
+                      select(n.id);
+                    }
+                  }}
+                  className="cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {[0, 1, 2].map((i) => (
+                    <g key={i}>
+                      <path d={`M${n.x + 27 + i * 24} 114v31`} stroke="var(--ax-line)" strokeDasharray="4 3" />
+                      <Block
+                        x={n.x + 22 + i * 24}
+                        y={125}
+                        width={10}
+                        depth={10}
+                        height={8 * height}
+                        radius={2}
+                      />
+                    </g>
+                  ))}
+                  <AxonometricModule
+                    x={n.x + 6 - 8 * height}
+                    y={48 - 8 * height}
+                    width={96}
+                    depth={52}
+                    height={26 * height}
+                    active={selected === n.id}
+                  />
+                </g>
+              ))}
+            </g>
+          </g>
+          {layout.nodes.map((n) => {
+            const active = selected === n.id;
+            const [x, y] = project(n.x + 54, 74);
+            return (
+              <AxonometricLabel
+                key={n.id}
+                text={n.label}
+                active={active}
+                size={raised ? 16 : 14}
+                x={x}
+                y={raised ? y - (active ? 106 : 87) : y}
+              />
+            );
+          })}
+          <text
+            x={project(238, 187)[0]}
+            y={project(238, 187)[1] - 14 * height}
+            textAnchor="middle"
+            fontWeight="600"
+            fill="var(--foreground)"
+          >
+            质检区
+          </text>
+          <text
+            x={project(108, 186)[0]}
+            y={project(108, 186)[1] - 10 * height}
+            textAnchor="middle"
+            fontSize="12"
+          >
+            南侧进料
+          </text>
+        </SvgCanvas>
+      </div>
     </div>
-    <SvgCanvas label={raised ? "工位轴测布局" : "工位平面布局"} scene={{ ...layout, width: raised ? 600 : 480, height: raised ? 334 : 246, nodes: [] }} renderNode={() => null}>
-      <g transform={floor}>
-        <rect x="12" y="15" width="456" height="208" fill="var(--card)" />
-        <path d="M14 122 H466 V161 H89 V220 H46 V161 H14 Z" fill="var(--tier0-highlight-20)" />
-        <path d="M14 220 V18 H466 V220 H90 M14 220 H46" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="M61 211 V142 H421 m-8 -4 8 4 -8 4" fill="none" stroke="var(--chart-1)" strokeWidth="2" />
-      </g>
-      {raised && solid(14, 17, 452, 3, 13)}
-      {layout.nodes.map(n => {
-        const [lx, ly] = labelAt(n.x + n.width / 2, n.y + 68);
-        return <g key={n.id}>
-          {n.id === "prep" && [0, 32, 64].map(dx => <g key={dx}>{solid(n.x + dx, n.y, 24, 34, 23)}</g>)}
-          {n.id === "assembly" && <>{solid(n.x + 8, n.y, 86, 28, 16)}{solid(n.x + 34, n.y + 33, 28, 12, 9)}</>}
-          {n.id === "pack" && [0, 20, 40, 60, 80].map(dx => <g key={dx}>{solid(n.x + dx, n.y, 19, 32, 12)}</g>)}
-          <text x={lx} y={ly} textAnchor="middle" fontWeight="600">{n.label}</text>
-        </g>;
-      })}
-      <g transform={floor}>
-        <rect x="186" y="171" width="108" height="36" fill="var(--tier0-highlight-20)" stroke="var(--chart-1)" strokeDasharray="4 3" />
-      </g>
-      <text x={labelAt(240, 194)[0]} y={labelAt(240, 194)[1]} textAnchor="middle">质检区</text>
-      <text x={labelAt(100, 184)[0]} y={labelAt(100, 184)[1]} fontSize="12">南侧进料</text>
-    </SvgCanvas>
-  </div>;
+  );
 }
 
-const process: CanvasScene = {
-  width: 460, height: 204,
-  nodes: [
-    { id: "cut", label: "下料", x: 16, y: 57, width: 108, height: 58 },
-    { id: "finish", label: "精加工", x: 176, y: 57, width: 108, height: 58 },
-    { id: "check", label: "检验", x: 336, y: 57, width: 108, height: 58 },
-  ],
-  edges: [
-    { id: "cut-finish", from: { node: "cut", anchor: "right" }, to: { node: "finish", anchor: "left" }, tone: "accent", arrow: true },
-    { id: "finish-check", from: { node: "finish", anchor: "right" }, to: { node: "check", anchor: "left" }, tone: "accent", arrow: true },
-    { id: "rework", from: { node: "check", anchor: "bottom" }, to: { node: "finish", anchor: "bottom" },
-      via: [[390, 152], [230, 152]], tone: "accent", arrow: true, dashed: true, label: { at: [273, 177], text: "返工 · 2 件" } },
-  ],
-};
+const processSteps = [
+  { id: "cut", label: "下料", icon: Scissors, value:"120", unit:"件", status:"已完成" },
+  { id: "finish", label: "精加工", icon: Cog, value:"2", unit:"件", status:"待返工" },
+  { id: "check", label: "检验", icon: ScanLine, value:"120", unit:"件", status:"已检验" },
+];
 
 export function ProcessDrawing() {
-  const [selected, setSelected] = useState<CanvasNode>(process.nodes[0]);
-  const details: Record<string, string> = { cut: "已完成 · 120 件", finish: "待返工 · 2 件", check: "已检验 · 120 件" };
-  return <div className="w-full max-w-md">
-    <SvgCanvas label="批次 B-17 工序流转" scene={process} onActivateNode={setSelected} renderNode={n => <>
-      <rect width={n.width} height={n.height} fill={selected.id === n.id ? "var(--tier0-highlight-20)" : "var(--card)"} stroke="var(--chart-1)" />
-      <path d="M1 1 H107" stroke="var(--chart-1)" strokeWidth={selected.id === n.id ? 4 : 1} />
-      <text x="12" y="24" fontWeight="600">{n.label}</text>
-      <text x="12" y="45" fontSize="12" className="fill-muted-foreground">{details[n.id]}</text>
-    </>}>
-      <text x="16" y="32" fontWeight="600">批次 B-17</text>
-    </SvgCanvas>
-    <p aria-live="polite">B-17 · {selected.label} · {details[selected.id]}</p>
+  const [selected, setSelected] = useState("cut");
+  const step = processSteps.find(s => s.id === selected)!;
+  return <div className="w-full max-w-md space-y-3">
+    <ProcessFlow label="批次 B-17 工序流转" steps={processSteps} selected={selected} onSelect={setSelected}
+      returnPath={{ from:"check", to:"finish", active:true, label:"返工 · 2 件" }}/>
+    <p aria-live="polite">B-17 · {step.label} · {step.status} · {step.value} {step.unit}</p>
   </div>;
 }
 

@@ -11,7 +11,7 @@ const categories = [
   "数据录入",
   "数据展示",
   "反馈",
-  "流式问答",
+  "应用内 AI",
   "重型组件",
 ] as const;
 
@@ -172,7 +172,6 @@ function Library() {
           </>
         ) : selected && current ? (
           <>
-            <p className="eyebrow">{selected.category}</p>
             <h1>
               {selected.label} <small>{selected.id}</small>
             </h1>

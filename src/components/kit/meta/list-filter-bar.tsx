@@ -89,12 +89,12 @@ export function ListFilterButton({
       icon={<ListFilter />}
       aria-expanded={open}
       aria-controls={controls}
-      className={cn(open && "bg-muted")}
+      className={cn(open && "border-selection-line bg-selected-surface")}
       onClick={onToggle}
     >
       筛选
       {activeCount > 0 ? (
-        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[length:calc(11px_+_var(--tier0-platform-text-offset))] leading-4 text-primary-foreground tabular-nums">
+        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-selected-surface px-1 text-[length:calc(11px_+_var(--tier0-platform-text-offset))] leading-4 text-foreground tabular-nums">
           {activeCount}
         </span>
       ) : null}

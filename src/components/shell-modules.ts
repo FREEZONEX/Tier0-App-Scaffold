@@ -11,7 +11,12 @@ import { can, type Action, type RoleInput } from "@/lib/permissions";
  */
 export type NavIconSource = LucideIcon | NavIconName;
 
+export type WorkspaceDensity = "comfortable" | "compact" | "touch";
+export type WorkspaceKind = "dispatch" | "ledger" | "station" | "review" | "monitor";
+
 export interface NavModule {
+  /** Task type drives density. Never infer it from a translated label. */
+  workspace?: WorkspaceKind;
   key: string;
   label: string;
   href?: string;
@@ -194,4 +199,36 @@ export function filterVisibleModules(
 
     return module.href && canViewParent ? [module] : [];
   });
+}
+
+export type NavigationMode = "auto" | "sidebar" | "top";
+
+/** Only opt short, flat workspaces into the top row. Count visible links after filtering. */
+export function usesTopNavigation(modules: readonly NavModule[], mode: NavigationMode = "sidebar") {
+  return mode !== "sidebar" && modules.length > 0 && modules.length <= 3 &&
+    modules.every(item => item.href && !item.children?.length);
+}
+
+/** Match the same visible branch as the navigation, including detail routes. */
+export function resolveWorkspaceDensity(
+  modules: readonly NavModule[],
+  key: string | undefined,
+  requested: WorkspaceDensity | "auto" = "auto",
+): WorkspaceDensity {
+  if (requested !== "auto") return requested;
+  function find(items: readonly NavModule[], inherited?: WorkspaceKind): WorkspaceKind | undefined {
+    for (const item of items) {
+      const kind = item.workspace ?? inherited;
+      if (item.key === key) return kind;
+      const child = item.children && find(item.children, kind);
+      if (child) return child;
+    }
+  }
+  return workspaceDensityFor(find(modules));
+}
+
+/** Same defaults for routed pages and standalone previews of a task. */
+export function workspaceDensityFor(kind?: WorkspaceKind): WorkspaceDensity {
+  if (kind === "station") return "touch";
+  return kind === "dispatch" || kind === "ledger" ? "compact" : "comfortable";
 }

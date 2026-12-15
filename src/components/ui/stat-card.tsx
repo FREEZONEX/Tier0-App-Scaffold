@@ -8,7 +8,7 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
  * StatCard — dashboard summary tile. Value comes from real (seeded or live)
  * data, never an invented number.
  *
- * Corner icon, tabular value and an optional bottom detail. Use footer for a
+ * Icon, tabular value and an optional bottom detail. Use footer for a
  * target, scope or observed history; trend for a short period comparison.
  * Filters and actions belong in the toolbar.
  */
@@ -39,13 +39,18 @@ export interface StatCardProps {
    */
   format?: Intl.NumberFormatOptions;
   icon?: ReactNode;
+  /** Default to the upper end of the label row. Use leading for a list-like entry. */
   iconPlacement?: "corner" | "leading";
   /** Small line under the value: trend, scope, or a link to the module. */
   footer?: ReactNode;
+  /** Optional MetricHistory. Supply a short footer, never a fabricated series. */
+  history?: ReactNode;
   /** Movement vs a prior period, rendered as a semantic arrow + delta. */
   trend?: StatTrend;
   tone?: StatTone;
-  /** Visual hierarchy, independent of status. */
+  /** Optional series identity for the history. A status always takes priority. */
+  accent?: "brand" | "blue" | "violet" | "teal";
+  /** Featured emphasizes the label and history. All standard icons share a neutral tile. */
   surface?: "default" | "featured" | "muted";
   /**
    * Optional. Prefer keeping StatCards read-only (KPI glance only) and put
@@ -58,12 +63,7 @@ export interface StatCardProps {
 }
 
 function TrendArrow({ direction }: { direction: StatTrend["direction"] }) {
-  const d =
-    direction === "up"
-      ? "m5 15 7-7 7 7"
-      : direction === "down"
-        ? "m5 9 7 7 7-7"
-        : "M5 12h14";
+  const d = direction === "up" ? "m5 15 7-7 7 7" : direction === "down" ? "m5 9 7 7 7-7" : "M5 12h14";
   return (
     <svg
       viewBox="0 0 24 24"
@@ -87,8 +87,10 @@ export function StatCard({
   format,
   icon,
   footer,
+  history,
   trend,
   tone = "default",
+  accent,
   surface = "default",
   onClick,
   active,
@@ -99,56 +101,84 @@ export function StatCard({
   const interactive = typeof onClick === "function";
   const body = (
     <>
-      <div className="flex min-w-0 items-center gap-2">
-      {icon ? (
-        <span
-          aria-hidden="true"
-          className={cn(
-            iconPlacement === "corner" && "absolute right-4 top-4",
-            "grid shrink-0 size-8 place-items-center rounded-[4px] [&>svg]:size-5 [&>svg]:stroke-[1.85]",
-            tone === "default" ? "bg-muted text-muted-foreground" : "bg-[var(--kpi-wash)] text-[color:var(--kpi-icon)]",
-          )}
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        {icon ? (
+          <span
+            data-stat-icon={iconPlacement}
+            aria-hidden="true"
+            className={cn(
+              iconPlacement === "corner" && "order-last ml-auto self-start",
+              "grid size-7 shrink-0 place-items-center rounded-lg [&>svg]:size-[18px] [&>svg]:stroke-[1.8]",
+              "bg-[var(--kpi-wash)] text-[color:var(--kpi-icon)]",
+            )}
+          >
+            {icon}
+          </span>
+        ) : null}
+        <p
+          data-stat-label=""
+          className="min-w-0 text-sm font-medium leading-5 text-muted-foreground [overflow-wrap:anywhere]"
         >
-          {icon}
-        </span>
-      ) : null}
-      <p className={cn("caption text-muted-foreground", icon && iconPlacement === "corner" && "pr-10")}>{label}</p>
-      {interactive && iconPlacement === "leading" && <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-hover:translate-x-0.5"/>}
+          {label}
+        </p>
+        {interactive && iconPlacement === "leading" && (
+          <ChevronRight
+            aria-hidden="true"
+            className="ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-hover:translate-x-0.5"
+          />
+        )}
       </div>
-      <div className="mt-3 flex min-w-0 flex-wrap items-end gap-2.5">
-        <p className="min-w-0 [overflow-wrap:anywhere] text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-4xl sm:leading-none">
-          {typeof value === "number" ? (
-            <AnimatedNumber value={value} format={format} />
-          ) : (
-            value
-          )}
+      <div className="tier0-kpi-value mt-2 flex min-w-0 flex-wrap items-center gap-2">
+        <p className="min-w-0 shrink-0 max-w-full [overflow-wrap:anywhere] text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-4xl sm:leading-none">
+          {typeof value === "number" ? <AnimatedNumber value={value} format={format} /> : value}
           {unit && (
-            <span className="ml-1.5 text-lg font-normal tracking-normal text-muted-foreground">
+            <span
+              data-unit=""
+              className="ml-1.5 inline-block text-base leading-none font-normal tracking-normal text-muted-foreground"
+            >
               {unit}
             </span>
           )}
         </p>
+        {history && (
+          <div data-stat-history="" className="ml-auto w-1/3 min-w-16 max-w-36">
+            {history}
+          </div>
+        )}
       </div>
-      {(footer != null || trend) && <div className="mt-auto min-w-0 space-y-1 pt-3 text-sm text-muted-foreground">
-        {footer}
-        {trend && <p className={cn("flex items-center gap-1 tabular-nums", trend.intent === "positive" && "text-state-running-fg", trend.intent === "negative" && "text-state-error-fg")}>
-          <TrendArrow direction={trend.direction}/>{trend.label}
-        </p>}
-      </div>}
+      {(footer != null || trend) && (
+        <div
+          data-stat-footer=""
+          className="mt-auto w-full min-w-0 space-y-1 pt-2 text-sm leading-5 text-muted-foreground tabular-nums [overflow-wrap:anywhere]"
+        >
+          {footer}
+          {trend && (
+            <p
+              className={cn(
+                "flex items-center gap-1 tabular-nums",
+                trend.intent === "positive" && "text-state-running-fg",
+                trend.intent === "negative" && "text-state-error-fg",
+              )}
+            >
+              <TrendArrow direction={trend.direction} />
+              {trend.label}
+            </p>
+          )}
+        </div>
+      )}
     </>
   );
 
   const cardClass = cn(
-    "group relative flex h-full min-h-[7.25rem] min-w-0 flex-col rounded-[4px] border p-4 text-left",
-    "bg-card border-border",
-    "shadow-xs",
+    "group relative flex h-full min-h-[7.25rem] min-w-0 flex-col rounded-xl border p-4 text-left",
+    "border-border/80 bg-card shadow-card",
     interactive
       ? cn(
           "cursor-pointer touch-manipulation transition-[box-shadow,border-color,background-color] duration-150 motion-reduce:transition-none",
           FOCUS_FILL,
-          "hover:border-foreground/20 hover:shadow-card",
+          !active && "hover:border-hover-line hover:shadow-card",
           "active:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          active && "ring-2 ring-ring/40",
+          active && "bg-selected-surface",
         )
       : null,
     className,
@@ -162,6 +192,7 @@ export function StatCard({
         data-slot="stat-card"
         data-surface={surface}
         data-tone={tone}
+        data-accent={tone === "default" ? accent : undefined}
         aria-pressed={active}
         className={cardClass}
         onClick={onClick}
@@ -172,7 +203,14 @@ export function StatCard({
   }
 
   return (
-    <div {...sourceProps(rest)} data-slot="stat-card" data-surface={surface} data-tone={tone} className={cardClass}>
+    <div
+      {...sourceProps(rest)}
+      data-slot="stat-card"
+      data-surface={surface}
+      data-tone={tone}
+      data-accent={tone === "default" ? accent : undefined}
+      className={cardClass}
+    >
       {body}
     </div>
   );

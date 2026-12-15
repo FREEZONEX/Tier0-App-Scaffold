@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useCopy } from "@/lib/locale";
+import { UI_COPY } from "@/lib/app-chrome";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,15 +26,18 @@ export interface BackButtonProps extends BackTarget {
 
 /** BackButton — the one way back to the parent level, left of the page title. */
 export function BackButton({ to, params, search, label, showLabel = false, className }: BackButtonProps) {
+  const backLabel = useCopy(UI_COPY)("backTo", { label });
   return (
     <Link
+      replace
+      preload={false}
       to={to as never}
       params={params as never}
       search={search as never}
-      aria-label={`返回${label}`}
-      title={`返回${label}`}
+      aria-label={backLabel}
+      title={backLabel}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[4px] border border-border bg-card text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:text-foreground [&_svg]:size-4",
+        "tier0-back inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[4px] border border-border bg-card text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:text-foreground [&_svg]:size-4",
         showLabel ? "h-9 px-3 text-sm font-medium" : "size-8",
         className,
       )}

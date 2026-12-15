@@ -24,22 +24,15 @@ export interface ChatStatusProps {
  * ChatStatus — first-token wait or a failed turn with retry.
  * Waiting uses ThinkingLoader (ray spark + shimmer), not a page Skeleton.
  */
-export function ChatStatus({
-  state,
-  label,
-  onRetry,
-  retryLabel = "重试",
-  className,
-}: ChatStatusProps) {
+export function ChatStatus({ state, label, onRetry, retryLabel = "重试", className }: ChatStatusProps) {
   if (state === "waiting") {
-    const text = typeof label === "string" ? label : undefined;
     return (
       <div data-slot="chat-status" data-state="waiting" className={className}>
-        <ThinkingLoader
-          variant="plain"
-          size="sm"
-          phases={text ? [text, "对照工艺", "整理回答"] : undefined}
-        />
+        {typeof label === "string" ? (
+          <ThinkingLoader variant="plain" size="sm" label={label} />
+        ) : (
+          <span role="status">{label}</span>
+        )}
       </div>
     );
   }
@@ -48,6 +41,7 @@ export function ChatStatus({
     <div
       data-slot="chat-status"
       data-state="error"
+      role="alert"
       className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
     >
       <p className="text-sm text-destructive">{label}</p>
@@ -66,40 +60,25 @@ const STATE_LABEL = {
   used: "已引用",
 } as const;
 
-export function ChatRetrieval({
-  items,
-  className,
-}: {
-  items: ChatRetrievalItem[];
-  className?: string;
-}) {
+export function ChatRetrieval({ items, className }: { items: ChatRetrievalItem[]; className?: string }) {
   if (!items.length) return null;
   return (
     <ul
       data-slot="chat-retrieval"
-      className={cn("flex w-fit max-w-full min-w-0 flex-col gap-1", className)}
+      className={cn("flex w-full max-w-full min-w-0 flex-col gap-1.5", className)}
     >
       {items.map((item) => (
-        <li
-          key={item.id}
-          data-state={item.state}
-          className="flex items-center gap-2 text-xs leading-5"
-        >
+        <li key={item.id} data-state={item.state} className="flex items-center gap-2 text-xs leading-5">
           <span
             aria-hidden
             className={cn(
               "size-1.5 shrink-0 rounded-full",
               item.state === "queued" && "border border-border bg-transparent",
               item.state === "read" && "bg-muted-foreground/45",
-              item.state === "used" && "bg-foreground",
+              item.state === "used" && "bg-[var(--progress-fill)]",
             )}
           />
-          <span
-            className={cn(
-              "min-w-0 truncate",
-              item.state === "queued" && "text-muted-foreground",
-            )}
-          >
+          <span className={cn("min-w-0 flex-1 truncate", item.state === "queued" && "text-muted-foreground")}>
             {item.label}
           </span>
           <span className="shrink-0 text-muted-foreground">{STATE_LABEL[item.state]}</span>

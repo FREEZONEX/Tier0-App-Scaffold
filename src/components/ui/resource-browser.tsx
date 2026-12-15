@@ -13,7 +13,7 @@ export function ResourceBrowser({ toolbar, cards, table, gridLabel, listLabel, .
       <div className="ml-auto inline-flex rounded border bg-card p-0.5">
         {[{value:true,Icon:Grid2X2,label:gridLabel},{value:false,Icon:List,label:listLabel}].map(({value,Icon,label}) =>
           <button key={label} type="button" aria-label={label} title={label} aria-pressed={grid===value} onClick={()=>showGrid(value)}
-            className="grid size-8 place-items-center rounded-sm hover:bg-muted aria-pressed:bg-sidebar-accent"><Icon size={16}/></button>)}
+            className="grid size-8 place-items-center rounded-sm hover:bg-muted aria-pressed:bg-selected-surface aria-pressed:hover:bg-selected-surface"><Icon size={16}/></button>)}
       </div>
     </div>
     {grid ? <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{cards}</div> : <div className="overflow-auto rounded border bg-card">{table}</div>}

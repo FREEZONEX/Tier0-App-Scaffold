@@ -1,0 +1,76 @@
+@import '../../src/styles/globals.css';
+@source './industrial.tsx';
+@source '../../src';
+
+/* Two open issues fit side by side when the rail stacks above the queue. */
+@container workbench (min-width: 38rem) and (width < 62rem) {
+  .issue-queue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .issue-queue > div { padding-block: 0; border: 0; }
+}
+@container task (max-width: 51rem) {
+  .shift-queue tbody tr { gap: 6px 14px; padding: 10px 14px; }
+  .shift-queue td[data-label] { gap: 6px; }
+  .shift-queue td[data-label]::before { font-size: var(--text-xs); }
+  .shift-queue td:nth-child(3) > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: end; gap: 6px; }
+}
+@container task (max-width: 34rem) {
+  .shift-queue tbody tr { grid-template-columns: auto 1fr auto; }
+  .shift-queue tbody td:last-child { grid-area: 1 / 3; }
+  .shift-queue td[data-label] { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .inspection-table :is(th, td) { padding-inline: 6px; }
+  .inspection-table td:nth-child(3) { width: 21%; }
+  .inspection-table :is(th, td):first-child { padding-left: 10px; }
+  .inspection-table :is(th, td):last-child { padding-right: 10px; }
+}
+
+.issue-queue { container: issues / inline-size; }
+.issue-art { width: 52px; height: 52px; object-fit: contain; }
+@container issues (width < 18rem) {
+  .issue-art { display: none; }
+}
+@container workbench (min-width: 38rem) and (width < 62rem) {
+  .issue-art { width: 46px; }
+}
+@container workbench (min-width: 62rem) {
+  .issue-queue p { font-size: 13px; }
+}
+@container task (min-width: 38rem) and (max-width: 51rem) {
+  /* Keep comparison columns aligned, with status below the line identifier. */
+  .shift-queue :is(tbody tr, thead tr) {
+    grid-template-columns: 5rem minmax(7rem, 1fr) minmax(7.25rem, 1fr) 4.5rem 4.25rem 3.25rem;
+    padding: 9px 12px;
+    gap: 3px 8px;
+    align-items: center;
+  }
+  .shift-queue thead {
+    all: revert;
+    display: block;
+    background: var(--workspace);
+    border-block: 1px solid var(--border);
+  }
+  .shift-queue thead tr { display: grid; }
+  .shift-queue thead th { background: transparent; padding: 0; border: 0; text-align: left; font-size: var(--text-xs); }
+  .shift-queue thead th:nth-child(n+4) { text-align: right; }
+  .shift-queue thead th:is(:nth-child(2),:nth-child(5)) { display: none; }
+  .shift-queue tbody td { font-size: var(--text-sm); }
+  .shift-queue tbody td:nth-child(2) { grid-area: 2 / 1; text-align: left; }
+  .shift-queue tbody td:nth-child(3) { grid-area: 1 / 2 / 3; text-align: left; }
+  .shift-queue tbody td:nth-child(3) > div { display: block; }
+  .shift-queue tbody td:nth-child(4) { grid-area: 1 / 3; }
+  .shift-queue tbody td:nth-child(5) { grid-area: 2 / 3; }
+  .shift-queue tbody td:nth-child(6) { grid-area: 1 / 4 / 3; }
+  .shift-queue tbody td:nth-child(7) { grid-area: 1 / 5 / 3; }
+  .shift-queue tbody td:nth-child(8) { grid-area: 1 / 6 / 3; }
+  .shift-queue tbody td[data-label] { display: block; }
+  .shift-queue tbody td[data-label]::before { display: none; }
+}
+@source './equipment-wall.tsx';
+
+.inspection-table thead th { background: var(--card); }
+@container task-pair (min-width: 52rem) {
+  .inspection-table td { padding-block: clamp(12px, 1.45cqi, 30px); }
+  [data-table-scroll]:has(.inspection-table), .inspection-table { height: 100%; }
+  .inspection-table tbody tr:last-child td { border-bottom: 0; }
+}

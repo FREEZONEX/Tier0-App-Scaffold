@@ -118,8 +118,9 @@ function PickerFrame({
         <button
           type="button"
           tabIndex={-1}
+          data-slot="input-clear"
           aria-label="清除"
-          className="hidden shrink-0 items-center text-text-placeholder hover:text-text-tertiary group-hover:flex"
+          className="hidden shrink-0 items-center justify-center text-text-placeholder max-sm:flex pointer-coarse:flex hover:text-text-tertiary group-hover:flex"
           onClick={(event) => {
             event.stopPropagation();
             onChange(multiple ? [] : null);
@@ -128,7 +129,7 @@ function PickerFrame({
           <CircleX className="size-3.5" />
         </button>
       ) : null}
-      <Search className={cn("size-3.5 shrink-0 text-text-tertiary", !empty && !disabled && "group-hover:hidden")} aria-hidden="true" />
+      <Search className={cn("size-3.5 shrink-0 text-text-tertiary", !empty && !disabled && "group-hover:hidden max-sm:hidden pointer-coarse:hidden")} aria-hidden="true" />
     </div>
   );
 }

@@ -9,13 +9,31 @@ Do not re-initialize the project.
 Build a usable industrial application, not a demo. Prefer a small number of
 complete workflows over a wide read-only shell.
 
+## OneShot UI
+
+Apply [the first-pass standard](docs/oneshot-ui.md) to every business surface
+by default, including secondary routes, new domains, forms and overlays.
+The user can describe the work in one sentence. Infer the operator, scope,
+evidence, next action and recovery path from that request and the project.
+Deliver a working first version in the same pass. Keep design decisions out
+of the UI. Verify the main task and the most likely interruption.
+
+Preserve the Tier0 neutral near-white workspace, white surfaces, quiet
+navigation, restrained lime accents, existing corner radii and focus states.
+Use the shared tokens in both themes. Choose the information hierarchy,
+density and visualization for the task. Use the gallery as a reference for
+quality. Adapt or replace its layout, chart type and component mix when
+another solution better supports the task.
+Keep peer icons neutral and reserve visual emphasis for meaningful data
+and actions. Gallery examples never supply app data.
+
 This file holds the rules that always apply. Task references live in `docs/`;
 read the named file **before** that kind of work:
 
 | Before you… | Read |
 |---|---|
 | declare/change collections, write services that touch records, add live updates, evolve a schema | `docs/app-data.md` |
-| build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md`（生成前勾选第四节走查） |
+| build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/oneshot-ui.md`, `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md`（生成前勾选第四节走查） |
 | register or change roles | `docs/role-registration.md` |
 | use the Tier0 SDK, notifications, MQTT, files, env vars, scaffold version | `docs/platform-integration.md` |
 | add AI features (LLM calls, chat, agent tools) | `docs/platform-integration.md` ("Calling the workspace LLM") |
@@ -381,10 +399,16 @@ or `src/routes/api/auth/**`.
 
 ## UI and Client Runtime
 
-Use `DESIGN.md`, existing tokens and the shipped primitives
-(`src/components/{ui,forms,overlays,data,actions}`, kit in
-`src/components/kit`); details and rationale are in `docs/ui-rules.md` and
-`docs/component-kit.md`.
+Design around the user's task and device. The gallery, layout recipes and
+component examples are starting points. When a different arrangement makes
+the work clearer, reduces steps or keeps essential evidence in view, use it.
+You can reorder or omit sections, compose primitives directly, or build a
+purpose-specific component. Check the result against the actual workflow.
+
+Keep user-defined visual choices, the shared tokens in `DESIGN.md` and
+`src/styles/globals.css`, and consistent action semantics. Preserve accessible
+interaction, responsive behavior, error recovery, permissions and data integrity.
+See `docs/ui-rules.md` and `docs/component-kit.md` for the shipped toolkit.
 
 - Prefer scaffold-built components for new or changed controls; inspect their
   props and examples before writing a replacement. For option filters use kit
@@ -398,8 +422,8 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   with an application-scoped provider and real data adapter; extend its hooks
   instead of rebuilding the list shell. Render list content directly on the page
   canvas; do not wrap it in a decorative `Card` / `PageCard`. Keep the single
-  `page-shell` inset. Use another composition only when the
-  user asks or the workflow does not fit, and record why.
+  `page-shell` inset. Other compositions can reuse the same data and action
+  behavior when they improve the task, for example a queue beside its evidence.
 - Print with `PrintSheet` (import it from `@/components/kit/ui/print-sheet`,
   not a kit barrel; A4, 12 mm margins, one page per record, nothing of the
   surrounding page) or, for template printing, `PrintDialog`; never write
@@ -408,9 +432,10 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   download), each file served by one App route that checks the App role first.
   See `docs/component-kit.md` → 打印与附件 and `docs/platform-integration.md`
   → Attachments.
-- Wrap every ordinary `_app` workspace page in
-  `<div className="page-shell ...">`; no second outer `px-*` / `py-*` layer.
-  Station, review and monitor layouts own their spacing.
+- Use one page inset. `ResponsivePage`, `WorkbenchLayout`, `PageContainer`
+  and `MetaListPage` already supply it. A custom workspace can use
+  `<div className="page-shell ...">`. Station, review and monitor layouts
+  own their spacing. Choose `NavModule.workspace` by task for automatic density.
 - Required fields use `FieldGroup required` / `FieldLabel required` (one red
   asterisk, right of the title); keep forms controlled and stable.
 - Never call browser-native `alert()`, `confirm()` or `prompt()` (also via
@@ -423,6 +448,9 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   `requestJson()` error. Route `errorComponent`s render `RouteErrorBoundary`
   and nothing else. `src/router.tsx` already sets it as
   `defaultErrorComponent`, so new pages need no `errorComponent` of their own.
+- Start workspace content with one task title. Leave navigation to the Shell.
+  Omit secondary mastheads, breadcrumb strips, all-caps category labels and
+  decorative status dots. Keep necessary scope or freshness by the data it qualifies.
 - Do not add a page-introduction subtitle that explains navigation or repeats
   the title. Shell `defaultModules` starts empty; declare real routes through
   `defineNavigationModules`, one unique href per clickable leaf. Keep the

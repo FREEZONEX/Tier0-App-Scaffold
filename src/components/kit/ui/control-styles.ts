@@ -73,20 +73,22 @@ export function controlFrameClass({
     !disabled &&
       variant !== "borderless" &&
       !status &&
-      "hover:border-[color-mix(in_srgb,var(--input)_70%,var(--foreground))] focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/60",
+      "hover:border-hover-line focus-within:border-field-focus/85 focus-within:ring-3 focus-within:ring-field-halo",
     !disabled &&
+      !status &&
       variant === "borderless" &&
-      "hover:bg-muted/60 focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/60",
+      "hover:bg-muted/60 focus-within:bg-card focus-within:ring-3 focus-within:ring-field-halo",
     !disabled &&
       active &&
       !status &&
       variant !== "borderless" &&
-      "border-ring/40 ring-2 ring-ring/60",
+      "border-field-focus/85 ring-3 ring-field-halo",
     status === "error" &&
       "border-destructive focus-within:border-destructive focus-within:ring-3 focus-within:ring-destructive/20",
     status === "error" && active && "border-destructive ring-3 ring-destructive/20",
     status === "warning" &&
       "border-warning focus-within:border-warning focus-within:ring-3 focus-within:ring-warning/20",
+    status === "warning" && active && "border-warning ring-3 ring-warning/20",
     disabled &&
       "tier0-control-disabled cursor-not-allowed border-input bg-input/50 text-muted-foreground opacity-50",
     disabled && variant === "borderless" && "border-transparent bg-transparent opacity-50",
@@ -99,7 +101,7 @@ export const BARE_INPUT_CLASS =
 
 /** Floating panel surface (dropdowns, popovers, pickers) — ReUI popup recipe. */
 export const FLOATING_PANEL_CLASS =
-  "rounded-[4px] border border-border/70 bg-popover text-popover-foreground shadow-popup outline-none animate-[tier0-pop_160ms_var(--motion-spring)]";
+  "tier0-popup overscroll-contain rounded-[4px] border border-border bg-popover text-popover-foreground shadow-popup outline-none animate-[tier0-pop_160ms_var(--motion-spring)]";
 
 /** One option row inside dropdown lists and menus. */
 export function optionRowClass({
@@ -114,15 +116,15 @@ export function optionRowClass({
   danger?: boolean;
 }): string {
   return cn(
-    "flex min-h-8 w-full cursor-pointer select-none items-center gap-2 rounded-[4px] px-2.5 py-1.5 text-left text-sm leading-5 transition-colors duration-100",
+    "flex min-h-[var(--tier0-control-height-sm)] w-full cursor-pointer select-none items-center gap-2 rounded-[4px] px-2.5 py-1.5 text-left text-sm leading-5 transition-colors duration-[var(--motion-fast)] motion-reduce:transition-none pointer-coarse:min-h-11",
     danger ? "text-destructive" : "text-foreground",
-    /* Light gray hover/active — never bg-muted (muted is white in light theme). */
+    !disabled && "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     !disabled &&
       (danger
         ? "hover:bg-danger-soft focus:bg-danger-soft"
-        : "hover:bg-fill-hover focus:bg-fill-hover"),
+        : "hover:bg-fill-hover focus:bg-fill-hover active:bg-fill-active"),
     active && !disabled && (danger ? "bg-destructive/10" : "bg-fill-hover"),
-    selected && !disabled && !danger && "bg-fill-hover font-medium text-foreground",
+    selected && !disabled && !danger && "bg-selected-surface hover:bg-selected-surface focus:bg-selected-surface font-medium text-foreground",
     disabled && "cursor-not-allowed opacity-50",
   );
 }

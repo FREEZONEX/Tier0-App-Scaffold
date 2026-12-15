@@ -1,15 +1,46 @@
-import { SidebarRail, SidebarRailHeader, SidebarRailMenu } from "@/components/layouts/sidebar-rail";
 import { ShipmentIntake } from "./shipment-intake";
-import { useState } from "react";
-import { Activity, Boxes, ClipboardList, Factory, Gauge, History, List, Menu, Network, ChevronLeft, ChevronRight, Building2, CalendarDays, FileText, Truck, Briefcase, Receipt, Warehouse, Workflow } from "lucide-react";
+import facilityIcon from "@/assets/app-icons/facility.png";
+import dispatchIcon from "@/assets/app-icons/dispatch.png";
+import productionIcon from "@/assets/app-icons/production.png";
+import workflowIcon from "@/assets/app-icons/workflow.png";
+import energyIcon from "@/assets/app-icons/energy.png";
+import warehouseIcon from "@/assets/app-icons/warehouse.png";
+import { Activity, useEffect, useState } from "react";
+import {
+  Activity as Pulse,
+  Check,
+  Boxes,
+  ClipboardList,
+  Factory,
+  Gauge,
+  History,
+  List,
+  Network,
+  Building2,
+  CalendarDays,
+  FileText,
+  Truck,
+  Briefcase,
+  Receipt,
+  Warehouse,
+  Workflow,
+} from "lucide-react";
 import catalog from "../integrated-catalog.json";
-import { Button } from "@/components/ui/button";
-import { AccountSummary } from "@/components/ui/account-summary";
-import { Check } from "lucide-react";
-import { NavigationSearch } from "@/components/ui/navigation-search";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
+import { Shell } from "@/components/Shell";
+import { SeatDashboard } from "./seat-dashboard";
+import { LocaleContext } from "@/lib/locale";
+
 import { FacilityWorkspace } from "./facility";
 import { DispatchWorkspace } from "./dispatch";
-import { Drawer } from "@/components/overlays/drawer";
 import { TaskWorkspace } from "./task-workspace";
 import { BatchWorkspace } from "./batch-workspace";
 import { SceneOpsMonitor } from "./business-scenes";
@@ -19,110 +50,180 @@ import { WarehouseCount } from "./warehouse-count";
 import { useLocalData } from "./local-data";
 
 const views = {
-  SceneFacility: [Building2, () => <FacilityWorkspace view="overview"/>],
-  SceneFloor: [Boxes, () => <FacilityWorkspace view="assets"/>],
-  SceneRooms: [CalendarDays, () => <FacilityWorkspace view="rooms"/>],
-  SceneVendors: [Briefcase, () => <FacilityWorkspace view="partners"/>],
-  SceneDocuments: [FileText, () => <FacilityWorkspace view="documents"/>],
-  SceneDispatch: [Truck, () => <DispatchWorkspace/>],
-  SceneShipmentIntake: [ClipboardList, () => <ShipmentIntake/>],
-  SceneShipping: [List, () => <DispatchWorkspace ledger/>],
-  SceneTaskOps: [ClipboardList, () => <TaskWorkspace/>],
-  SceneOpsMonitor: [Factory, () => <SceneOpsMonitor/>],
-  SceneBatchFlow: [Workflow, () => <BatchWorkspace/>],
-  SceneWorkflowHub: [Activity, () => <SceneWorkflowHub/>],
-  SceneAuditTimeline: [History, () => <SceneAuditTimeline/>],
-  SceneAgentSpend: [Receipt, () => <SceneAgentSpend/>],
-  SceneEnergyNetwork: [Network, () => <EnergyOverview networkFirst/>],
-  SceneMeterLedger: [Gauge, () => <MeterLedger/>],
-  SceneWarehouseCount: [Warehouse, (english: boolean) => <WarehouseCount english={english}/>],
-  SceneCountLedger: [List, (english: boolean) => <WarehouseCount english={english} ledger/>],
+  SeatDashboard: [Gauge, "dispatch", () => <SeatDashboard />],
+  SceneFacility: [Building2, "dispatch", () => <FacilityWorkspace view="overview" />],
+  SceneFloor: [Boxes, "monitor", () => <FacilityWorkspace view="assets" />],
+  SceneRooms: [CalendarDays, "review", () => <FacilityWorkspace view="rooms" />],
+  SceneVendors: [Briefcase, "ledger", () => <FacilityWorkspace view="partners" />],
+  SceneDocuments: [FileText, "ledger", () => <FacilityWorkspace view="documents" />],
+  SceneDispatch: [Truck, "dispatch", () => <DispatchWorkspace />],
+  SceneShipmentIntake: [ClipboardList, "dispatch", () => <ShipmentIntake />],
+  SceneShipping: [List, "ledger", () => <DispatchWorkspace ledger />],
+  SceneTaskOps: [ClipboardList, "dispatch", () => <TaskWorkspace />],
+  SceneOpsMonitor: [Factory, "monitor", () => <SceneOpsMonitor />],
+  SceneBatchFlow: [Workflow, "dispatch", () => <BatchWorkspace />],
+  SceneWorkflowHub: [Pulse, "dispatch", () => <SceneWorkflowHub />],
+  SceneAuditTimeline: [History, "ledger", () => <SceneAuditTimeline />],
+  SceneAgentSpend: [Receipt, "ledger", () => <SceneAgentSpend />],
+  SceneEnergyNetwork: [Network, "dispatch", () => <EnergyOverview networkFirst />],
+  SceneMeterLedger: [Gauge, "ledger", () => <MeterLedger />],
+  SceneWarehouseCount: [Warehouse, "station", (english: boolean) => <WarehouseCount english={english} />],
+  SceneCountLedger: [List, "ledger", (english: boolean) => <WarehouseCount english={english} ledger />],
 } as const;
 type View = keyof typeof views;
-const facilityGroups: Record<string,string> = {
-  SceneFacility:"运营",SceneFloor:"场地服务",SceneRooms:"场地服务",SceneVendors:"服务保障",SceneDocuments:"服务保障"
+type Destination = { name: string; label: string };
+export const isScene = (name: string) => Object.hasOwn(views, name) && name !== "SeatDashboard";
+const businessApps = catalog.filter((item) => item.layer === "business");
+
+// The application owns its identity across navigation, locale and viewport changes.
+const appIcons: Record<string, string> = {
+  SceneFacility: facilityIcon,
+  SceneDispatch: dispatchIcon,
+  SceneTaskOps: productionIcon,
+  SceneWorkflowHub: workflowIcon,
+  SceneEnergyNetwork: energyIcon,
+  SceneWarehouseCount: warehouseIcon,
 };
 
+// The portal switcher, the independent page and Shell links share the same route.
+// Keep examples inside a memory router so they never leave the portal.
 export function SceneShell({ initial }: { initial: string }) {
-  const app = catalog.find(item => item.layer === "business" && item.samples.some(s => s.name === initial))!;
-  const [active, select] = useState(initial as View);
-  const [collapsed, collapse] = useState(false);
-  const [menu, showMenu] = useState(false);
+  const [router] = useState(() => {
+    const showcase = initial === "Shell" || initial === "ShellTop";
+    const first = showcase ? "SceneFacility" : initial;
+    const app = businessApps.find((item) => item.samples.some((sample) => sample.name === first))!;
+    const samples =
+      initial === "Shell"
+        ? [...app.samples, { name: "SeatDashboard", label: "席位运营" }]
+        : initial === "ShellTop"
+          ? app.samples.slice(0, 3)
+          : app.samples;
+    const root = createRootRoute({
+      component: () => <Workspace app={app} samples={samples} showcase={showcase} />,
+    });
+    const routes = samples.map(({ name }) => createRoute({ getParentRoute: () => root, path: "/" + name }));
+    return createRouter({
+      routeTree: root.addChildren(routes),
+      history: createMemoryHistory({ initialEntries: ["/" + first] }),
+    });
+  });
+  return <RouterProvider router={router} />;
+}
+
+function Workspace({
+  app,
+  samples,
+  showcase,
+}: {
+  app: (typeof businessApps)[number];
+  samples: readonly Destination[];
+  showcase: boolean;
+}) {
+  const active = useRouterState({ select: (state) => state.location.pathname.slice(1) as View });
+  const navigate = useNavigate();
+  const [visited, setVisited] = useState<View[]>([active]);
+  if (!visited.includes(active)) setVisited([...visited, active]);
+
   const [language, setLanguage] = useLocalData("gallery-warehouse-language", "zh");
   const bilingual = app.name === "SceneWarehouseCount";
   const en = bilingual && language === "en";
   const title = en ? "Inventory control" : app.label;
   const role = en ? "Inventory clerk" : app.role;
-  const label = (sample: { name: string; label: string }) => en ? (sample.name === "SceneCountLedger" ? "Count ledger" : "Bin count") : sample.label;
-  const renderPage = views[active][1];
-  function navigate(key: View) {
-    select(key);
-    showMenu(false);
+  const label = (sample: { name: string; label: string }) =>
+    en ? (sample.name === "SceneCountLedger" ? "Count ledger" : "Bin count") : sample.label;
+  useEffect(() => {
+    if (showcase) return;
     const url = new URL(location.href);
-    url.searchParams.set("sample", key);
-    history.replaceState(null, "", url);
-    if (parent !== window) parent.postMessage({ type: "gallery-sample-revision", sample: key }, location.origin);
-  }
-  function navigation(compact: boolean) {
-    const groups = new Map<string, typeof app.samples>();
-    for (const sample of app.samples) {
-      const heading = facilityGroups[sample.name] ?? (en ? "Workspace" : "工作空间");
-      groups.set(heading,[...(groups.get(heading) ?? []),sample]);
+    if (url.searchParams.get("sample") !== active) {
+      url.searchParams.set("sample", active);
+      if (parent === window) history.pushState(null, "", url);
+      else {
+        history.replaceState(null, "", url);
+        parent.postMessage({ type: "gallery-sample-revision", sample: active }, location.origin);
+      }
     }
-    return <nav aria-label={en ? "Work views" : "工作视图"} className="space-y-3">
-      <NavigationSearch english={en} compact={compact} destinations={app.samples.map(sample=>({
-        id:sample.name,label:label(sample),group:facilityGroups[sample.name],open:()=>navigate(sample.name as View)
-      }))}/>
-      {[...groups].map(([heading,items])=><section key={heading} aria-label={heading}>
-        {!compact && <p className="px-2 pb-1 text-xs text-muted-foreground">{heading}</p>}
-        {items.map(sample => {
-          const key = sample.name as View;
-          const Icon = views[key][0];
-          return <button key={key} type="button" aria-current={active === key ? "page" : undefined}
-            aria-label={label(sample)} title={label(sample)} onClick={() => navigate(key)}
-            className={(compact ? "mx-auto size-10 justify-center [&>span]:hidden " : "")+"flex min-h-10  items-center gap-2.5 rounded px-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-ring aria-[current=page]:bg-muted aria-[current=page]:font-normal aria-[current=page]:text-black dark:aria-[current=page]:text-foreground "+(compact?"":"w-full")}>
-            <Icon size={16} className="shrink-0 text-muted-foreground"/><span className={"truncate whitespace-nowrap motion-safe:transition-opacity "+(compact?"opacity-0":"opacity-100")}>{label(sample)}</span>
-          </button>;
-        })}
-      </section>)}
-    </nav>;
-  }
-  const permissions: Record<string,string> = {
-    SceneFacility:"浏览楼层资产、预约及取消会议室、查阅服务协议",
-    SceneDispatch:"安排提货、确认发车、登记签收",
-    SceneTaskOps:"调度任务、处理批次返工与复检",
-    SceneWorkflowHub:"管理工作流、重试失败任务、调整预算",
-    SceneEnergyNetwork:"查看计量拓扑、核对上下级读数",
-    SceneWarehouseCount:en ? "Record counts and review discrepancies" : "录入实盘数、核对盘点差异",
-  };
-  const languageMenu = bilingual ? {
-    label: en ? "Language" : "界面语言",
-    items: [{ key: "zh", label: "中文" }, { key: "en", label: "English" }].map(item => ({
-      ...item,
-      extra: language === item.key ? <Check size={14} aria-label={en ? "Selected" : "已选"}/> : undefined,
-      onClick: () => setLanguage(item.key),
-    })),
-  } : undefined;
-  const account = (compact: boolean) => <AccountSummary compact={compact} menu={languageMenu} name={en ? "Lin Chen" : "林辰"} role={role}
-    title={en ? "Role details" : "角色详情"}><p className="mb-1 text-sm font-medium">{en ? "Permissions" : "岗位权限"}</p><p className="text-sm text-muted-foreground">{permissions[app.name]}</p></AccountSummary>;
-  const Brand = views[app.samples[0].name as View]?.[0] ?? Boxes;
-  return <div data-scene-shell lang={en ? "en" : "zh-CN"} className="flex h-dvh min-w-0 overflow-hidden bg-workspace">
-    <SidebarRail as="aside" collapsed={collapsed} className="hidden md:flex">
-      <SidebarRailHeader collapsed={collapsed}>
-        {!collapsed && <strong className="flex items-center gap-2 whitespace-nowrap text-sm"><span className="grid size-7 shrink-0 place-items-center rounded bg-sidebar-primary text-sidebar-primary-foreground"><Brand size={16}/></span>{title}</strong>}
-        <Button className={collapsed ? undefined : "ml-auto"} variant="ghost" size="icon" aria-expanded={!collapsed} aria-label={collapsed ? (en ? "Expand sidebar" : "展开侧栏") : (en ? "Collapse sidebar" : "收起侧栏")} onClick={() => collapse(!collapsed)}>{collapsed ? <ChevronRight/> : <ChevronLeft/>}</Button>
-      </SidebarRailHeader>
-      <SidebarRailMenu>{navigation(collapsed)}</SidebarRailMenu>
-      <div className="mt-auto border-t p-2">{account(collapsed)}</div>
-    </SidebarRail>
-    <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex min-h-12 items-center gap-2 bg-card px-3 md:hidden">
-        <Button variant="ghost" size="icon" aria-label={en ? "Open navigation" : "打开导航"} onClick={() => showMenu(true)}><Menu/></Button>
-        <strong className="mr-auto text-sm">{title}</strong><div>{account(false)}</div>
-      </header>
-      <div key={active} className="motion-safe:animate-tier0-fade min-h-0 min-w-0 flex-1 overflow-auto">{renderPage(en)}</div>
-    </div>
-    <Drawer side="left" contentClassName="scrollbar-none" open={menu} onOpenChange={showMenu} title={title}>{navigation(false)}</Drawer>
+    function select(key: string | null) {
+      if (key && key !== active && samples.some((s) => s.name === key)) {
+        void navigate({ to: ("/" + key) as never, replace: true });
+      }
+    }
+    const restore = () => select(new URL(location.href).searchParams.get("sample"));
+    function onViewChange(event: MessageEvent) {
+      if (
+        event.origin === location.origin &&
+        event.source === parent &&
+        event.data?.type === "gallery-open-view"
+      )
+        select(event.data.sample);
+    }
+    window.addEventListener("popstate", restore);
+    window.addEventListener("message", onViewChange);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("message", onViewChange);
+    };
+  }, [active, navigate, samples, showcase]);
 
-  </div>;
+  const modules = samples.map((sample) => {
+    const key = sample.name as View;
+    const [icon, workspace] = views[key];
+    return { key, href: "/" + key, label: label(sample), icon, workspace };
+  });
+  const permissions: Record<string, string> = {
+    SceneFacility: "浏览楼层资产、预约及取消会议室、查阅服务协议",
+    SceneDispatch: "安排提货、确认发车、登记签收",
+    SceneTaskOps: "调度任务、处理批次返工与复检",
+    SceneWorkflowHub: "管理工作流、重试失败任务、调整预算",
+    SceneEnergyNetwork: "查看计量拓扑、核对上下级读数",
+    SceneWarehouseCount: en ? "Record counts and review discrepancies" : "录入实盘数、核对盘点差异",
+  };
+  const languageMenu = bilingual
+    ? {
+        label: en ? "Language" : "界面语言",
+        items: [
+          { key: "zh", label: "中文" },
+          { key: "en", label: "English" },
+        ].map((item) => ({
+          ...item,
+          extra:
+            language === item.key ? <Check size={14} aria-label={en ? "Selected" : "已选"} /> : undefined,
+          onClick: () => setLanguage(item.key),
+        })),
+      }
+    : undefined;
+  // Counting and metering pair an operation with its own ledger. The other
+  // groups bring independent workspaces together, even at three destinations.
+  const lightweight = showcase || bilingual || app.name === "SceneEnergyNetwork";
+  return (
+    <LocaleContext.Provider value={en ? "en" : "zh-CN"}>
+      <div data-scene-shell="" lang={en ? "en" : "zh-CN"}>
+        <Shell
+          navigation={lightweight ? "auto" : "sidebar"}
+          modules={modules}
+          name={title}
+          brandIcon={appIcons[app.name]}
+          user={{
+            id: "example",
+            username: "operator",
+            displayName: en ? "Lin Chen" : "林辰",
+            primaryRole: role ?? "",
+            roles: role ? [role] : [],
+          }}
+          accountMenu={languageMenu}
+          accountDetails={
+            <>
+              <p className="mb-1 text-sm font-medium">{en ? "Permissions" : "岗位权限"}</p>
+              <p className="text-sm text-muted-foreground">{permissions[app.name]}</p>
+            </>
+          }
+        >
+          {visited.map((key) => (
+            <Activity key={key} mode={key === active ? "visible" : "hidden"}>
+              <div data-view={key}>{views[key][2](en)}</div>
+            </Activity>
+          ))}
+        </Shell>
+      </div>
+    </LocaleContext.Provider>
+  );
 }

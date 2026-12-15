@@ -197,9 +197,9 @@ export function CalendarPanel({
                       "relative size-6 rounded-[4px] text-sm leading-6 tabular-nums transition-colors",
                       inMonth ? "text-foreground" : "text-text-placeholder",
                       !isSelected && !disabled && "hover:bg-fill-hover",
-                      isToday && !isSelected && "shadow-[inset_0_0_0_1px_var(--tier0-primary)]",
+                      isToday && !isSelected && "underline underline-offset-2",
                       /* Signal lime + near-black numerals (~15:1); white on deep green is only 2.6:1. */
-                      isSelected && "bg-[color:var(--tier0-highlight)] font-semibold text-[color:var(--tier0-highlight-foreground)]",
+                      isSelected && "bg-selected-surface inset-ring inset-ring-selection-line font-semibold text-foreground",
                       disabled && "cursor-not-allowed bg-input-disabled text-text-placeholder",
                     )}
                     onMouseEnter={() => onHoverDay?.(wall)}
@@ -222,7 +222,7 @@ export function CalendarPanel({
                 className={cn(
                   "h-7 w-14 rounded-[4px] text-sm transition-colors",
                   month === viewMonth
-                    ? "bg-[color:var(--tier0-highlight)] font-semibold text-[color:var(--tier0-highlight-foreground)]"
+                    ? "bg-selected-surface inset-ring inset-ring-selection-line font-semibold text-foreground"
                     : "hover:bg-fill-hover",
                   month === today.month &&
                     viewYear === today.year &&
@@ -249,7 +249,7 @@ export function CalendarPanel({
                 className={cn(
                   "h-7 w-14 rounded-[4px] text-sm tabular-nums transition-colors",
                   year === viewYear
-                    ? "bg-[color:var(--tier0-highlight)] font-semibold text-[color:var(--tier0-highlight-foreground)]"
+                    ? "bg-selected-surface inset-ring inset-ring-selection-line font-semibold text-foreground"
                     : "hover:bg-fill-hover",
                   (year < decadeStart || year > decadeStart + 9) &&
                     year !== viewYear &&
@@ -315,7 +315,7 @@ function TimeColumn({
           aria-selected={item === selected}
           className={cn(
             "mx-1 flex h-7 w-12 items-center justify-center rounded-[4px] text-sm tabular-nums transition-colors",
-            item === selected ? "bg-muted font-medium text-foreground" : "hover:bg-fill-hover",
+            item === selected ? "bg-selected-surface font-medium text-foreground" : "hover:bg-fill-hover",
           )}
           onClick={() => onSelect(item)}
         >

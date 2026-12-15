@@ -137,12 +137,12 @@ export function ImageUpload({
           style={tileStyle}
         >
           <img src={file.url} alt={file.name} className="size-full object-cover" draggable={false} />
-          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/45 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
+          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-card/80 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:inset-x-0 pointer-coarse:top-auto pointer-coarse:gap-0 pointer-coarse:bg-card/90">
             <button
               type="button"
               aria-label={`预览 ${file.name}`}
               title="预览"
-              className="inline-flex size-7 items-center justify-center rounded-[4px] text-white hover:bg-white/20"
+              className="inline-flex size-7 items-center justify-center rounded-[4px] pointer-coarse:min-h-11 pointer-coarse:flex-1 text-foreground hover:bg-selected-surface"
               onClick={() => setPreviewIndex(index)}
             >
               <Eye className="size-4" />
@@ -152,7 +152,7 @@ export function ImageUpload({
                 type="button"
                 aria-label={`删除 ${file.name}`}
                 title="删除"
-                className="inline-flex size-7 items-center justify-center rounded-[4px] text-white hover:bg-white/20"
+                className="inline-flex size-7 items-center justify-center rounded-[4px] pointer-coarse:min-h-11 pointer-coarse:flex-1 text-foreground hover:bg-selected-surface"
                 onClick={() => onChange?.(files.filter((item) => item.uid !== file.uid))}
               >
                 <Trash2 className="size-4" />
@@ -179,7 +179,7 @@ export function ImageUpload({
             disabled
               ? "cursor-not-allowed border-border-strong text-text-placeholder"
               : "border-border-strong hover:border-border-strong hover:bg-fill-hover",
-            dragging && "border-foreground/30 bg-muted text-foreground",
+            dragging && "border-selection-line bg-selected-surface text-foreground",
           )}
           style={tileStyle}
           onClick={() => inputRef.current?.click()}

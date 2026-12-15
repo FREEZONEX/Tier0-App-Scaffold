@@ -76,11 +76,11 @@ export function ChatPanel({
       data-slot="chat-panel"
       className={cn(
         "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card",
-        !flush && "rounded-[4px] border border-border",
+        !flush && "rounded-[4px] border border-border shadow-card",
         className,
       )}
     >
-      <FrameHeader className={cn(flush && "px-3 pt-3", headerClassName)}>
+      <FrameHeader className={cn("flex-nowrap border-b border-border/70 py-2", headerClassName)}>
         {showMark ? (
           <FrameTitle>
             <ChatSpark status={busy ? "writing" : "idle"} size={15} announce={false} />
@@ -91,7 +91,7 @@ export function ChatPanel({
         )}
         {actions ? <div className="flex shrink-0 items-center gap-0.5">{actions}</div> : null}
       </FrameHeader>
-      {context ? <div className="min-w-0 px-3 pb-3">{context}</div> : null}
+      {context ? <div className="min-w-0 px-3 pt-3">{context}</div> : null}
       <ChatThread empty={empty} threadKey={threadKey}>
         {children}
       </ChatThread>

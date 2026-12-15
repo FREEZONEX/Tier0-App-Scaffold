@@ -28,19 +28,23 @@ import { cn } from "@/lib/utils";
 export interface DataTableProps extends TableHTMLAttributes<HTMLTableElement> {
   /** Remove the raised card frame (e.g. when already inside a Card). */
   bare?: boolean;
+  /** Short task queues only. Add data-label to value cells; keep identity
+   * first and actions last. No duplicate inputs or second mobile render. */
+  stackOnNarrow?: boolean;
   striped?: boolean;
 }
 
-export function DataTable({ bare = false, striped = false, className, children, ...props }: DataTableProps) {
+export function DataTable({ bare = false, striped = false, stackOnNarrow = false, className, children, ...props }: DataTableProps) {
   return (
     <div
       data-table-scroll="true"
       className={cn(
         "w-full overflow-x-auto",
+        stackOnNarrow && "tier0-task-table",
         !bare && "rounded-[4px] border border-border bg-card shadow-sm",
       )}
     >
-      <table className={cn("w-full [&_thead_th]:bg-muted/55 [&_thead_th]:text-muted-foreground", striped && "[&_tbody_tr:nth-child(even)]:bg-muted/25", className)} {...props}>
+      <table className={cn("w-full text-left [&_thead_th]:bg-workspace [&_thead_th]:text-muted-foreground [&_tbody_th]:align-middle", striped && "[&_tbody_tr:nth-child(even)]:bg-muted/25", className)} {...props}>
         {children}
       </table>
     </div>

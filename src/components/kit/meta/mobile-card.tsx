@@ -48,8 +48,8 @@ export function MobileCard({ config, fields, record, statusFields = [], actions,
   return (
     <article
       className={cn(
-        "min-w-0 rounded-[4px] border border-border bg-card p-3 text-sm shadow-sm",
-        onClick && "cursor-pointer transition-shadow hover:shadow-md",
+        "min-w-0 rounded-[4px] border border-border/80 bg-card p-3 text-sm shadow-card",
+        onClick && "cursor-pointer transition-colors hover:border-hover-line hover:bg-workspace motion-reduce:transition-none",
         className,
       )}
       onClick={onClick}
@@ -81,7 +81,7 @@ export function MobileCard({ config, fields, record, statusFields = [], actions,
             {titleText ? <h3 className="line-clamp-2 break-all text-[length:calc(15px_+_var(--tier0-platform-text-offset))] font-semibold leading-6 text-foreground">{titleText}</h3> : null}
           </div>
           {indicator ? (
-            <div className="flex shrink-0 flex-col items-end text-right">
+            <div className="flex min-w-0 max-w-[45%] flex-col items-end text-right [overflow-wrap:anywhere]">
               <span className="text-xl font-semibold leading-7 tabular-nums text-foreground">{indicatorValue}</span>
               <span className="text-xs text-text-tertiary">{indicator.name}</span>
             </div>
@@ -93,9 +93,9 @@ export function MobileCard({ config, fields, record, statusFields = [], actions,
           const field = byCode.get(code);
           if (!field) return null;
           return (
-            <div key={code} className="flex min-w-0 items-start gap-1 leading-6">
-              <dt className="shrink-0 text-text-tertiary">{field.name}：</dt>
-              <dd className="min-w-0 flex-1 break-all text-foreground">
+            <div key={code} className="flex min-w-0 items-start gap-3 leading-6">
+              <dt className="max-w-[42%] shrink-0 text-muted-foreground [overflow-wrap:anywhere]">{field.name}</dt>
+              <dd className="min-w-0 flex-1 text-right text-foreground [overflow-wrap:anywhere]">
                 {preview ? <span className="text-text-tertiary">xxxx</span> : <FieldValue field={field} value={record?.[code]} rowHeight="LOW" />}
               </dd>
             </div>

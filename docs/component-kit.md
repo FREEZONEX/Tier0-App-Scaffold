@@ -1,6 +1,6 @@
 # 通用组件接入
 
-本次扩充组件类型，保留脚手架黑白与荧光绿主题。业务页面、制造流程、数据服务和业务角色不在本次范围内。组件按通用职责组织，应用通过配置与适配器承载业务差异。
+按 [OneShot 首版标准](oneshot-ui.md) 从任务出发选择组件。可直接使用现有实现，也可以组合、扩展或新增业务组件。用户设定的主题、圆角、交互语义和数据契约在不同布局中保持一致。
 
 ## 选择组件
 
@@ -14,7 +14,7 @@
 | 选择与辅助面板 | 关联选择、人员选择、查询条件、视图编辑、打印、导入导出、移动记录卡片及其配置 |
 | 通用编辑器 | `components/editors`：自定义字段、表达式/变量、编码规则、打印模板；对象与属性目录由应用提供 |
 | 布局与图表 | `components/kit/shell/page-layout`、`components/ui/responsive-page`、`workbench-layout`、`operational-list`、`components/charts/board-charts` |
-| 流式问答组件 | 需要生成线程 / 输入 / 流式正文时用这些效果，**不是**自建对话助手案例。摆法：`ChatPanel` / `ChatDock` / `ChatLauncher`；线程：`ChatThread` / `ChatMessage` / `ChatComposer` / `StreamText`。核对 `ChatReasoning`、工具 `ChatToolCall` / `ChatToolGroup`、回复内指标 `ChatMetricCard`、操作 `ChatActionPanel`、历史 `ChatHistorySelect`、代码 `ChatCodeBlock`、等待/失败 `ChatStatus`、检索 `ChatRetrieval`、标记 `ChatSpark`、思考 `ThinkingLoader`。侧栏可拖宽度；角落从右下角缩放淡入。真实模型走 App SSE；图库只展示组件样例。不含附件、语音、Shiki、模型对比 |
+| 应用内 AI | 对话布局可选 `ChatPanel`、`ChatDock`、`ChatLauncher`。消息与会话可组合 `ChatThread`、`ChatMessage`、`ChatComposer` 和 `ChatHistorySelect`。生成与核对按需使用 `StreamText`、`ChatStatus`、`ChatRetrieval`、`ChatReasoning`、`ChatToolCall` 或 `ChatToolGroup`。结果与操作可用 `ChatMetricRow`、`ChatMetricCard`、`ChatCodeBlock` 和 `ChatActionPanel`。门户使用本地样例，实际问答走 App SSE。 |
 
 可从 `@/components/kit` 导入公开能力（`PrintSheet` 除外，见「打印与附件」）；实际页面优先按文件导入。类型在 `@/lib/component-kit/types`。可视图库覆盖 56 个非业务组件分类（含原有能力，并非新增 56 个组件）。
 
@@ -25,7 +25,7 @@
 | 场景 | 组件与导入路径 | 数据与回调 |
 | --- | --- | --- |
 | 指标、时间范围预设、枚举等选项值 | `Select`：`@/components/kit/ui/select` | 传 `options`；单选 `onChange(value, option)` 接收值或 `null`，多选传 `multiple` 后回调接收数组 |
-| 已加载的业务记录，需保留表单字段语义 | `RecordSelect`：`@/components/forms/record-select` | 传记录选项；支持 `name`、`required`，`onChange(event)` 读取 `event.target.value`；多选读取 `selectedOptions` |
+| 已加载的业务记录，需保留表单字段语义 | `RecordSelect`：`@/components/forms/record-select` | 传记录选项，`group` 合并相邻同名组，`icon` 可附带装饰图标。支持 `name`、`required`，`onChange(event)` 读取 `event.target.value`；多选读取 `selectedOptions` |
 | 需要远程查找的业务记录 | `ReferenceSelect` / `ReferencePicker`：`@/components/kit/meta/reference-select` / `@/components/kit/meta/reference-picker` | 按各自类型接入引用值和回填；需要下文的 `ComponentKitProvider` 与真实数据适配器 |
 | 查看、编辑等操作菜单 | `DropdownMenu`：`@/components/kit/ui/dropdown-menu` | 传 `items`，使用条目的 `onClick` 或菜单的 `onSelect(key)` 接业务动作 |
 
@@ -145,7 +145,7 @@ import { Input } from '@/components/kit/ui/input';
 
 ## 列表类型页面默认使用 MetaListPage
 
-档案、台账、单据、任务及其他以记录查询和列表操作为主的页面，默认以 `@/components/kit/meta/meta-list-page` 的 `MetaListPage` 为基础。先配置对象字段、查询条件和列，再接入业务动作，复用组件已有的查询区、视图、列配置、排序和分页，不重新拼装一套页面壳。列表内容默认直接铺在页面上，页签、查询区、工具栏、表格和分页外不再套装饰性 `Card` / `PageCard`；仅保留 `PageContainer` 的页面留白及列表内部间距。生产业务页面默认铺满侧边栏之外的可用宽度，桌面左右各留 24px，不在列表外添加居中限宽容器。简单表单和长文本可在自身内容块按需限宽；多列表单、明细表及页面标题不随之统一收窄。
+档案、台账、单据、任务及其他以记录查询和列表操作为主的页面，默认以 `@/components/kit/meta/meta-list-page` 的 `MetaListPage` 为基础。先配置对象字段、查询条件和列，再接入业务动作，复用组件已有的查询区、视图、列配置、排序和分页，不重新拼装一套页面壳。列表内容默认直接铺在页面上，页签、查询区、工具栏、表格和分页外不再套装饰性 `Card` / `PageCard`；仅保留 `PageContainer` 的页面留白及列表内部间距。生产业务页面默认铺满侧边栏之外的可用宽度，工作区四周默认留 16px，不在列表外添加居中限宽容器。简单表单和长文本可在自身内容块按需限宽；多列表单、明细表及页面标题不随之统一收窄。
 
 - 页面以 `objectCode` 和 `title` 标识业务对象；创建、打开详情、行操作和批量操作分别通过 `onCreate`、`onOpenRecord`、`rowActions`、`batchActions` 接入。详情包含多个业务字段、长文本或明细表时，从记录编码和「查看详情」打开同一个右侧 `Drawer`，保留列表筛选与分页；短信息可使用 `Dialog`。差异化展示使用 `cellRenderers`，额外入口使用 `headerExtra` / `toolbarExtra`。
 - 操作列优先给每个 `RowAction` 配 `icon`（标签仍作无障碍名称 / tooltip）；`RowActions` 用固定尺寸的图标按钮，并始终预留 ⋯ 槽位，保证各行对齐。运行、恢复用绿色图标，暂停用警示色图标；固定两项操作可传 `reserveOverflow={false}`。没有图标时使用无边框文字操作（`Button variant="ghost" size="sm"`），不要用绿色 `TextButton`。溢出「⋯」菜单默认 `trigger="click"`（触控与键盘可打开）；不要用纯 hover。
@@ -153,11 +153,11 @@ import { Input } from '@/components/kit/ui/input';
 - 只开启业务需要且已完成接入的视图保存、导入导出、打印等能力。组件存在不代表相应后端接口已经提供。
 - `DataGrid` / `DataTable` 用于局部表格展示，`DetailTable` 用于表单中的受控可编辑明细，不作为普通列表页面的默认替代。
 
-用户明确指定其他形态，或图表报表、看板、甘特图、扫码工位、嵌入式明细等交互无法合理适配时，可采用对应组合，并在实现说明中记录具体原因。不要仅为视觉变化重写列表框架；已有页面的小范围修复不自动扩大为整页迁移。
+若其他方案更有利于核对、比较或执行任务，可以直接采用。例如证据和决策并排、地图与详情联动、扫码后连续复核。保留业务需要的查询、选中状态、校验和错误恢复行为。
 
 ### 列表页操作区规范
 
-列表页顶部的操作按“每一行只承担一种职责”排列，`MetaListPage` 已按此实现；自行组合的列表页（扫码工位、报表等例外形态）也遵循同一顺序。
+下表给出 `MetaListPage` 的常用组织方式。自定义组合可根据任务调整分组与顺序，让筛选、结果和对应操作容易关联。
 
 | 层级 | 内容 |
 |---|---|
@@ -183,7 +183,7 @@ import { Input } from '@/components/kit/ui/input';
 - 文本 / 标识列左对齐；主文案 + 编码用 `TableCellText` 的 `secondary`。
 - 数量 / 范围列用 `TableNumericHeader` + `TableNumericCell`（右对齐），并给列宽上限（如 `w-28` / `w-44`），避免短数字漂在过宽列中间。
 - DataGrid 中短状态标签列设置 `ellipsis: false` 并为圆点、文字和内边距预留宽度。状态 / 操作列用 `TableStatusCell` 或 `table-col-fit`，垂直居中，与同行多行单元格对齐。
-- 详情页区块标题用 `Card title`（表格可 `flush` + `bare`），不要单独挂一个 `<h2>` 小标题；`PageHeader.eyebrow` 不放业务元数据。
+- 详情页区块标题用 `Card title`（表格可 `flush` + `bare`），不要单独挂一个 `<h2>` 小标题；应用壳内直接用 `PageHeader` 显示任务标题和操作，省去第二条页眉、面包屑栏和装饰性小标签。
 
 ### 返回上一级
 
@@ -267,7 +267,13 @@ const adapter: ComponentKitAdapter = {
 
 ### 工作台指标卡
 
-列表/工作台顶部的状态汇总必须用独立 `StatCard`（`WorkbenchLayout` 默认卡片栅格），不要收成竖线分割条。数字滚动用 `AnimatedNumber`。数字是卡上最大的字（约 32–36px）；卡面统一白底、中性描边，默认图标使用浅灰底块与灰色前景。卡片和下面的状态标签一一对应时（如审计「高危 / 警告 / 信息」），仅给右上角图标底块使用该色系淡彩，图标使用对应语义色，不要轮换无关彩虹色。有真实增减时用底部趋势文字，颜色由业务好坏决定。指标卡默认只读展示；筛选与操作集中在下方工具栏 / 操作按钮，不要把指标卡做成可点选的筛选控件。卡片表头保持 `min-h-10`、多一点上边距、白底、无分割线。侧栏用 `--sidebar: oklch(0.985)`；右侧工作区用 `--workspace`（侧栏灰 60% 混白）。时间轴默认圆点用 `--tier0-highlight-deep`（`#73B200`）。RiskBanner、异常行共用 `--state-*-wash`（同一色相、浅底）。异常列表（需要关注 / 未确认告警 / 需要处理）外层 Card 不加侧边色条；每行用 `exceptionItemClass` 的语义侧边（严重红、中等橙、较低蓝），不要再套灰色外圈。嵌套看板任务卡放在灰色井里（`bg-fill-hover`），每张子卡白底。
+先判断汇总数据是否会影响当前操作。可以省略汇总，也可以通过 `WorkbenchLayout` 的 `metrics` 传入所需内容。
+
+- 默认 `metricLayout="cards"` 适合独立指标，卡片间保留常规留白。
+- `metricLayout="grouped"` 适合同一班次或对象的读数。白底面板内用 1px 细线分隔，窄屏换行时保持细线。
+- `metricLayout="custom"` 直接渲染传入的内容，自行决定列宽、间距和窄屏排列。例如把当前批次产量与目标差额并列，再为趋势图留足宽度。
+
+指标值用中性文字，单位紧随数值。趋势来自真实观测并标明比较范围。异常保留状态文字和相应操作，严重程度可用红、橙和石墨灰辅助区分。
 
 ### 进度条
 
@@ -275,7 +281,7 @@ const adapter: ComponentKitAdapter = {
 
 ### 单选与打印选中圆
 
-- 表单 `RadioGroup`（圆点 / 按钮组）：选中用品牌色填充或描边（`--tier0-brand` / `#467000`），保证文字对比度。
+- 表单 `RadioGroup`（圆点 / 按钮组）：选中用品牌色填充或描边（`--tier0-brand`），保证文字对比度。
 - 打印模板卡片右侧选中圆：用 `--tier0-highlight-deep`（`#73B200`），与表单单选区分；卡片可取消选中，用 `aria-pressed` 而非 `radiogroup`。
 - 文字链与 `TextButton` 悬停只加下划线、不变字色。它们只用于工具栏表格设置（字段配置 / 排序 / 行高）和表单内稀疏操作；卡片表头次要入口、横幅「查看台账」、导入导出结果里的「查看日志」一律用描边按钮。列表主字段打开记录用 `TextButton tone="default"`（前景色，不是品牌绿）。视图列表、自定义字段、明细表、导入导出日志的操作列走 `RowActions`（优先图标）。
 - 主工作区空态用 `EmptyState`；卡片内 / 看板列用 `EmptyState size="sm"`。`AsyncView` 遇到 403 渲染无权限 EmptyState，不提供「重新加载」。
@@ -284,6 +290,7 @@ const adapter: ComponentKitAdapter = {
 
 导航与操作图标统一使用 `lucide-react`（ISC 许可，24px 网格、2px 描边，与脚手架现有图标同一风格），不引入第二套图标库，不使用 emoji 作图标。
 
+- **应用图标**取最能辨识核心业务的主体。多应用门户按应用 ID 传入 `Shell brandIcon`，侧栏、移动抽屉和顶部导航共用。单应用使用 `APP_ICON`。首版可从 `src/assets/app-icons` 选取符合实际业务的 512px PNG，也可按业务重新绘制。保存为根目录 `icon.png` 并逐字节复制到 `public/app-icon.png`，按[平台约定](platform-integration.md#agent-registered-visual-assets)登记。
 - **按名称导入**：`import { Wrench } from "lucide-react"`，只打包用到的图标。禁止 `import { icons } from "lucide-react"` 或按字符串动态取整个图标表：整表约 1700 个图标，会让应用主包增加约 480 kB（gzip 约 125 kB）。
 - **侧栏菜单**：默认扁平，每个叶子自己带图标。只有同一业务域有足够多的并列入口（通常 3 个以上）才用 `children`；不要把「巡检记录 / 不合格品」收进「质量管理」这种两级文件夹。嵌套时引导线上下留白、颜色用 `--sidebar-border`。每个分组和叶子都配置与业务含义匹配的图标，优先传组件；也可以写 `src/components/nav-icons.ts` 中 `NAV_ICON_LIBRARY` 的名称（`"Wrench"`）。库外的字符串名称会在类型检查时报错，改为直接导入对应组件；运行时读到的未知名称不会报错，开发环境控制台给出提示。未配置或名称不在库中时，Shell 依次按菜单名称关键词匹配（「报修单」→ Wrench、「库存台账」→ Warehouse，见 `NAV_ICON_KEYWORDS`），仍无匹配则显示名称首字的方框标记。侧栏折叠后每项都有可见标识，悬停或键盘聚焦显示菜单名称（锁定项附原因），当前页以浅灰底、加粗文字和深色图标标示。
 - **尺寸与颜色**：侧栏一级 16px、二级 14px；按钮与工具栏 14–16px（`[&>svg]:size-3.5` / `size-4`）。图标跟随文字颜色：未选中为 `text-muted-foreground`，选中、悬停为 `text-foreground`；只有状态和危险操作使用语义色。图标与文字同一行垂直居中，间距 8–10px（`gap-2` / `gap-2.5`）。
@@ -292,10 +299,18 @@ const adapter: ComponentKitAdapter = {
 
 ## 样式与验证
 
-启用状态输入框为白底，浅灰填充仅用于禁用状态；沿用根 `globals.css` 的主题变量。交互组件保留 hover、focus、error、disabled 的区分。键盘焦点分流：按钮 / 页签 / 图标按钮 / 分段用浅灰填充（`FOCUS_FILL`），输入框 / 选择器 / 日期 / 复选框用 `#B2ED1D`（边框 40%、外圈 60%；`--ring`，`FOCUS_RING`）；不要给按钮套绿色双描边。图标、文字、链接与按钮按各自职责保留。
+启用状态输入框为白底，浅灰填充仅用于禁用状态；沿用根 `globals.css` 的主题变量。交互组件保留 hover、focus、error、disabled 的区分。键盘焦点使用随主题变化的 `--ring`。按钮、页签和分段用清晰的单层轮廓，输入框与选择器通过 `controlFrameClass` 使用 `--tier0-field-focus` 边框和 3px 的 `--tier0-field-halo` 半透明浅绿外圈。状态色优先于焦点色。
+
+- 沿用 Tier0 既有圆角。常规控件、弹窗和状态标签为 4px，分组面板为 8px。圆形指示灯、开关和设备图标沿用原有形状。
+- 标签页和分段切换支持左右方向键及 Home / End，跳过禁用项。可操作数据行按 Enter 打开，行内控件独立处理按键。触屏提供直接可见的操作入口。
+- 短反馈使用 `--motion-fast`，滑块和弹层使用 `--motion-spring`。开启减少动态效果时保留选中态和焦点，省去位移动画。
+- 在组件门户按 `/` 聚焦搜索框，Enter 打开匹配项，Esc 清空搜索。
 
 ## 标签、拖拽与浮层一致性
 
+- 独立详情页由 `PageHeader back` 返回上级。短详情按需组合 `RecordSummary` 与 `RecordDetails`，后者默认按行对齐名称和取值，短指标可选 `layout="columns"`。长值允许换行，零值照常显示。
+- `Dialog` 和 `Drawer` 的 `headerActions` 放记录切换等局部工具，`footer` 放操作。抽屉可通过 `headerNavigation` 和 `scrollRef` 把分区导航连到正文。使用单个标题和关闭入口，保留键盘焦点与独立的正文滚动。表单的 `summary` 在窄屏移到操作按钮上方。
+- 普通确认直接陈述操作结果。危险确认使用 `destructive` 与明确的动作名称。退出键只关闭最上层，取消后核对焦点和原有输入。
 - 生命周期状态统一使用 `StatusTag` / `StatusBadge` 的 22px 高度、4px 圆角、12px 字号和语义色；普通分类或可移除条件使用 `Tag`。同一信息不在不同页面分别手写圆角标签。
 - 所有排序和字段编排使用共享 `DragHandle`：16px、灰色六点柄、可拖时 `grab`，拖动项降低透明度；落点统一用 2px 前景色横线，不使用品牌绿或只改变整行底色。
 - 短表单、确认、模板选择和少量选项使用 `Dialog` / `FormDialog`，内容高度自适应；多分区配置、长列表和连续编辑流程使用 `Drawer`。不要为短内容预留大面积空白。
@@ -304,6 +319,10 @@ const adapter: ComponentKitAdapter = {
 新增 Excel 依赖按需动态加载；二维码由 `PrintSheet` 同步生成（打印时不能等异步加载），因此 `PrintSheet` 只按路径引入、不进汇总导出，`PrintDialog` / `MetaListPage` 在打开打印预览时才加载它；二维码只打包进直接引入 `PrintSheet` 的页面和打印预览的分包。`npm run build` 包含原有构建、认证、运行时检查及新增组件回归测试；`npm run gallery:build` 构建直接引用本仓源码的独立图库。图库的适配器仅使用本地演示数据，不能视为后端接入验证。
 
 视图切换（例如“我负责的”“已取消”）使用 `MetaListPage.topTabs`，每项分别设置 `label`、`count`、`scope` 或 `filters`，由列表统一切换查询并重置分页。不要将视图项或计数作为普通文字放进 `toolbarExtra`。
+
+## 资源时段调度
+
+同一时段的可用与占用可用 `ResourceSchedule`（`@/components/ui/resource-schedule`）。传入带稳定 id、label 的 resources 和 periods，资源可带 detail，时段可用 breakBefore 标出午休等断点。通过 isBooked(resource, period) 读取当前状态，通过 onSelect 进入业务确认。窄屏首列固定，箭头切换时段，键盘方向键切换单元格。单个资源的预约面板可复用 `ScheduleSlot`。组件只展示状态，提交前由业务端校验冲突及权限。
 
 ## 自由 SVG 画布（按需）
 
@@ -326,11 +345,15 @@ const adapter: ComponentKitAdapter = {
 
 同一组资源需要卡片和表格两种密度时，用 `ResourceBrowser`（`@/components/ui/resource-browser`）共享筛选和记录集。楼层或库区已有坐标时，用 `SpacePlan`（`@/components/visualization/space-plan`）按业务 ID 联动树、平面、轴测和详情。
 
-**分析卡片组合。** 根据用户描述选择信息层级。单值用 StatCard；有同单位目标时，将 MetricTarget 放入 footer；有时间序列时，可用 MetricHistory 显示趋势。两者均从 `@/components/ui/metric-history` 具名导入。跨时间或类别的详细比较用 Card 包裹带单位和图例的折线或柱图，需要查值时配同源明细表。异常用语义图标、数值与说明；普通卡面保持白色。
+**分析卡片组合。** 根据用户描述选择信息层级。单值用 StatCard；有同单位目标时，将 MetricTarget 放入 footer，可用 showTarget 直接显示目标值和单位；有时间序列时，可用 MetricHistory 显示趋势。两者均从 `@/components/ui/metric-history` 具名导入。跨时间或类别的详细比较用 Card 包裹带单位和图例的折线或柱图，需要查值时配同源明细表。异常用语义图标、数值与说明；普通卡面保持白色。
 
 当用户描述流向、空间位置或增量改线时用 SvgCanvas。用户需要直接拖动节点时，打开画布即挂载同目录的 `CanvasLayoutEditor`（React DnD，鼠标、触屏及方向键）。传入 `scene`、`renderNode` 和 `onMove(id, x, y)`，松手时将新坐标写入布局。需要点选详情时传入 `onActivateNode`。需要集中确认的修改由业务页管理草稿、取消和保存；正式应用通过有权限校验的业务 API 持久化。只读图使用 SvgCanvas。连线可配 `tag: { text }`，标签默认在末段预留箭头空间后居中，`at` 可指定坐标。需要拖动标签时传入 `onMoveEdgeTag(id, offset)`，将偏移量存回 `edge.tag.offset`，标签随连线一起移动；`flow: true` 显示沿源到目标移动的流向标记。设置 `routing: "orthogonal"` 自动生成正交折点。通过 `onActivateEdge` 与 `selectedEdgeId` 控制点选，点击画布空白处时在 `onClearEdgeSelection` 中清空所选 ID。编辑器传入 `onConnect(fromId, toId)` 开启顶部输入点和底部输出点，可从任一端开始连接，回调参数始终按输出节点、输入节点排列。业务端验证连线并更新草稿。图内节点可用品牌绿与卡面混色填充，主节点较浓、末端较淡；异常及差额配语义浅底、文字和虚线。外层卡面和节点填充分开控制。统计、异常和图上读数由同一业务数据计算，门户的布局和行业样例仅供验收。
 矩形计量节点可直接在 renderNode 中使用 CanvasNodeSurface（@/components/visualization/canvas-node-surface）；通过 tone、emphasis 和 dashed 控制语义、层级和虚线轮廓。
-计量节点遵循素材库的浅填充与细描边：绿色填充取品牌亮绿，轮廓取深绿；节点内图标直接绘制线稿，不叠加图标底块。
+数值拓扑优先选用 `CanvasMetricNode`（`@/components/visualization/canvas-metric-node`）。主节点用 primary，分支展示短名称、读数和单位，share 为上级占比百分数。分母为零时省略比例。差额用虚线与语义色，未核实的差异不直接标成故障。
+
+总表、分表、设备三级关系可用 `branchLayout(width, root, branches, connection)`（`@/components/visualization/branch-layout`）。width 取容器实测宽度，每项 branch 包含 node 和可选 children，connection 返回语义色和线型。配合 `SvgCanvas` 的 onInspectNode 和 highlightedNodes 联动读数列表。默认沿共用直角干线显示流向，追踪时只让当前路径流动，减少动态效果时保留静态箭头。用 CanvasMetricNode 呈现读数，节点圆角 4px，主节点浅绿、普通节点白底，差额用琥珀虚线，数值占比条沿用 ProgressBar 的绿色。需要平滑关系图时可以单独传入 routing 为 curve 的连线。
+
+折叠按钮和 `ZoomControls inlineReset` 一起放入 `CanvasControls`（`@/components/ui/zoom-controls`）共享尺寸。点击百分比恢复适配。
 
 比例条与目标进度复用上文的 ProgressBar。普通明细卡用白色或浅中性灰底，四边一致；数量差额、百分比、所在分区均不单独构成告警依据。exceptionItemClass 仅用于已有严重级别的异常记录。
 工况、产品或方案相对同一基准的比较可用 ComparisonTile；仅在业务已定义高低优劣时传入 better。非负分类贡献与同单位总目标可用 ContributionPanel（均从 @/components/charts/comparison-panels 引入）。小方块标识类别，水平条采用同一尺度，完成环以总目标为分母。
@@ -341,14 +364,48 @@ const adapter: ComponentKitAdapter = {
 
 异步图表将 `useRequest` 的结果传给 `AsyncView`，在 `loading` 槽内保留卡片标题，放入 `ChartSkeleton`（`@/components/charts/chart-skeleton`，`variant="metric" | "trend" | "bars" | "ring"`）。首次取数时显示轮廓，后台刷新时保留已读数值。门户「分析卡片组合 → 图表加载与数据状态」可对照加载、零值与无记录。
 
-同组指标可按信息层级选用 StatCard.surface：featured 用于主指标的纯色浅品牌绿底，muted 用于辅助指标的近白中性底，default 用于常规白底。surface 与表示业务状态的 tone 独立。
+可将 `MetricTarget variant="ring"` 放入 StatCard 的 history 槽，主数字为实际用量，右侧小环展示占比，footer 给出目标及单位。默认条形进度仍然适用于台账和排行。可用 `CategoryMix` 的 item.detail 放一行有业务价值的分项信息，长内容在聚焦时查看。跨视图的分类色按稳定对象 ID 分配，例如楼层一旦过滤不要重新编号取色。
 
-同单位的多序列趋势可按需引入 `PeriodTrend`（`@/components/charts/period-trend`）。各系列按同一组时点对齐，缺测用 null，读数支持指针、触控及方向键。指标卡的小趋势可用 `MetricHistory compact` 突出最后一次观测；峰值及其时间由业务数据单独计算。
+同组普通指标图标统一用中性底，`StatCard` 的 `accent` 只区分图表系列。`surface="featured"` 可加强标题和小图，`muted` 提供近白中性底，默认白底。业务状态由 `tone` 表达。
+
+对话内的 `ChatMetricCard` 可通过 `visual` 组合 `MetricHistory`、`MetricTarget` 或更适合该业务的紧凑图形。单独展示数值时省略此属性。用 `ChatMetricRow` 并列同口径指标，在窄栏按可用宽度换行。读数、单位、目标与说明沿用同一数据源和精度。
+
+- `CountMatrix`（`@/components/charts/count-matrix`）适合站点 × 阶段等交叉统计。给出带 id 和 label 的 rows、columns 及 read(rowId, columnId)。零可选、缺测返回 undefined。短条以当前矩阵最大值为尺度。通过 selected 和 onSelect 同步下方列表的筛选。
+- `ProcessFlow`（`@/components/visualization/process-flow`）以 steps 中的 id、label、icon、value 和 unit 排列工序。selected 与 onSelect 同步详情。可通过 returnPath 指定返工的 from、to、label 和 active。工序在窄屏纵向排列，已结束的回路保留静态方向。
+- `RackElevation`（`@/components/visualization/rack-elevation`）按 bays、levels 定位货架，levels 从低到高，active 给出 bay、level 和 label。仅在有库存信息时用 bins 返回该层的占用情况。
+
+同单位的多序列趋势可按需引入 `PeriodTrend`（`@/components/charts/period-trend`）。有空间时传入 guides 展示自适应刻度。离散计数可使用 integerTicks，面积图可将 areaColor 设置为 var(--tier0-highlight)。summaryFor 可传入一个系列 id 展示最低、平均和最高值，统计仅涵盖有读数的时点。各系列按同一组时点对齐，缺测用 null，读数支持指针、触控及方向键。指标卡的小趋势可用 `MetricHistory compact` 突出最后一次观测；峰值及其时间由业务数据单独计算。
 
 需要按数据点查看明细时，`PeriodTrend` 的浮层跟随时点，`CategoryMix` 按分类显示，`ContributionPanel` 区分分项占比与目标余额。其他只读图表可用 `ChartDetail`（`@/components/charts/chart-detail`）包住可聚焦的按钮或输入控件，传入当前对象的 `title` 和 `rows`（标签、格式化读数、可选系列色）。关键操作仍放在可见控件里。
 
 组合仪表板前先确定使用者当下的决策。连续比较优先给趋势图横向空间，构成与目标作为辅助读数；值班处置优先露出异常及处理入口。重点指标可用 StatCard 的 featured，普通计数保留简洁表面。只在数据有意义时加趋势、对照或目标，按可用宽度重排。图表明细在指针旁避让边缘，触屏点按，键盘聚焦查看。
 
-侧栏按可访问的导航目的地计数，超过 5 个时显示搜索入口。表格操作列使用无边框的 ghost 按钮，保留悬停和键盘焦点反馈。弹窗确认操作放在 footer 的右端。业务预览由工作区正文承担纵向滚动。
+Shell 默认侧栏。业务模块独立、存在分组或可见入口超过 3 个时用侧栏。1–3 个同一操作流程的轻量视图可传 `navigation="auto"`。侧栏按可访问的导航目的地计数，超过 5 个时显示搜索入口。表格操作列使用无边框的 ghost 按钮，保留悬停和键盘焦点反馈。弹窗确认操作放在 footer 的右端。业务预览由工作区正文承担纵向滚动。
 
 密集表格中，状态用简短标签，日期时间用不换行的本地格式，数量与金额用单位明确的右对齐等宽数字。长名称保留完整详情。固定操作列默认展示至多两个高频操作，其余收入更多菜单。
+
+### 质检公差带
+
+用 `ToleranceBar`（`@/components/ui/tolerance-bar`）对照实测值与规格上下限。图形旁保留读数、单位和文字结论，`label` 包含这些信息以供读屏。用 `measureTolerance`（`@/components/ui/tolerance`）计算同一结论，上下限都算合格，缺测或无效规格不生成判定。组件门户「数据展示 → 公差带」可输入读数或清空。
+
+### 工作区的阅读顺序
+
+普通页面可用 `ResponsivePage` 直接组合标题和业务内容。`PageContainer`、`WorkbenchLayout` 和 `MetaListPage` 自带页面留白。控件密度由导航项的 `workspace` 决定，台账、调度、工位、审核和监控共享视觉标准。
+
+- `PageHeader` 放页面主标题、当前范围和主要操作。面板标题 `Card` 默认为二级标题，嵌套区块可传 `headingLevel={3}`。窄屏会自然换行。
+- 查询和导出放进作用对象上方的 `PageToolbar`。表格用 `DataTable`，已在面板内时传 `bare`。各台账以对象标识作为行标题，工作区保留单一纵向滚动，宽表在内部横向滚动。
+- 账户区用 `AccountSummary` 显示姓名和角色，收起后仍向读屏提供身份信息。角色来自当前访问者，验收样例从场景目录取展示角色。无角色时省略第二行。
+
+### 工业现场与设备视图
+
+门户「业务场景 → 工业现场」提供设备大屏、生产调度、仓储工位和质量判定。生产调度里指派的跟进人会同步到当前预览的设备详情。
+
+- 用 `EquipmentBoard` 组织设备卡片和选中项详情。有明确工位坐标时，可把 `EquipmentMap` 放在 `overview`。地图与卡片共用选中 ID 和筛选结果，位置按底图百分比计算，筛选后保留原位。
+- 实物视图将 `EquipmentMap` 的 `appearance` 设为 `"model"`，由 `@/components/visualization/model-scene` 的 `ModelScene` 叠放底图与带透明阴影的设备渲染图。底图、设备与选中底座使用同一组投影轴。用设备接地中心定位 `x`、`y`，用 `anchor` 指明它在设备图内的坐标，均按 SVG 视框单位计算。设备示意使用白色金属、石墨色结构和少量 Tier0 绿，实拍与质检证据保留原图。
+- 按需导入 `@/assets/industrial/` 中的 WebP 素材。车间底图 `workshop.webp` 的视框为 1000 × 650，投影轴为 `[0.925, 0.48]`。六台设备的图层尺寸为 172 × 152，接地中心均为 `[86, 101]`。单独展示时使用 `EquipmentMedia` 的 `illustration` 类型，或用 `InspectionImage modelSurface` 保持预览、放大镜和大图底色一致。
+- 线框视图使用 `appearance="wireframe"`，在同一投影矩阵内复用 `@/components/visualization/axonometric` 的 `AxonometricBlock` 和 `AxonometricModule`。浅色分层底板配深色设备，选中项用品牌绿抬起，虚线指回原位。地图标签由 `EquipmentMap` 定位，独立 SVG 可在投影组外绘制 `AxonometricLabel`。门户的设备布局、楼层资产和工位布局可分别验收。
+- 实物和轴测视图使用近白中性灰背景与无色阴影。设备布局的点阵固定在视口底层，缩放时保持间距。自带网格的底图可传 `showGrid={false}`，单机图片和检验证据保持原图。未选标签白底深字，选中标签用 Tier0 亮绿，状态另用色点和可访问名称表达。
+- 地图与计量拓扑共用 `ZoomControls`。用 `controls` 关联实际视口，`value` 从 1 到 2，每次递增或递减 0.25。地图放大时跟随选中设备，还原时回到整图。
+- 用 `ViewToggle` 切换展示方式，`Segmented` 筛选状态。窄屏优先显示卡片，仍可切换到地图缩放、拖动。设备示意图和本地预览应标明来源。
+- 同一范围的只读指标可用 `WorkbenchLayout metricLayout="grouped"`。普通 `StatCard` 默认左侧对齐文字和读数，图标在右上角。列表式入口可用 `iconPlacement="leading"`。有历史观测时把 `MetricHistory` 放在 `history` 槽，目标值或时间范围放在 `footer`。
+- 工位和复核页用 `TaskSplit` 并排放置操作与证据。用 `RecordSummary` 汇总当前对象，用 `InspectionImage` 放大核对图像。

@@ -10,6 +10,12 @@ Read this before building or reworking routes, pages, forms, dialogs, data loadi
 responsive layouts. Component selection and data adapters are in
 [component-kit.md](component-kit.md); visual tokens are in `../DESIGN.md`.
 
+For a first pass from a business request, start with [OneShot UI](oneshot-ui.md).
+It covers the main task, secondary pages, recovery and responsive review.
+Adapt layout and visual detail to the evidence people need. A specialist view
+can replace any example composition. Retain theme tokens, readable states,
+keyboard and touch support, and the complete task path.
+
 ## Shipped primitives
 
 Use `DESIGN.md`, existing tokens, and the shipped primitives as a neutral
@@ -24,6 +30,11 @@ as a mandatory page recipe.
 - `forms`: `FieldGroup`, `FormGrid`, `RecordSelect`, `FileUpload`,
   `LineItemSection`.
 - `overlays`: `Dialog`, `FormDialog`, `ConfirmDialog`, `Drawer`.
+- `charts` and `visualization` supply shared defaults for trends, category
+  comparisons, count matrices, metering branches, process flows and racks.
+  Use actual data, consistent units and a visible scale. Keep named observations
+  available on focus and touch. Preserve meaning with reduced motion. See the
+  [first-pass visual review](oneshot-ui.md#各业务共用的视觉与交互).
 - `data`: `AsyncView`, `DataTable`, `TableViewport`, table cell helpers.
 - `actions`: `RecommendationAction` and `ImpactPreviewDialog` for transparent
   automatic/recommended/bulk changes.
@@ -66,12 +77,11 @@ for the application-scoped provider, real data adapter, and permission contract.
 line items, not the default list-page foundation. Enable only capabilities the
 business needs and the application actually implements.
 
-Use a different composition when the user explicitly requests it or a concrete
-workflow does not fit a metadata list (for example a chart-first report,
-Kanban/Gantt board, scan-first station, or embedded detail table). Record that
-reason in implementation notes; do not invent a new list shell for cosmetic
-variation. A narrow repair to an existing working page does not by itself
-require migrating the whole page.
+Use a different composition when it improves the task. A queue with an
+adjacent evidence panel can keep the current selection and filters visible
+during review. A scan-first station can put the input and last result before
+history. Keep the applicable search, permission, validation and recovery
+behavior. Narrow repairs can stay local to an existing page.
 
 ## Sidebar navigation
 
@@ -80,11 +90,7 @@ Give every generated sidebar group and link an `icon` imported by name from
 collapsed rail: it keeps the navigation icons, account avatar, and the divider
 above the avatar. Link names remain available to assistive technology.
 
-The sidebar follows the Tier0 platform sidebar: a gray rail (`--sidebar`,
-240px open / 64px collapsed (`w-60` / `w-16`)), app icon and name with a panel toggle on top,
-regular-weight dark items 36px high, hover one gray step darker
-(`--sidebar-accent`) and the selected item one more (`bg-muted`, mapped to
-`--sidebar-selected` inside the rail). The bottom of the rail always shows the
+Use the sidebar by default. Keep it for groups, independent modules and more than three visible destinations. Opt into `navigation="auto"` for up to three related lightweight views. Both `auto` and `top` respect that limit after permissions and route filtering. Desktop rails are 216–224px wide with a 64px collapsed state. Tablets start with the icon rail. Phones use the navigation drawer when the links cannot fit. Measure the workspace after the rail takes its share. Use `SidebarRail` across the expanded sidebar, icon rail and mobile drawer. Include its header and account strip in the same palette. Light mode uses a pale gray rail, neutral icons and a subtle gray fill with a dark label on the current link. Dark mode uses charcoal with a lime current icon. Top navigation follows the workspace theme. Preserve a distinct keyboard focus indicator. The bottom of the rail always shows the
 account avatar and name, with a role line only when role names are present.
 Do not show an empty-role or loading placeholder in that line. Do not add a
 notification bell until the App has a real notice feed and a clear click destination. Gallery business
@@ -101,50 +107,60 @@ sets `newTab: true` and shows the external-link mark.
 
 ## Page shell, required fields and forms
 
-Wrap every ordinary `_app` workspace page in
-`<div className="page-shell ...">`. The shared class provides responsive page
-padding (compact on phones, wider on desktop) and keeps direct children
-shrinkable; keep page-specific vertical rhythm such as `space-y-6` on the same
-element. Do not add a second outer `px-*` / `py-*` layer. Station, review, and
-monitor layouts own their spacing separately and do not use `page-shell`.
+Use one page inset for ordinary `_app` workspaces. `ResponsivePage` provides
+`page-shell`, shrinkable children and default vertical spacing. `WorkbenchLayout`,
+`PageContainer` and `MetaListPage` already include it. A custom layout can
+use `page-shell` directly. Station, review and monitor layouts manage their own
+spacing. Avoid nested outer padding and duplicate headers.
+
+The Shell resolves `NavModule.workspace` on the active branch after filtering
+navigation. Use `dispatch` or `ledger` for compact desktop controls, `station`
+for touch and `review` or `monitor` for comfortable spacing. The fallback is
+comfortable. Child items may override a group. A custom page can change
+vertical rhythm with a local `space-y-*` or use `space-y-0` with a grid.
 
 ## Workbench layout
 
-Management pages use `WorkbenchLayout`: title → KPI cards → primary work +
-optional aside. Do not flatten these into one undifferentiated canvas.
+`WorkbenchLayout` is an option for a primary work area with related context.
+Start with the decision or action the user needs. Choose the order and density
+that keep it visible. Omit irrelevant regions, or compose `ResponsivePage`
+directly when the screen benefits from another order or an original layout.
 
-- **KPI strip**: independent `StatCard`s (never a divider strip). Large
-  tabular number. Default cards are white with a muted gray icon (no fill).
+- **Optional summary**: choose independent `StatCard`s for distinct subjects,
+  `metricLayout="grouped"` for related readings, or `"custom"` for a summary
+  that owns its layout. Use a large
+  tabular number. Default cards are white with a neutral icon tile at the
+  upper right. Allow the label to wrap without covering the icon or reading.
   When a card maps 1:1 to a status/tag below, use
   that family's pastel wash and main-color icon (`tone`). Add a trend Tag
   (`↑2%` / `+18`) only when the metric has a real delta — do not invent one.
 - **Card chrome**: headers stay compact (`min-h-10`, extra top padding)
   and unfilled, with no hairline under the title. The pane to the right of the sidebar uses
-  `--workspace` (sidebar gray mixed 60% with white).
+  `--workspace` (near-white neutral gray in light mode).
   Nested board tiles sit in a gray well (`bg-fill-hover`) as white
   cards. Exception lists do not accent the outer Card; rows use a semantic
-  left bar (severe red, mid amber, low blue) and no gray ring.
-- **Actions**: one primary button in the header; filters and view toggles
-  live in the work-surface toolbar, not the title row or the KPI cards.
+  left bar (severe red, mid amber, low graphite) and no gray ring.
+- **Actions**: keep the primary action near its target. A page-wide scope
+  control can sit with the title. Put local filters next to the results.
   Card header extras and repeating row actions ("处理", "查看台账") use
   `Button variant="outline" size="sm"`. Do not use brand-green `TextButton`
   / underline text as the default secondary control.
 - **Progress**: use a solid brand-green fill and a neutral gray track in both themes; a domain
   `alarmThreshold` turns the bar red. Do not invent a global alarm line.
-- **Anti-pattern**: equal-weight white boxes, unlabeled icon soup, filters
-  mixed into the page title, charts and forms sharing one header band.
+- **Review**: check that users can identify the scope, current state and next
+  action at a glance. Remove containers or labels that compete with the work.
 
 The workspace fills the available width beside the sidebar. Lists, ledgers,
 quality review and planning pages must not inherit a global centered maximum.
-Page insets are 16px horizontally on narrow screens and 24px on desktop.
+The Shell keeps a 16px page inset across desktop, tablet and phone.
 Constrain only content that benefits from a shorter reading or editing width:
 
 ```tsx
-<div className="page-shell space-y-5">
+<ResponsivePage>
   <PageHeader title="Settings" />
   <form className="w-full min-w-0 max-w-3xl">{/* form fields */}</form>
   <article className="w-full min-w-0 max-w-prose">{/* long text */}</article>
-</div>
+</ResponsivePage>
 ```
 
 These local limits are optional; multi-column forms and editable line items
@@ -214,6 +230,11 @@ shipped primitives — do not invent a second chat kit, and do not
 `shadcn add` ReUI Pro chat pages (they overwrite Button and pull Next /
 Shiki / Motion).
 
+For the connected example import `ChatPanel` from `@/components/ai`. It keeps
+the existing App transport and accepts `renderExtra(message)` to show verified
+business evidence beside a reply. The presentation-only `ChatPanel` from
+`@/components/ui` lets the caller own all data, header and composer slots.
+
 Compose `ChatThread` + `ChatMessage` + `ChatComposer` + `StreamText`. Place
 them with `ChatPanel` (full page), `ChatDock` (beside the work), or
 `ChatLauncher` (corner window).
@@ -224,7 +245,8 @@ them with `ChatPanel` (full page), `ChatDock` (beside the work), or
   height (`border-l` only, no floating card) and the left edge is a
   drag handle (arrow keys, double-click resets). Header chrome (new
   chat is `MessageSquarePlus`, collapse, jump to latest, launcher min/close) is ghost
-  icons with `aria-label`, not labeled outline buttons.
+  icons with `aria-label`. Group history and new chat in the trailing actions
+  slot so the title can shrink without separating the two controls.
 - User bubbles use `bg-muted` and 4px corners; assistant is unfilled transcript.
   Highlight lime is not a bubble fill.
 - `ChatComposer` sends on Enter, inserts a newline on Shift+Enter, ignores IME
@@ -242,8 +264,9 @@ them with `ChatPanel` (full page), `ChatDock` (beside the work), or
   ray + shimmer); the AI mark is `ChatSpark` (Arc ai-spark mapped);
   knowledge-base ticks are `ChatRetrieval`; copyable artifacts are
   `ChatCodeBlock` (no Shiki). Tool traces are `ChatToolCall` /
-  `ChatToolGroup`; in-reply KPIs are `ChatMetricCard` (compact white
-  tile, not dashboard `StatCard`); operator commands are `ChatActionPanel`
+  `ChatToolGroup`; in-reply KPIs can use `ChatMetricRow` and `ChatMetricCard`.
+  The optional `visual` slot accepts a small trend, a target with a known
+  denominator, or a task-specific chart. Operator commands use `ChatActionPanel`
   (one primary, irreversible verbs through `ConfirmDialog`). Past threads
   are `ChatHistorySelect` in the title slot (dropdown of past threads),
   not a product name and not a recents chip list.
@@ -274,9 +297,7 @@ error box; a route's own `errorComponent` still takes precedence.
 Keep header actions focused on the current task. Omit decorative duty indicators and test-fixture hints such as “空数据日期”. Show dates in filters and explain empty results in the empty state.
 
 Do not add a page-introduction subtitle that explains navigation or repeats the title.
-`PageHeader.eyebrow` is only for a short workspace category (a few characters);
-never put recipe codes, SKUs, paths, or other record metadata there — those
-belong in the page's info `Card`. Detail sections use `Card title="…"` (tables
+Use one PageHeader for the task. The Shell owns navigation. Skip a second header, breadcrumb strip, uppercase category kicker and decorative dot. Keep short scope in the title row. Put operational status, timestamps and record metadata beside the affected data. Detail sections use `Card title="…"` (tables
 may set `flush` + `DataTable bare`), not a bare `<h2>` above the block.
 Put actionable rules and risk beside the affected record/control. Role
 summaries stay out of page content. Shell `defaultModules` starts empty; declare

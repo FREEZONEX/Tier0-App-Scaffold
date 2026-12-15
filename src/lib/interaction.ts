@@ -6,28 +6,28 @@
 
 /**
  * Keyboard focus for buttons, tabs, chips, icon buttons, pagination.
- * Light gray fill — never a brand-green outline (reserved for text fields).
+ * A neutral fill complements the visible keyboard focus indicator.
  */
 export const FOCUS_FILL =
   "outline-none focus-visible:bg-muted focus-visible:text-foreground";
 
 /**
  * Keyboard focus for text fields, selects, date pickers, checkboxes.
- * Brand ring outer glow at 60% opacity (`#B2ED1D`); border stays at 40%.
+ * The theme ring uses 60% opacity with a 40% border.
  */
 export const FOCUS_RING =
-  "outline-none focus-visible:border-ring/40 focus-visible:ring-2 focus-visible:ring-ring/60";
+  "outline-none focus-visible:border-field-focus/85 focus-visible:ring-3 focus-visible:ring-field-halo";
 
 /** Alias kept for call sites that still import the compact name. */
 export const FOCUS_RING_COMPACT = FOCUS_RING;
 
 /** Soft press feedback for clickable surfaces (skip on links / menus with aria-haspopup). */
 export const PRESS_NUDGE =
-  "active:not-aria-[haspopup]:scale-[0.97] active:not-aria-[haspopup]:brightness-[0.98]";
+  "motion-safe:active:not-aria-[haspopup]:scale-[0.985] active:not-aria-[haspopup]:brightness-[0.98]";
 
 /** Default control transition: color + elevation + transform. */
 export const TRANSITION_CONTROL =
-  "transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--motion-fast)] ease-[var(--motion-ease)]";
+  "transition-[color,background-color,border-color,box-shadow,scale,translate,transform,opacity] duration-[var(--motion-fast)] ease-[var(--motion-ease)]";
 
 /** Overlay / panel surface transition. */
 export const TRANSITION_OVERLAY =
@@ -84,8 +84,8 @@ export const SKELETON_SHIMMER =
 
 /** Raised interactive card surface. */
 export const SURFACE_CARD =
-  "rounded-[4px] bg-card text-card-foreground ring-1 ring-foreground/10 transition-[box-shadow,ring-color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)]";
+  "rounded-xl bg-card text-card-foreground ring-1 ring-border transition-[box-shadow,ring-color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)]";
 
 /** Hover elevation for clickable cards. */
 export const SURFACE_CARD_HOVER =
-  "hover:ring-foreground/20 hover:shadow-sm";
+  "hover:ring-hover-line hover:shadow-sm";

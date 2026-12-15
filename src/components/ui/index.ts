@@ -1,6 +1,7 @@
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from "./button";
 export { StatusBadge, statusTone, type StatusBadgeProps, type StatusTone } from "./status-badge";
 export { Card, exceptionItemClass, type CardProps } from "./card";
+export { ResourceSchedule, ScheduleSlot, type ResourceScheduleProps } from "./resource-schedule";
 export { PageHeader, type PageHeaderProps } from "./page-header";
 export { BackButton, type BackButtonProps, type BackTarget } from "./back-button";
 export {
@@ -8,6 +9,12 @@ export {
   type StatusFilterChipsProps,
   type FilterChipItem,
 } from "./filter-chips";
+export { PageToolbar, ResponsivePage } from "./responsive-page";
+export { RecordDetails, RecordSummary } from "./record-summary";
+export { EquipmentMap, type EquipmentPin } from "./equipment-map";
+export { EquipmentBoard, type EquipmentTile } from "./equipment-board";
+export { WorkbenchLayout, type WorkbenchLayoutProps } from "./workbench-layout";
+export { OperationalList, type OperationalListProps } from "./operational-list";
 export { RiskBanner, type RiskBannerProps } from "./risk-banner";
 export { EmptyState, type EmptyStateProps } from "./empty-state";
 export { StatCard, type StatCardProps } from "./stat-card";
@@ -88,3 +95,7 @@ export {
   type ChatHistoryListProps,
   type ChatHistorySelectProps,
 } from "./chat-history";
+export { ToleranceBar, type ToleranceBarProps } from "./tolerance-bar";
+export { measureTolerance, type ToleranceReading } from "./tolerance";
+
+export { ZoomControls } from "./zoom-controls";

@@ -4,7 +4,7 @@ import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-edi
 import { useLocalData } from "./local-data";
 import { Button } from "@/components/ui/button";
 import { patchCanvasScene } from "@/components/visualization/canvas-scene";
-import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
+import { CanvasMetricNode } from "@/components/visualization/canvas-metric-node";
 import { Dialog } from "@/components/overlays/dialog";
 import { CanvasEdgeLegend, SvgCanvas, type CanvasEdge, type CanvasNode, type CanvasScene } from "@/components/visualization/svg-canvas";
 
@@ -76,18 +76,11 @@ export function MeterTopology({ revisedView = false }: { revisedView?: boolean }
         {showCompressor ? "查看初稿" : "追加空压机"}
       </Button>
     </div>
-    <CanvasLayoutEditor onMove={(id, x, y) => savePositions(prev => ({ ...prev, [id]: { x, y } }))}
+    <div className="tier0-diagram"><CanvasLayoutEditor onMove={(id, x, y) => savePositions(prev => ({ ...prev, [id]: { x, y } }))}
       label="车间用电拓扑" description={description} scene={scene} onActivateNode={setDetail} fitWidth renderNode={node => {
       const Icon = node.id === "plant" ? Factory : node.id === "compressor" ? Wind : Gauge;
-      return <>
-        <CanvasNodeSurface width={node.width} height={node.height} emphasis={node.id === "plant" ? "primary" : "subtle"} />
-        <Icon x={11} y={10} width={15} height={15} aria-hidden="true" />
-        <text x={32} y={22} fontSize={13}>{node.label}</text>
-        <text x={11} y={46} fontSize={17} fontWeight={650}>
-          {node.reading.toLocaleString("zh-CN")}<tspan dx={4} fontSize={11} fontWeight={400}>kWh</tspan>
-        </text>
-      </>;
-    }}/>
+      return <CanvasMetricNode width={node.width} height={node.height} primary={node.id==="plant"} label={node.label} icon={Icon} value={node.reading.toLocaleString("zh-CN")} unit="kWh"/>;
+    }}/></div>
     <Dialog title={detail?.label ?? "计量明细"} open={!!detail} size="sm" onOpenChange={open => { if (!open) setDetail(undefined); }}>
       {detail && <div className="space-y-2"><strong>{detail.reading.toLocaleString("zh-CN")} kWh</strong>
         {(scene.edges ?? []).filter(edge => edge.from.node === detail.id || edge.to.node === detail.id).map(edge => {

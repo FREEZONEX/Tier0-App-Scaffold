@@ -1,0 +1,15 @@
+.equipment-frame {
+  height: clamp(168px, min(19cqi, calc(42vh - 112px)), 350px);
+  background-color: var(--workspace);
+}
+
+.equipment-focus svg.h-32 { height: clamp(80px, 12vh, 210px); }
+@container equipment (width < 52rem) {
+  .equipment-frame { height: 190px; }
+}
+@container board (width < 60rem) {
+  .tier0-machines[data-count="1"] { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .monitor-frame [role="radiogroup"] button { padding-inline: 7px; }
+}

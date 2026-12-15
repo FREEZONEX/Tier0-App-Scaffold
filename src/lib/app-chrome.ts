@@ -12,6 +12,8 @@ type ChromeRouteRule = {
 
 export const APP_PRIMARY_CHROME: AppChrome = "workspace";
 export const APP_HOME_ROUTE = "/";
+/** A product decision, independent of the operator's OS or last preview. */
+export const APP_THEME: "light" | "dark" = "light";
 
 /**
  * Product name shown in the sidebar brand mark and the browser tab title.
@@ -126,9 +128,12 @@ export const UI_COPY = defineCopy({
     expandSidebar: "Expand sidebar",
     roleDetails: "Role details", permissions: "Effective permissions", noPermissions: "No assigned permissions",
     collapseSidebar: "Collapse sidebar",
+    backTo: "Back to {label}",
     openNavigation: "Open navigation",
     closeNavigation: "Close navigation",
     updatedAt: "Updated",
+    staleData: "Delayed data",
+    feedUnavailable: "Feed unavailable",
     signedInAs: "Signed in",
     offline: "Offline — changes can't be saved until the connection returns",
   },
@@ -148,9 +153,12 @@ export const UI_COPY = defineCopy({
     expandSidebar: "展开侧边栏",
     roleDetails: "角色详情", permissions: "有效权限", noPermissions: "尚未分配操作权限",
     collapseSidebar: "收起侧边栏",
+    backTo: "返回{label}",
     openNavigation: "打开导航",
     closeNavigation: "关闭导航",
     updatedAt: "更新于",
+    staleData: "数据延迟",
+    feedUnavailable: "采集不可用",
     signedInAs: "当前用户",
     offline: "网络已断开，恢复连接前操作无法保存",
   },

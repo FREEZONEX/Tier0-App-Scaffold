@@ -34,6 +34,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: root + "index.html",
+        industrial: root + "industrial.html",
         preview: root + "preview.html",
         scaffold: root + "scaffold-library.html",
       },

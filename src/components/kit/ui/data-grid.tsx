@@ -268,6 +268,7 @@ function SelectionControl({
       onClick={(event) => event.stopPropagation()}
     >
       <input
+        data-bare-control=""
         type={mode}
         aria-label={label}
         aria-checked={indeterminate ? "mixed" : checked}
@@ -282,17 +283,16 @@ function SelectionControl({
           checked={checked}
           indeterminate={indeterminate && !checked}
           disabled={disabled}
-          className={cn(
-            "peer-focus-visible:ring-2 peer-focus-visible:ring-ring/60",
-            !disabled && !checked && "group-hover:border-brand",
-          )}
+          className={!disabled && !checked && !indeterminate ? "group-hover:border-hover-line" : undefined}
         />
       ) : (
         <span
           aria-hidden="true"
           className={cn(
             "pointer-events-none flex size-4 items-center justify-center rounded-full border bg-card transition-colors duration-150",
-            checked ? "border-brand" : "border-border-strong group-hover:border-brand",
+            checked ? "border-selection-line bg-selected-surface" : "border-border-strong",
+            !disabled && !checked && "group-hover:border-hover-line",
+            "peer-focus-visible:ring-2 peer-focus-visible:ring-ring/60",
             disabled && "border-border-strong bg-input-disabled",
           )}
         >
@@ -768,19 +768,28 @@ export function DataGrid<Row>({
                 const cellBg = selected
                   ? "bg-[var(--tier0-row-selected)]"
                   : striped && displayIndex % 2 === 1
-                    ? "bg-[var(--card)] group-hover/row:bg-[var(--tier0-row-hover)]"
+                    ? "bg-[var(--tier0-row-stripe)] group-hover/row:bg-[var(--tier0-row-hover)]"
                     : "bg-card group-hover/row:bg-[var(--tier0-row-hover)]";
-                const { onClick: extraClick, className: extraClassName, ...restProps } = extraProps;
+                const { onClick: extraClick, onKeyDown: extraKeyDown, className: extraClassName, ...restProps } = extraProps;
                 return (
                   <tr
                     key={entry.path}
                     {...restProps}
                     data-row-key={key}
+                    tabIndex={restProps.tabIndex ?? (onRowClick ? 0 : undefined)}
+                    onKeyDown={(event) => {
+                      extraKeyDown?.(event);
+                      if (event.defaultPrevented || event.target !== event.currentTarget || !onRowClick) return;
+                      if (event.key === "Enter" && !event.repeat) {
+                        event.preventDefault();
+                        onRowClick(row, rowIndex);
+                      }
+                    }}
                     data-tree-depth={tree ? depth : undefined}
                     aria-selected={selection ? selected : undefined}
                     onClick={(event: MouseEvent<HTMLTableRowElement>) => {
                       extraClick?.(event);
-                      if (!onRowClick || isInteractiveTarget(event.target)) return;
+                      if (event.defaultPrevented || !onRowClick || isInteractiveTarget(event.target)) return;
                       onRowClick(row, rowIndex);
                     }}
                     className={cn("group/row", onRowClick && "cursor-pointer", rowClassName?.(row, rowIndex), extraClassName)}
@@ -957,7 +966,7 @@ export function DataGrid<Row>({
         placement={tipPosition.placement}
         role="tooltip"
         animate={false}
-        className="pointer-events-none max-w-[min(360px,calc(100vw-16px))] break-words rounded-[4px] bg-[rgb(0_0_0/0.85)] px-2 py-1.5 text-xs leading-5 text-white shadow-popup"
+        className="pointer-events-none max-w-[min(360px,calc(100vw-16px))] break-words rounded-[4px] border border-border bg-popover px-2 py-1.5 text-xs leading-5 text-popover-foreground shadow-popup"
       >
         {tipText}
       </FloatingLayer>
