@@ -2,7 +2,7 @@
 
 /**
  * DetailTable — 可编辑明细表: controlled rows; columns from the table
- * section items; primary button 选择 XX (reference picker, multi) or 增行;
+ * section items; inline action 选择 XX (reference picker, multi) or 增行;
  * toolbarExtra slot; 批量修改 (checked rows only) / 批量删除; drag handle
  * reorder; inline editing by field type; 复制 / 删除 per row; column header
  * 批量填充; 合计行; read-only mode; row-level error highlighting; 字段配置 /
@@ -261,7 +261,7 @@ function BatchEditDialog({
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="rounded-[4px] bg-[#e7f9b9] px-3 py-2 text-sm text-[#050b14]">
+        <p className="rounded-[4px] bg-state-info-bg px-3 py-2 text-sm text-state-info-fg">
           提示：批量修改仅作用于当前已勾选的 {count} 条明细，其他明细不受影响。
         </p>
         <div className="flex flex-col gap-1.5">
@@ -568,7 +568,7 @@ export function DetailTable({
       {!readOnly || columnSettings ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2" role="toolbar" aria-label="明细操作">
           {!readOnly && !hideAdd ? (
-            <Button variant="primary" icon={<CirclePlus />} onClick={picker ? () => setPickerOpen(true) : addRow}>
+            <Button variant="outline" icon={<CirclePlus />} onClick={picker ? () => setPickerOpen(true) : addRow}>
               {pickerLabel}
             </Button>
           ) : null}

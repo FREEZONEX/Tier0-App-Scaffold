@@ -381,10 +381,19 @@ or `src/routes/api/auth/**`.
 
 ## UI and Client Runtime
 
-Use `DESIGN.md`, existing tokens and the shipped primitives
-(`src/components/{ui,forms,overlays,data,actions}`, kit in
-`src/components/kit`); details and rationale are in `docs/ui-rules.md` and
-`docs/component-kit.md`.
+Design around the user's task and device. The gallery, layout recipes and
+component examples are starting points. When a different arrangement makes
+the work clearer, reduces steps or keeps essential evidence in view, use it.
+You can reorder or omit sections, compose primitives directly, or build a
+purpose-specific component. Verify the main task and a likely interruption.
+When changing navigation, use the existing Shell's `navigation` prop. Keep
+the same workspace, page components and user state in both modes. The
+sidebar is the default. An explicit top bar supports flat navigation.
+
+Keep user-defined visual choices, the shared tokens in `DESIGN.md` and
+`src/styles/globals.css`, and consistent action semantics. Preserve accessible
+interaction, responsive behavior, error recovery, permissions and data integrity.
+See `docs/ui-rules.md` and `docs/component-kit.md` for the shipped toolkit.
 
 - Prefer scaffold-built components for new or changed controls; inspect their
   props and examples before writing a replacement. For option filters use kit
@@ -398,8 +407,11 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   with an application-scoped provider and real data adapter; extend its hooks
   instead of rebuilding the list shell. Render list content directly on the page
   canvas; do not wrap it in a decorative `Card` / `PageCard`. Keep the single
-  `page-shell` inset. Use another composition only when the
-  user asks or the workflow does not fit, and record why.
+  `page-shell` inset. Other compositions can reuse the same data and action
+  behavior when they improve the task, for example a queue beside its evidence.
+  Put page-level creation at the right of the title (`onCreate` + `createLabel`
+  or `PageHeader.actions`). Keep quick filters together below the heading and
+  table commands next to the results. Wrap whole filters at narrow widths.
 - Print with `PrintSheet` (import it from `@/components/kit/ui/print-sheet`,
   not a kit barrel; A4, 12 mm margins, one page per record, nothing of the
   surrounding page) or, for template printing, `PrintDialog`; never write
@@ -408,9 +420,10 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   download), each file served by one App route that checks the App role first.
   See `docs/component-kit.md` → 打印与附件 and `docs/platform-integration.md`
   → Attachments.
-- Wrap every ordinary `_app` workspace page in
-  `<div className="page-shell ...">`; no second outer `px-*` / `py-*` layer.
-  Station, review and monitor layouts own their spacing.
+- Use one page inset. `ResponsivePage`, `WorkbenchLayout`, `PageContainer`
+  and `MetaListPage` already supply it. A custom workspace can use
+  `<div className="page-shell ...">`. Station, review and monitor layouts
+  own their spacing. Choose `NavModule.workspace` by task for automatic density.
 - Required fields use `FieldGroup required` / `FieldLabel required` (one red
   asterisk, right of the title); keep forms controlled and stable.
 - Never call browser-native `alert()`, `confirm()` or `prompt()` (also via
@@ -423,13 +436,20 @@ Use `DESIGN.md`, existing tokens and the shipped primitives
   `requestJson()` error. Route `errorComponent`s render `RouteErrorBoundary`
   and nothing else. `src/router.tsx` already sets it as
   `defaultErrorComponent`, so new pages need no `errorComponent` of their own.
+- Start workspace content with one task title. Leave navigation to the Shell.
+  Omit secondary mastheads, breadcrumb strips, all-caps category labels and
+  decorative status dots. Keep necessary scope or freshness by the data it qualifies.
 - Do not add a page-introduction subtitle that explains navigation or repeats
   the title. Shell `defaultModules` starts empty; declare real routes through
   `defineNavigationModules`, one unique href per clickable leaf. Keep the
   sidebar flat; use `children` only for 3+ related destinations in one
   business area. Assign every group and leaf a business-appropriate icon
   imported from `lucide-react`. Card header extras and row "处理" actions
-  use outline buttons, not green `TextButton`s.
+  use outline buttons, not green `TextButton`s. Keep header links muted and regular
+  until hover or keyboard focus. Use shaded table headers and space status
+  indicators with `gap-2`. For SMT equipment illustrations prefer the same
+  `SmtEquipmentMap` as the gallery (`@/components/visualization/smt-equipment-map`).
+  Match the neutral canvas, white metal and graphite details for custom models.
 - Interactive pages remain usable at 375px without page-level overflow; wide
   tables own their horizontal scroll region and search/filter controls have a
   bounded width. Check affected pages at a real 375px viewport when browser

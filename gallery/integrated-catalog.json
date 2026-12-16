@@ -1,5 +1,22 @@
 [
   {
+    "name": "ToleranceBar",
+    "label": "公差带",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "质检实测值与规格上下限对照，区分合格、超差和缺测。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "ToleranceBar",
+        "label": "尺寸检验",
+        "engine": "original",
+        "importPath": "@/components/ui/tolerance-bar",
+        "source": "src/components/ui/tolerance-bar.tsx"
+      }
+    ]
+  },
+  {
     "name": "MetricPanels",
     "label": "分析卡片组合",
     "category": "数据展示",
@@ -13,17 +30,20 @@
         "engine": "original",
         "exportName": "CategoryMix, ComparisonTile, ContributionPanel",
         "importPath": "@/components/charts/comparison-panels",
-        "source": "src/components/charts/comparison-panels.tsx"
+        "source": "src/components/charts/comparison-panels.tsx",
+        "group": "分析视图"
       },
       {
         "name": "MetricPanels",
         "label": "车间能效分析",
-        "engine": "original"
+        "engine": "original",
+        "group": "分析视图"
       },
       {
         "name": "EnergyOverview",
         "label": "能源流向与异常",
-        "engine": "original"
+        "engine": "original",
+        "group": "分析视图"
       },
       {
         "name": "ChartStates",
@@ -31,7 +51,8 @@
         "engine": "original",
         "exportName": "ChartSkeleton",
         "importPath": "@/components/charts/chart-skeleton",
-        "source": "src/components/charts/chart-skeleton.tsx"
+        "source": "src/components/charts/chart-skeleton.tsx",
+        "group": "分析视图"
       },
       {
         "name": "MeterTopologyInitial",
@@ -39,7 +60,8 @@
         "engine": "original",
         "exportName": "CanvasLayoutEditor",
         "importPath": "@/components/visualization/canvas-layout-editor",
-        "source": "src/components/visualization/canvas-layout-editor.tsx"
+        "source": "src/components/visualization/canvas-layout-editor.tsx",
+        "group": "画布编辑"
       },
       {
         "name": "MeterTopologyRevised",
@@ -47,7 +69,24 @@
         "engine": "original",
         "exportName": "CanvasLayoutEditor",
         "importPath": "@/components/visualization/canvas-layout-editor",
-        "source": "src/components/visualization/canvas-layout-editor.tsx"
+        "source": "src/components/visualization/canvas-layout-editor.tsx",
+        "group": "画布编辑"
+      }
+    ]
+  },
+  {
+    "name": "ResourceSchedule",
+    "label": "资源时段调度",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "按资源和时段核对占用，选择空闲时段或取消已有预约。",
+    "samples": [
+      {
+        "name": "ResourceSchedule",
+        "label": "会议室调度",
+        "engine": "original",
+        "importPath": "@/components/ui/resource-schedule",
+        "source": "src/components/ui/resource-schedule.tsx"
       }
     ]
   },
@@ -132,15 +171,57 @@
     "label": "应用壳",
     "category": "布局",
     "layer": "base",
-    "detail": "应用外框：左侧导航与内容区。导航可收起成图标栏，展开收起带过渡动画，窄屏变为抽屉。",
+    "detail": "多模块使用可折叠侧栏，轻量工作区可用顶部导航。窄屏收进菜单。",
     "reason": "",
     "samples": [
       {
         "name": "Shell",
-        "label": "侧栏折叠",
+        "label": "侧栏 · 多模块工作区",
         "engine": "original",
         "importPath": "@/components/Shell",
         "source": "src/components/Shell.tsx"
+      },
+      {
+        "name": "ShellTop",
+        "label": "顶部 · 轻量工作区",
+        "engine": "original",
+        "importPath": "@/components/Shell",
+        "source": "src/components/Shell.tsx",
+        "exportName": "Shell"
+      }
+    ]
+  },
+  {
+    "name": "SceneIndustrial",
+    "label": "工业现场",
+    "category": "业务场景",
+    "layer": "business",
+    "detail": "查看车间设备状态与趋势，指派产线异常，核对物料和质检证据。",
+    "role": "现场主管",
+    "samples": [
+      {
+        "name": "SceneIndustrial",
+        "label": "设备大屏",
+        "engine": "industrial",
+        "source": "/wall"
+      },
+      {
+        "name": "SceneLineDispatch",
+        "label": "生产调度",
+        "engine": "industrial",
+        "source": "/"
+      },
+      {
+        "name": "SceneStockStation",
+        "label": "仓储工位",
+        "engine": "industrial",
+        "source": "/stock"
+      },
+      {
+        "name": "SceneQualityReview",
+        "label": "质量判定",
+        "engine": "industrial",
+        "source": "/quality"
       }
     ]
   },
@@ -299,7 +380,7 @@
     "label": "按钮",
     "category": "通用",
     "layer": "base",
-    "detail": "触发操作或提交表单。提供主要、次要、描边、幽灵、危险等样式，支持图标、加载中和禁用；另有纯图标按钮和文字按钮。",
+    "detail": "区分主操作、辅助操作和危险操作，覆盖提交中与禁用状态。",
     "reason": "",
     "samples": [
       {
@@ -337,7 +418,7 @@
     "label": "图标",
     "category": "通用",
     "layer": "base",
-    "detail": "用图形表达对象、状态或操作，尺寸和颜色统一。字段类型图标、视图图标都在这里；图标本身不可点击，需要点击请用图标按钮。",
+    "detail": "统一字段与视图图标的尺寸、线宽和对齐方式。",
     "reason": "",
     "samples": [
       {
@@ -359,7 +440,7 @@
     "label": "排版",
     "category": "通用",
     "layer": "base",
-    "detail": "文字展示：关键词高亮、超长省略并悬停看全文、表格单元格文本和页头返回链接。",
+    "detail": "高亮搜索命中项，长文本按需展开查看。",
     "reason": "",
     "samples": [
       {
@@ -400,7 +481,7 @@
     "label": "布局",
     "category": "布局",
     "layer": "base",
-    "detail": "划分页面区域：响应式页面、工作台（主内容 + 指标条 + 右侧副栏）和页面容器，自动适配桌面与手机。",
+    "detail": "按可用宽度组合工作台、指标和详情区。",
     "reason": "",
     "samples": [
       {
@@ -439,7 +520,7 @@
     "label": "下拉菜单",
     "category": "导航",
     "layer": "base",
-    "detail": "点击后展开的操作菜单，适合收纳次要操作；分裂按钮把主操作和更多操作合在一个按钮里。",
+    "detail": "收纳次要操作，分裂按钮保留最常用的动作。",
     "reason": "",
     "samples": [
       {
@@ -497,7 +578,7 @@
     "label": "级联选择",
     "category": "数据录入",
     "layer": "base",
-    "detail": "按层级逐级选择一条路径，例如「车间 / 产线 / 工位」。支持回显已选路径、禁用节点和校验提示。",
+    "detail": "逐级选择车间、产线与工位，回显完整路径。",
     "reason": "",
     "samples": [
       {
@@ -543,7 +624,7 @@
     "label": "日期选择",
     "category": "数据录入",
     "layer": "base",
-    "detail": "选择日期、日期时间或日期范围。支持手动输入、清空、快捷选择「今天」和禁用不可选的日期。",
+    "detail": "键入或点选日期、时间与范围，限制不可选日期。",
     "reason": "",
     "samples": [
       {
@@ -577,7 +658,7 @@
     "label": "表单",
     "category": "数据录入",
     "layer": "base",
-    "detail": "按字段配置自动生成的表单：分区、布局、必填校验、只读和提交，可放在页面、弹窗或抽屉里。",
+    "detail": "按字段分区录入、校验或只读查看，适配页面和弹窗。",
     "reason": "",
     "samples": [
       {
@@ -671,7 +752,7 @@
     "label": "输入框",
     "category": "数据录入",
     "layer": "base",
-    "detail": "输入文字：单行输入、多行文本（可显示字数）和带搜索图标的搜索框，支持一键清空。",
+    "detail": "单行、多行与搜索输入，支持字数统计和一键清空。",
     "reason": "",
     "samples": [
       {
@@ -695,7 +776,7 @@
     "label": "数字输入",
     "category": "数据录入",
     "layer": "base",
-    "detail": "输入数字：设置小数位、步长、上下限、千分位和单位；数字区间由两个输入框组成。",
+    "detail": "设置步长、小数位和上下限，按单位输入数值或区间。",
     "reason": "",
     "samples": [
       {
@@ -736,7 +817,7 @@
     "label": "选择器",
     "category": "数据录入",
     "layer": "base",
-    "detail": "从下拉列表中选一个或多个选项，支持搜索、清空和彩色标签；选项来自业务记录时用记录下拉。",
+    "detail": "搜索并选择单项或多项，可清空或移除已选标签。",
     "reason": "",
     "samples": [
       {
@@ -777,7 +858,7 @@
     "label": "上传",
     "category": "数据录入",
     "layer": "base",
-    "detail": "选择并上传文件或图片：拖拽或点击选择、类型与大小校验、上传状态、预览和移除。",
+    "detail": "拖入图片或文件，校验格式与大小，预览并管理附件。",
     "reason": "",
     "samples": [
       {
@@ -815,7 +896,7 @@
     "label": "头像",
     "category": "数据展示",
     "layer": "base",
-    "detail": "人物或对象的头像：有图片显示图片，无头像或图片加载失败时显示深色圆底加白色 User 图标，支持多种尺寸和圆形 / 方形。",
+    "detail": "展示成员或对象图片，缺图时自动显示占位图标。",
     "reason": "",
     "samples": [
       {
@@ -853,6 +934,13 @@
     "reason": "",
     "samples": [
       {
+        "name": "Card",
+        "label": "内容卡片",
+        "engine": "library",
+        "importPath": "@/components/ui/card",
+        "source": "src/components/ui/card.tsx"
+      },
+      {
         "name": "SeatDashboard",
         "label": "席位运营仪表板",
         "engine": "original",
@@ -867,13 +955,6 @@
         "importPath": "@/components/ui/stat-card",
         "exportName": "StatCard",
         "source": "src/components/ui/stat-card.tsx"
-      },
-      {
-        "name": "Card",
-        "label": "内容卡片",
-        "engine": "library",
-        "importPath": "@/components/ui/card",
-        "source": "src/components/ui/card.tsx"
       },
       {
         "name": "PageCard",
@@ -985,7 +1066,7 @@
     "label": "分段控制器",
     "category": "数据展示",
     "layer": "base",
-    "detail": "几个选项之间的单选切换，例如按状态或时间段筛选，选中项高亮并可显示数量。",
+    "detail": "在相关选项间快速切换，可搭配数量和图标。",
     "reason": "",
     "samples": [
       {
@@ -1019,7 +1100,7 @@
     "label": "统计数值",
     "category": "数据展示",
     "layer": "base",
-    "detail": "指标卡：大号数值、单位、涨跌趋势和说明；数据更新时数字平滑滚动，且不改变原有精度。",
+    "detail": "对照读数、单位和变化趋势，更新时保留数值精度。",
     "reason": "",
     "samples": [
       {
@@ -1043,7 +1124,7 @@
     "label": "表格",
     "category": "数据展示",
     "layer": "base",
-    "detail": "数据表格：列配置、行选择、固定列、横向滚动、树形行、行内操作、行高切换和状态单元格。",
+    "detail": "对比记录，调整列、行高和排序，支持多选与行内操作。",
     "reason": "",
     "samples": [
       {
@@ -1118,7 +1199,7 @@
     "label": "标签",
     "category": "数据展示",
     "layer": "base",
-    "detail": "展示分类或状态的小标签，支持颜色、圆点和可关闭；状态徽章用于突出记录当前状态。",
+    "detail": "通过文字与色点区分分类、状态和待处理事项。",
     "reason": "",
     "samples": [
       {
@@ -1197,7 +1278,7 @@
     "label": "警告提示",
     "category": "反馈",
     "layer": "base",
-    "detail": "页面上持续显示的风险或重要提示，可带操作按钮，例如「设备停机，立即处理」。",
+    "detail": "将风险、涉及对象和处理入口放在一起。",
     "reason": "",
     "samples": [
       {
@@ -1250,7 +1331,7 @@
     "label": "全局消息",
     "category": "反馈",
     "layer": "base",
-    "detail": "操作后短暂出现的反馈提示，如「已保存」「保存失败」，几秒后自动消失，不打断操作。",
+    "detail": "反馈操作结果，需要处理的错误保留恢复入口。",
     "reason": "",
     "samples": [
       {
@@ -1274,7 +1355,7 @@
     "label": "对话框",
     "category": "反馈",
     "layer": "base",
-    "detail": "对话框：普通弹窗、需要确认的危险操作、全屏编辑，以及登录过期后的重新登录提示。",
+    "detail": "在当前任务中编辑、核对影响或确认重要操作。",
     "reason": "",
     "samples": [
       {
@@ -1400,247 +1481,180 @@
     ]
   },
   {
-    "name": "ChatThread",
-    "label": "对话线程",
-    "category": "流式问答",
+    "name": "InAppAI",
+    "label": "应用内 AI",
+    "category": "应用内 AI",
     "layer": "extension",
-    "detail": "滚动消息区：空态、贴底滚动，离开底部时出现「回到最新」。",
-    "reason": "",
-    "samples": [
-      {
-        "name": "ChatThread",
-        "label": "对话线程",
-        "engine": "library",
-        "importPath": "@/components/ui/chat-thread",
-        "source": "src/components/ui/chat-thread.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatMessage",
-    "label": "消息",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "一条用户或助手消息。用户气泡 muted 底，助手无底；来源摘录用描边芯片。",
-    "reason": "",
-    "samples": [
-      {
-        "name": "ChatMessage",
-        "label": "消息",
-        "engine": "library",
-        "importPath": "@/components/ui/chat-message",
-        "source": "src/components/ui/chat-message.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatComposer",
-    "label": "对话输入",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "Enter 发送、Shift+Enter 换行、忽略 IME；流式中发送钮换成停止。快捷问题用描边芯片。",
-    "reason": "",
-    "samples": [
-      {
-        "name": "ChatComposer",
-        "label": "对话输入",
-        "engine": "library",
-        "importPath": "@/components/ui/chat-composer",
-        "source": "src/components/ui/chat-composer.tsx"
-      }
-    ]
-  },
-  {
-    "name": "StreamText",
-    "label": "流式文本",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "正在生成的 markdown-lite 正文和光标。父组件写入增量；图库可用模拟逐字。",
-    "reason": "",
-    "samples": [
-      {
-        "name": "StreamText",
-        "label": "流式文本",
-        "engine": "library",
-        "importPath": "@/components/ui/stream-text",
-        "source": "src/components/ui/stream-text.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatPanel",
-    "label": "整页对话",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "Frame 包住线程、快捷问题和输入。高度跟父级走，不用 h-svh。",
-    "reason": "",
+    "detail": "在业务页面提问、核对来源、对比指标并确认操作。",
     "samples": [
       {
         "name": "ChatPanel",
         "label": "整页对话",
         "engine": "library",
         "importPath": "@/components/ui/chat-panel",
-        "source": "src/components/ui/chat-panel.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatDock",
-    "label": "侧栏对话",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "工作面右侧对话栏；窄屏改成抽屉。写入草稿由页面自己接。",
-    "reason": "",
-    "samples": [
+        "source": "src/components/ui/chat-panel.tsx",
+        "group": "对话布局"
+      },
       {
         "name": "ChatDock",
         "label": "侧栏对话",
         "engine": "library",
         "importPath": "@/components/ui/chat-dock",
-        "source": "src/components/ui/chat-dock.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatLauncher",
-    "label": "角落对话",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "非模态角落窗口：展开、收成底栏、关掉。父级要 relative。",
-    "reason": "",
-    "samples": [
+        "source": "src/components/ui/chat-dock.tsx",
+        "group": "对话布局"
+      },
       {
         "name": "ChatLauncher",
-        "label": "角落对话",
+        "label": "悬浮对话",
         "engine": "library",
         "importPath": "@/components/ui/chat-launcher",
-        "source": "src/components/ui/chat-launcher.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatReasoning",
-    "label": "核对过程",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "核对过程：生成中展开步骤，完成后折叠。写业务核对内容，不要写 thinking。",
-    "reason": "",
-    "samples": [
+        "source": "src/components/ui/chat-launcher.tsx",
+        "group": "对话布局"
+      },
       {
-        "name": "ChatReasoning",
-        "label": "核对过程",
+        "name": "ChatThread",
+        "label": "对话线程",
         "engine": "library",
-        "importPath": "@/components/ui/chat-reasoning",
-        "source": "src/components/ui/chat-reasoning.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatCodeBlock",
-    "label": "代码块",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "文件名栏加复制。不带 Shiki 高亮。",
-    "reason": "",
-    "samples": [
+        "importPath": "@/components/ui/chat-thread",
+        "source": "src/components/ui/chat-thread.tsx",
+        "group": "消息与会话"
+      },
       {
-        "name": "ChatCodeBlock",
-        "label": "代码块",
+        "name": "ChatMessage",
+        "label": "消息与来源",
         "engine": "library",
-        "importPath": "@/components/ui/chat-code-block",
-        "source": "src/components/ui/chat-code-block.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatStatus",
-    "label": "生成状态",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "首字前的等待骨架，或本轮失败加描边重试。检索进度用 ChatRetrieval。",
-    "reason": "",
-    "samples": [
+        "importPath": "@/components/ui/chat-message",
+        "source": "src/components/ui/chat-message.tsx",
+        "group": "消息与会话"
+      },
+      {
+        "name": "ChatComposer",
+        "label": "输入与快捷提问",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-composer",
+        "source": "src/components/ui/chat-composer.tsx",
+        "group": "消息与会话"
+      },
+      {
+        "name": "ChatHistory",
+        "label": "历史会话列表",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-history",
+        "source": "src/components/ui/chat-history.tsx",
+        "group": "消息与会话",
+        "exportName": "ChatHistoryList"
+      },
+      {
+        "name": "ChatHistorySelect",
+        "label": "会话切换",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-history",
+        "source": "src/components/ui/chat-history.tsx",
+        "group": "消息与会话"
+      },
+      {
+        "name": "ChatHistoryButton",
+        "label": "历史会话按钮",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-history",
+        "source": "src/components/ui/chat-history.tsx",
+        "group": "消息与会话"
+      },
+      {
+        "name": "StreamText",
+        "label": "流式文本",
+        "engine": "library",
+        "importPath": "@/components/ui/stream-text",
+        "source": "src/components/ui/stream-text.tsx",
+        "group": "生成与核对"
+      },
       {
         "name": "ChatStatus",
         "label": "生成状态",
         "engine": "library",
         "importPath": "@/components/ui/chat-status",
-        "source": "src/components/ui/chat-status.tsx"
+        "source": "src/components/ui/chat-status.tsx",
+        "group": "生成与核对"
       },
       {
         "name": "ChatRetrieval",
         "label": "检索进度",
         "engine": "library",
         "importPath": "@/components/ui/chat-status",
-        "source": "src/components/ui/chat-status.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatHistory",
-    "label": "历史对话",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "标题栏打开过往会话：切换、删除需确认。新对话会把当前轮收进列表。",
-    "reason": "",
-    "samples": [
+        "source": "src/components/ui/chat-status.tsx",
+        "group": "生成与核对"
+      },
       {
-        "name": "ChatHistory",
-        "label": "历史对话",
+        "name": "ChatReasoning",
+        "label": "核对过程",
         "engine": "library",
-        "importPath": "@/components/ui/chat-history",
-        "source": "src/components/ui/chat-history.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatToolCall",
-    "label": "工具调用",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "一条工具调用：业务标题、调用中/完成/失败，展开看参数和结果。多条收进 ChatToolGroup。",
-    "reason": "",
-    "samples": [
+        "importPath": "@/components/ui/chat-reasoning",
+        "source": "src/components/ui/chat-reasoning.tsx",
+        "group": "生成与核对"
+      },
       {
         "name": "ChatToolCall",
-        "label": "工具调用",
+        "label": "单次工具调用",
         "engine": "library",
         "importPath": "@/components/ui/chat-tool-call",
-        "source": "src/components/ui/chat-tool-call.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatMetricCard",
-    "label": "对话指标",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "回复里的紧凑指标卡。白底，色只涂数字；不要用看板 StatCard。",
-    "reason": "",
-    "samples": [
+        "source": "src/components/ui/chat-tool-call.tsx",
+        "group": "生成与核对"
+      },
       {
-        "name": "ChatMetricCard",
-        "label": "对话指标",
+        "name": "ChatToolGroup",
+        "label": "多步工具调用",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-tool-call",
+        "source": "src/components/ui/chat-tool-call.tsx",
+        "group": "生成与核对"
+      },
+      {
+        "name": "ChatSpark",
+        "source": "src/components/ui/chat-spark.tsx",
+        "importPath": "@/components/ui/chat-spark",
+        "label": "生成标记",
+        "group": "生成与核对",
+        "engine": "library"
+      },
+      {
+        "name": "ThinkingLoader",
+        "source": "src/components/ui/thinking-loader.tsx",
+        "importPath": "@/components/ui/thinking-loader",
+        "label": "等待反馈",
+        "group": "生成与核对",
+        "engine": "library"
+      },
+      {
+        "name": "ChatMetricRow",
+        "label": "指标组合",
         "engine": "library",
         "importPath": "@/components/ui/chat-metric",
-        "source": "src/components/ui/chat-metric.tsx"
-      }
-    ]
-  },
-  {
-    "name": "ChatActionPanel",
-    "label": "对话操作",
-    "category": "流式问答",
-    "layer": "extension",
-    "detail": "回复下的操作面板：预览、一个主按钮，不可逆动作先确认。",
-    "reason": "",
-    "samples": [
+        "source": "src/components/ui/chat-metric.tsx",
+        "group": "结果与操作"
+      },
+      {
+        "name": "ChatMetricCard",
+        "label": "指标卡片",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-metric",
+        "source": "src/components/ui/chat-metric.tsx",
+        "group": "结果与操作"
+      },
       {
         "name": "ChatActionPanel",
-        "label": "对话操作",
+        "label": "操作确认",
         "engine": "library",
         "importPath": "@/components/ui/chat-action-panel",
-        "source": "src/components/ui/chat-action-panel.tsx"
+        "source": "src/components/ui/chat-action-panel.tsx",
+        "group": "结果与操作"
+      },
+      {
+        "name": "ChatCodeBlock",
+        "label": "代码与复制",
+        "engine": "library",
+        "importPath": "@/components/ui/chat-code-block",
+        "source": "src/components/ui/chat-code-block.tsx",
+        "group": "结果与操作"
       }
     ]
   },
@@ -1688,7 +1702,7 @@
     "label": "编码规则编辑器",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "配置单据编号规则：由前缀、日期、流水号等片段组成，可调整顺序并实时预览生成的编号。",
+    "detail": "组合前缀、日期与流水号，预览生成的单据编号。",
     "reason": "",
     "samples": [
       {
@@ -1705,7 +1719,7 @@
     "label": "数据列表视图",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "完整的列表页：搜索、筛选、视图、列设置、排序、分页和批量操作，配置字段即可生成。",
+    "detail": "检索记录、配置列、保存视图并批量处理。",
     "reason": "",
     "samples": [
       {
@@ -1727,7 +1741,7 @@
     "label": "可编辑明细表",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "可编辑明细表：增删、复制、拖动排序、批量修改、合计行和行内校验。业务示例见「任务运营台」任务抽屉中的领料明细。",
+    "detail": "逐行编辑、复制或排序明细，核对合计和校验结果。",
     "reason": "",
     "samples": [
       {
@@ -1813,7 +1827,7 @@
     "label": "字段值渲染",
     "category": "高级组件",
     "layer": "extension",
-    "detail": "按字段类型展示一个值：数字、日期、选项标签、关联记录、图片和文件都有对应的显示方式。",
+    "detail": "按字段类型显示数值、日期、选项、关联记录与附件。",
     "reason": "",
     "samples": [
       {
@@ -1877,7 +1891,7 @@
     "label": "表格导入与导出",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "用 Excel 批量导入或导出数据：下载模板、校验数据、查看结果和历史记录。",
+    "detail": "下载模板、检查数据并跟踪 Excel 导入导出结果。",
     "reason": "",
     "samples": [
       {
@@ -1942,7 +1956,7 @@
     "label": "查询条件构建器",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "列表的查询区与视图条件：按字段类型提供输入控件，可设置比较方式（等于、包含、介于…）和排序规则。",
+    "detail": "组合字段、比较方式、筛选值和排序规则。",
     "reason": "",
     "samples": [
       {
@@ -1988,7 +2002,7 @@
     "label": "关键词搜索",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "多字段模糊搜索：只有一个输入框，同一关键词同时模糊匹配业务配置的多个字段（如物料编码、名称、规格），任一字段包含即返回；范围是当前列表的字段，不是跨应用或全平台搜索。与高级筛选同时启用时两者取交集（AND）。业务示例见「任务运营台」。",
+    "detail": "用一个关键词检索多个字段，可与高级筛选一起使用。",
     "reason": "",
     "samples": [
       {
@@ -2005,7 +2019,7 @@
     "label": "高级筛选",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "多条件组合筛选：每个字段一个独立控件（物料编码、名称、状态、日期范围…），已填写的条件需同时满足（AND），未填写的不参与；已应用条件以标签展示，关闭单个标签只移除该条件。与关键词搜索同时启用时两者取交集。业务示例见「任务运营台」。",
+    "detail": "组合多个筛选条件，逐项移除或一次清空。",
     "reason": "",
     "samples": [
       {
@@ -2022,7 +2036,7 @@
     "label": "配置记录卡片",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "按字段配置展示一条记录的卡片，适合手机端列表；可在配置弹窗里选择显示哪些字段。",
+    "detail": "用紧凑卡片浏览单条记录，可配置手机端展示字段。",
     "reason": "",
     "samples": [
       {
@@ -2046,7 +2060,7 @@
     "label": "记录选择弹窗",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "从业务记录中选择：弹窗内搜索、分页、跨页勾选后回填；也提供输入框和下拉两种轻量形式。",
+    "detail": "在已有记录中搜索、跨页勾选并回填表单。",
     "reason": "",
     "samples": [
       {
@@ -2084,7 +2098,7 @@
     "label": "保存视图管理",
     "category": "重型组件",
     "layer": "extension",
-    "detail": "保存常用的筛选与排序为「视图」：新建、重命名、排序、编辑，并以页签切换。",
+    "detail": "保存常用筛选和排序，在标签页间切换视图。",
     "reason": "",
     "samples": [
       {
@@ -2115,7 +2129,7 @@
     "label": "页头与工具栏",
     "category": "布局",
     "layer": "base",
-    "detail": "页面顶部的标题区：标题、说明和右侧操作按钮；工具栏用来放筛选、搜索和视图切换。",
+    "detail": "在标题旁放置当前范围与操作，工具栏承载筛选和视图切换。",
     "reason": "",
     "samples": [
       {
@@ -2131,6 +2145,131 @@
         "engine": "library",
         "importPath": "@/components/ui/responsive-page",
         "source": "src/components/ui/responsive-page.tsx"
+      }
+    ]
+  },
+  {
+    "name": "IconFilters",
+    "label": "图标下拉筛选",
+    "category": "通用",
+    "layer": "base",
+    "detail": "车间、日期、班次组合筛选，切换后更新当班产量与计划达成率。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "IconFilters",
+        "label": "车间与班次",
+        "engine": "original",
+        "source": "gallery/scenarios/icon-filters.tsx"
+      }
+    ]
+  },
+  {
+    "name": "InteractionStates",
+    "label": "交互状态",
+    "category": "通用",
+    "layer": "base",
+    "detail": "对照悬浮、选中、键盘焦点和禁用效果，可切换班次、产线与页码。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "InteractionStates",
+        "label": "筛选与翻页",
+        "engine": "original",
+        "source": "gallery/scenarios/interaction-states.tsx"
+      }
+    ]
+  },
+  {
+    "name": "EquipmentMap",
+    "label": "车间布局",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "在实物与线框轴测间切换，联动查看设备和趋势。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "EquipmentMap",
+        "label": "实物模型",
+        "engine": "original",
+        "importPath": "@/components/ui/equipment-map",
+        "source": "src/components/ui/equipment-map.tsx"
+      },
+      {
+        "name": "EquipmentWireframe",
+        "label": "线框轴测",
+        "engine": "original",
+        "exportName": "AxonometricModule",
+        "importPath": "@/components/visualization/axonometric",
+        "source": "src/components/visualization/axonometric.tsx"
+      }
+    ]
+  },
+  {
+    "name": "EquipmentBoard",
+    "label": "设备卡片",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "按状态对比重点设备。无坐标时，以设备名称、工序、缩略图及读数定位。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "EquipmentBoard",
+        "label": "设备卡片",
+        "engine": "original",
+        "importPath": "@/components/ui/equipment-board",
+        "source": "src/components/ui/equipment-board.tsx"
+      }
+    ]
+  },
+  {
+    "name": "EquipmentMedia",
+    "label": "设备媒体",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "示意图、实拍、带时间的抓拍和视频按来源显示。样例可预览本地图片和录像。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "EquipmentMedia",
+        "label": "设备媒体",
+        "engine": "original",
+        "importPath": "@/components/kit/ui/equipment-media",
+        "source": "src/components/kit/ui/equipment-media.tsx"
+      }
+    ]
+  },
+  {
+    "name": "RecordSummary",
+    "label": "对象摘要",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "将对象、状态、配图与同一范围的关键值放在详情开头。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "RecordSummary",
+        "label": "对象摘要",
+        "engine": "original",
+        "importPath": "@/components/ui/record-summary",
+        "source": "src/components/ui/record-summary.tsx"
+      }
+    ]
+  },
+  {
+    "name": "InspectionImage",
+    "label": "配图核对",
+    "category": "数据展示",
+    "layer": "base",
+    "detail": "核对物料和设备细节，支持局部放大、键盘移动和全屏预览。可选用本机图片。",
+    "reason": "",
+    "samples": [
+      {
+        "name": "InspectionImage",
+        "label": "物料与设备",
+        "engine": "original",
+        "importPath": "@/components/kit/ui/inspection-image",
+        "source": "src/components/kit/ui/inspection-image.tsx"
       }
     ]
   }

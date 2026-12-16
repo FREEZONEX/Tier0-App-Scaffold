@@ -213,8 +213,9 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         <button
           type="button"
           tabIndex={-1}
+          data-slot="input-clear"
           aria-label="清除"
-          className="flex shrink-0 items-center text-text-placeholder opacity-0 transition-opacity hover:text-text-tertiary group-focus-within:opacity-100 group-hover:opacity-100"
+          className="flex shrink-0 items-center justify-center text-text-placeholder opacity-0 transition-opacity hover:text-text-tertiary group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             setDraft(null);
@@ -228,7 +229,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         <span className="flex shrink-0 items-center text-text-tertiary [&>svg]:size-3.5">{suffix}</span>
       ) : null}
       {controls && !disabled && !readOnly ? (
-        <span className="ml-1 flex h-full w-5 shrink-0 flex-col self-stretch border-l border-border-secondary opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+        <span className="ml-1 flex h-full w-5 shrink-0 flex-col self-stretch border-l border-border-secondary opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
           <button
             type="button"
             tabIndex={-1}

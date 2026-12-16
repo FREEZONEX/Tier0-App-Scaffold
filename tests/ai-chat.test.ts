@@ -113,6 +113,8 @@ describe("ChatPanel", () => {
   it("server-renders the empty conversation with its labels", () => {
     const html = renderToString(createElement(ChatPanel, { labels: { empty: "No questions yet" } }));
     assert.match(html, /No questions yet/);
+    assert.match(html, /data-slot="chat-thread"/);
+    assert.match(html, /data-slot="chat-composer"/);
     assert.match(html, /<textarea[^>]*aria-label="Ask a question"/);
     assert.match(html, /<button[^>]*type="submit"[^>]*disabled/);
   });

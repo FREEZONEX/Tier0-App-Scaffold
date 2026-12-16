@@ -1,7 +1,8 @@
 "use client";
-import { useLocalData, downloadCsv } from "./local-data";
+import { RecordDetails } from "@/components/ui/record-summary";
+import { useLocalData, downloadCsv, readLegacyList } from "./local-data";
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import {
   Activity,
   AlertCircle,
@@ -113,14 +114,9 @@ const successfulRuns = (flow: Flow) => flow.completed ?? Math.round(flow.runs * 
 const pastRuns = [193, 218, 204, 239, 210, 247];
 const pastSuccesses = [186, 212, 199, 232, 206, 241];
 
-export function SceneWorkflowHub() {
-  const [flows, setFlows] = useLocalData("gallery-flows-v1", flowSeed);
-  const [creating,setCreating]=useState(false);
-  const [name,setName]=useState("");
-  const [nameError,setNameError]=useState("");
-  const [filter, setFilter] = useState<string>("all");
-  const [pausing, setPausing] = useState<Flow | null>(null);
-  const [feed, setFeed] = useLocalData<TimelineItem[]>("gallery-flow-feed-v1", [
+function initialWorkflowSnapshot() {
+  const flows = readLegacyList("gallery-flows-v1", flowSeed);
+  const feed = readLegacyList<TimelineItem>("gallery-flow-feed-v1", [
     {
       id: "f1",
       title: "来料检验 → MES 回写 · 成功",
@@ -140,35 +136,57 @@ export function SceneWorkflowHub() {
       tone: "running",
     },
   ]);
-  const push = (title: string, meta: string, tone: TimelineItem["tone"]) =>
-    setFeed((list) =>
-      [
-        { id: uid(), title, meta: `${clock(now())} · ${meta}`, tone },
-        ...list,
-      ].slice(0, 6),
-    );
+  return { flows, feed };
+}
+
+export function SceneWorkflowHub() {
+  const queue = useRef<HTMLDivElement>(null);
+  const [initial] = useState(initialWorkflowSnapshot);
+  // Keep the schedule and activity in one storage write, including on quota failure.
+  const [{ flows, feed }, save] = useLocalData("gallery-workflow-v2", initial);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [pausing, setPausing] = useState<Flow | null>(null);
+
+  function record(update: (rows: Flow[]) => Flow[], title: string, meta: string, tone: TimelineItem["tone"]) {
+    const event = { id: uid(), title, meta: `${clock(now())} · ${meta}`, tone };
+    return save((current) => ({
+      flows: update(current.flows),
+      feed: [event, ...current.feed].slice(0, 6),
+    }));
+  }
 
   function run(f: Flow) {
-    setFlows((list) =>
-      list.map((x) =>
-        x.id === f.id
-          ? { ...x, completed: successfulRuns(x) + 1, success: Math.round((successfulRuns(x) + 1) / (x.runs + 1) * 100), runs: x.runs + 1, state: "running", lastError: undefined }
-          : x,
-      ),
+    const saved = record(
+      (rows) => rows.map((x) => {
+        if (x.id !== f.id) return x;
+        const completed = successfulRuns(x) + 1;
+        const runs = x.runs + 1;
+        return {
+          ...x, completed, runs, success: Math.round(completed / runs * 100),
+          // A manual run does not opt a paused workflow back into scheduling.
+          state: x.state === "paused" ? "paused" : "running",
+          lastError: undefined,
+        };
+      }),
+      `${f.name} · 成功`, "手动触发", "running",
     );
-    push(`${f.name} · 成功`, "手动触发", "running");
-    toast.success(`已运行「${f.name}」`);
+    if (saved) toast.success(`已运行「${f.name}」`);
   }
-  function setState(f: Flow, state: FlowState) {
-    setFlows((list) => list.map((x) => (x.id === f.id ? { ...x, state } : x)));
-    push(
+
+  function setState(f: Flow, state: "running" | "paused") {
+    const saved = record(
+      (rows) => rows.map((x) => (x.id === f.id ? { ...x, state } : x)),
       `${f.name} · ${state === "paused" ? "已暂停" : "已恢复"}`,
       "调度变更",
       state === "paused" ? "paused" : "info",
     );
-    toast.success(
+    if (saved) toast.success(
       `「${f.name}」${state === "paused" ? "已暂停，不再按计划触发" : "已恢复调度"}`,
     );
+    return saved;
   }
 
   const visible = flows.filter((f) => filter === "all" || f.state === filter);
@@ -204,25 +222,31 @@ export function SceneWorkflowHub() {
       metrics={
         <div className="@container col-span-full min-w-0 space-y-3">
           <div className="grid gap-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
-            <Card title="近七日运行趋势" actions={<span className="text-xs text-muted-foreground">今日 {runs} 次</span>}>
-              <PeriodTrend label="选择运行日" unit="次" labels={["六天前","五天前","四天前","三天前","前天","昨天","今天"]}
+            <Card title="近七日运行趋势">
+              <PeriodTrend guides integerTicks summaryFor="runs" label="选择运行日" unit="次" labels={["六天前","五天前","四天前","三天前","前天","昨天","今天"]}
                 series={[
-                  {id:"runs", label:"触发", values:[...pastRuns,runs], color:"var(--tier0-cat-1)", appearance:"area"},
-                  {id:"success", label:"成功", values:[...pastSuccesses,completed], color:"var(--tier0-cat-2)", appearance:"reference"},
+                  {id:"runs", label:"触发", values:[...pastRuns,runs], color:"var(--chart-1)", areaColor:"var(--tier0-highlight)", appearance:"area"},
+                  {id:"success", label:"成功", values:[...pastSuccesses,completed], color:"var(--chart-2)", appearance:"reference"},
                 ]}/>
             </Card>
-            <Card title="调度状态"><CategoryMix label="工作流调度状态" items={schedules} unit="个" layout="stacked"/></Card>
+            <Card title="调度状态" className="[&>[data-slot=card-content]]:grid [&>[data-slot=card-content]]:grow" actions={
+              issues.length > 0 && <Button size="sm" variant="outline" onClick={() => {
+                setFilter("error");
+                queue.current?.scrollIntoView({ block: "nearest" });
+              }}>
+                查看异常 · {issues.length}
+              </Button>
+            }><CategoryMix label="工作流调度状态" items={schedules} unit="个" layout="stacked"/></Card>
           </div>
         </div>
       }
       aside={
         <>
-          {failures.length > 0 && <ContributionPanel title="今日失败次数" items={failures} unit="次"/>}
           <Card
             title={
               <>
                 <AlertTriangle />
-                需要处理
+                待处理异常
               </>
             }
           >
@@ -247,6 +271,7 @@ export function SceneWorkflowHub() {
               <EmptyState size="sm" title="所有工作流运行正常" />
             )}
           </Card>
+          {failures.length > 0 && <ContributionPanel title="今日失败次数" items={failures} unit="次"/>}
           <Card
             title={
               <>
@@ -289,11 +314,12 @@ export function SceneWorkflowHub() {
           </>
         }
       >
+        <div ref={queue}>
         <DataGrid
           rows={visible}
           rowKey={(f) => f.id}
           columns={[
-            { key: "name", title: "工作流", width: 230 },
+            { key: "name", title: "工作流", width: 230, ellipsis: false, render: f => <span className="block whitespace-normal leading-5 [overflow-wrap:anywhere]">{f.name}</span> },
             {
               key: "state",
               title: "状态",
@@ -305,12 +331,14 @@ export function SceneWorkflowHub() {
                 </StatusBadge>
               ),
             },
-            { key: "runs", title: "今日运行", width: 90 },
+            { key: "runs", title: "今日运行", width: 96, align: "right" },
             {
               key: "success",
               title: "成功率",
               width: 140,
-              render: (f) => (
+              render: (f) => f.runs === 0 ? (
+                <span className="text-muted-foreground" aria-label="暂无运行记录">—</span>
+              ) : (
                 <span className="flex items-center gap-2">
                   <ProgressBar
                     percent={f.success}
@@ -343,8 +371,40 @@ export function SceneWorkflowHub() {
             },
           ]}
         />
+        </div>
       </Card>
-      <FormDialog open={creating} onOpenChange={setCreating} title="新建工作流" submitLabel="创建" onSubmit={e=>{e.preventDefault();if(!name.trim()){setNameError('请输入工作流名称');return;}setFlows(list=>[{id:uid(),name:name.trim(),owner:'计划组',state:'paused',runs:0,success:0},...list]);setCreating(false);toast.success('工作流已创建，可恢复调度');}}><FieldGroup label="工作流名称" required htmlFor="flow-name"><Input id="flow-name" value={name} onChange={setName} required aria-invalid={!!nameError} aria-describedby={nameError?"flow-name-error":undefined}/>{nameError&&<p id="flow-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>}</FieldGroup></FormDialog>
+      <FormDialog
+        open={creating}
+        onOpenChange={setCreating}
+        title="新建工作流"
+        submitLabel="创建"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const title = name.trim();
+          if (!title) {
+            setNameError("请输入工作流名称");
+            return;
+          }
+          const flow: Flow = { id: uid(), name: title, owner: "计划组", state: "paused", runs: 0, success: 0 };
+          const saved = record((rows) => [flow, ...rows], `${title} · 已创建`, "调度已暂停", "paused");
+          if (!saved) return;
+          if (filter !== "paused") setFilter("all");
+          setCreating(false);
+          toast.success("工作流已创建，可恢复调度");
+        }}
+      >
+        <FieldGroup label="工作流名称" required htmlFor="flow-name">
+          <Input
+            id="flow-name"
+            value={name}
+            onChange={(value) => { setName(value); setNameError(""); }}
+            required
+            aria-invalid={!!nameError}
+            aria-describedby={nameError ? "flow-name-error" : undefined}
+          />
+          {nameError && <p id="flow-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>}
+        </FieldGroup>
+      </FormDialog>
       <ConfirmDialog
         open={!!pausing}
         onOpenChange={(v) => {
@@ -355,8 +415,7 @@ export function SceneWorkflowHub() {
         confirmLabel="暂停"
         destructive
         onConfirm={() => {
-          if (pausing) setState(pausing, "paused");
-          setPausing(null);
+          if (pausing && setState(pausing, "paused")) setPausing(null);
         }}
       />
     </WorkbenchLayout>
@@ -566,23 +625,12 @@ export function SceneAuditTimeline() {
                       headerClassName="px-4"
                       contentClassName="px-4"
                     >
-                      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-[4px] border border-border bg-muted px-4 py-3.5 text-sm sm:grid-cols-4">
-                        {[
-                          ["操作者", e.actor],
-                          ["对象", e.target],
-                          ["来源 IP", e.ip],
-                          ["引用号", <code key="ref">{e.ref}</code>],
-                        ].map(([k, v]) => (
-                          <div key={String(k)} className="min-w-0">
-                            <dt className="text-xs leading-5 text-muted-foreground">
-                              {k}
-                            </dt>
-                            <dd className="mt-1 truncate font-medium leading-5 text-foreground" title={String(v)}>
-                              {v}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <RecordDetails layout="columns" items={[
+                        { label: "操作者", value: e.actor },
+                        { label: "对象", value: e.target },
+                        { label: "来源 IP", value: e.ip },
+                        { label: "引用号", value: <code>{e.ref}</code> },
+                      ]} />
                     </CollapseSection>
                   </div>
                 ))}
@@ -647,13 +695,13 @@ const usageSeries = providers.map((p) => ({
   color: p.color,
 }));
 const usagePoints = [
-  { key: "d1", label: "Oct 12", values: { p1: 18, p2: 9, p3: 6 } },
-  { key: "d2", label: "Oct 17", values: { p1: 22, p2: 11, p3: 7 } },
-  { key: "d3", label: "Oct 22", values: { p1: 26, p2: 13, p3: 8 } },
-  { key: "d4", label: "Oct 27", values: { p1: 29.4, p2: 14.7, p3: 8.9 } },
-  { key: "d5", label: "Nov 1", values: { p1: 31, p2: 15, p3: 9 } },
-  { key: "d6", label: "Nov 6", values: { p1: 34, p2: 16, p3: 10 } },
-  { key: "d7", label: "Nov 11", values: { p1: 36, p2: 17, p3: 11 } },
+  { key: "d1", label: "10/12", values: { p1: 18, p2: 9, p3: 6 } },
+  { key: "d2", label: "10/17", values: { p1: 22, p2: 11, p3: 7 } },
+  { key: "d3", label: "10/22", values: { p1: 26, p2: 13, p3: 8 } },
+  { key: "d4", label: "10/27", values: { p1: 29.4, p2: 14.7, p3: 8.9 } },
+  { key: "d5", label: "11/01", values: { p1: 31, p2: 15, p3: 9 } },
+  { key: "d6", label: "11/06", values: { p1: 34, p2: 16, p3: 10 } },
+  { key: "d7", label: "11/11", values: { p1: 36, p2: 17, p3: 11 } },
 ];
 
 export function SceneAgentSpend() {
@@ -686,9 +734,10 @@ export function SceneAgentSpend() {
           }
         />
       }
+      metricLayout="grouped"
       metrics={
         <>
-          <StatCard
+          <StatCard surface="featured"
             label="本月已用"
             value={spend}
             unit="¥"
@@ -704,15 +753,15 @@ export function SceneAgentSpend() {
               />
             }
           />
-          <StatCard label="月度预算" value={budget} unit="¥" icon={<Gauge />} />
-          <StatCard
+          <StatCard accent="violet" label="月度预算" value={budget} unit="¥" icon={<Gauge />} />
+          <StatCard accent="teal"
             label="预算剩余"
             value={Math.max(0, 100 - used)}
             unit="%"
             icon={<AlertCircle />}
-            tone={used >= 90 ? "error" : "running"}
+            tone={used >= 90 ? "error" : "default"}
           />
-          <StatCard
+          <StatCard accent="brand"
             label="Token 用量"
             value={providers.reduce((s, p) => s + p.tokens, 0)}
             unit="M"
@@ -738,8 +787,7 @@ export function SceneAgentSpend() {
             {over ? `按当前速度，预计 ${exhaustDay} 日触顶` : "本月预算充足"}
           </p>
           <p className="caption mt-1">
-            日均 ¥{Math.round(daily).toLocaleString()} · 已过 {DAY}/
-            {DAYS_IN_MONTH} 天
+            日均 ¥{Math.round(daily).toLocaleString()} · 本月 {DAYS_IN_MONTH} 天
           </p>
           <div
             className="mt-3 grid grid-cols-[repeat(30,minmax(0,1fr))] gap-0.5"
@@ -751,7 +799,7 @@ export function SceneAgentSpend() {
                 className={cn(
                   "h-6 rounded-[1px]",
                   d < DAY
-                    ? "bg-[color:var(--tier0-text-color)]"
+                    ? "bg-[color:var(--progress-fill)]"
                     : d < exhaustDay
                       ? "bg-muted"
                       : "bg-destructive",
@@ -760,7 +808,8 @@ export function SceneAgentSpend() {
             ))}
           </div>
           <p className="caption mt-2">
-            深色为已用天数，红色为预计超出预算的天数。
+            <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-[2px] bg-[var(--progress-fill)]"/>已过 {DAY} 天</span>
+            {over && <span className="ml-4 inline-flex items-center gap-1.5"><i className="size-2 rounded-[2px] bg-destructive"/>预计超支 {Math.max(0,DAYS_IN_MONTH - Math.max(DAY,exhaustDay))} 天</span>}
           </p>
         </Card>
       }

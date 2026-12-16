@@ -179,7 +179,7 @@ export function OptionListEditor({ type, options, onChange, error }: OptionListE
         submitLabel="确定"
         onSubmit={submitBatch}
       >
-        <div className="flex items-start gap-2 rounded-[4px] border border-[#b2ed1d] bg-[#e7f9b9] px-3 py-2 text-sm text-foreground">
+        <div className="flex items-start gap-2 rounded-[4px] border border-state-info-border bg-state-info-bg px-3 py-2 text-sm text-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
           <span>每个选项单列一行，多个选项之间用回车符分隔，最多{MAX_OPTIONS}个选项。</span>
         </div>

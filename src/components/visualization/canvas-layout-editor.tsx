@@ -157,14 +157,14 @@ function Editor<N extends CanvasNode>({ scene, label, description, fitWidth, ren
               if (!e.repeat) { if (sourcePort) finish(port); else setSourcePort(port); }
             }}>
             <title>{name}</title>
-            <circle r="10" fill="transparent"/><circle r="4" stroke="var(--tier0-brand)" strokeWidth="2"
-              fill={active ? "var(--tier0-brand)" : "var(--card)"} />
+            <circle r="10" fill="transparent"/><circle r="4" stroke="var(--tier0-selection-border)" strokeWidth="2"
+              fill={active ? "var(--tier0-selection-border)" : "var(--card)"} />
           </g>;
         })}
       </>}>
       {children}
       {sourcePort && start && pointer && <line x1={start.x + start.width / 2} y1={start.y + (sourcePort.side === "bottom" ? start.height : 0)} x2={pointer.x} y2={pointer.y}
-        stroke="var(--tier0-brand)" strokeDasharray="4 3" pointerEvents="none"/>}
+        stroke="var(--tier0-selection-border)" strokeDasharray="4 3" pointerEvents="none"/>}
     </SvgCanvas>
   </div>;
 }

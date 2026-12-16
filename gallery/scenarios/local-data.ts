@@ -1,10 +1,59 @@
-import { useState, useCallback, type SetStateAction } from 'react';
+import { useState, useCallback, useMemo, useSyncExternalStore, type SetStateAction } from 'react';
 import { toast } from 'sonner';
 /** Local preview fixtures only; applications supply their own persistence adapter. */
-export function useLocalData<T>(key:string, initial:T) {
- const [value,setValue]=useState<T>(()=>{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw) as T:initial;}catch{return initial;}});
- const update=useCallback((action:SetStateAction<T>)=>{const next=typeof action==='function'?(action as (v:T)=>T)(value):action;try{localStorage.setItem(key,JSON.stringify(next));setValue(next);return true;}catch(error){console.error(error);toast.error('保存失败，请检查本地存储');return false;}},[key,value]);
- return [value,update] as const;
+function readValue(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Import old list snapshots without writing during render or deleting the old keys. */
+export function readLegacyList<T>(key: string, fallback: T[]): T[] {
+  try {
+    const raw = readValue(key);
+    const rows: unknown = raw === null ? null : JSON.parse(raw);
+    return Array.isArray(rows) ? rows : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("gallery-data", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("gallery-data", onChange);
+  };
+}
+
+// A retained work view must see edits from its sibling when it becomes visible again.
+export function useLocalData<T>(key: string, initial: T) {
+  const [fallback] = useState(() => initial);
+  const raw = useSyncExternalStore(subscribe, () => readValue(key));
+  const parse = useCallback((stored: string | null): T => {
+    try {
+      return stored === null ? fallback : JSON.parse(stored);
+    } catch {
+      return fallback;
+    }
+  }, [fallback]);
+  const value = useMemo(() => parse(raw), [parse, raw]);
+  const update = useCallback((action: SetStateAction<T>) => {
+    try {
+      const next = typeof action === "function" ? (action as (current: T) => T)(parse(readValue(key))) : action;
+      localStorage.setItem(key, JSON.stringify(next));
+      window.dispatchEvent(new Event("gallery-data"));
+      return true;
+    } catch (error) {
+      console.error(error);
+      toast.error("保存失败，请检查本地存储");
+      return false;
+    }
+  }, [key, parse]);
+  return [value, update] as const;
 }
 export function downloadCsv(name:string,rows:Record<string,unknown>[]){
  if(!rows.length){toast('没有可导出的数据');return;}

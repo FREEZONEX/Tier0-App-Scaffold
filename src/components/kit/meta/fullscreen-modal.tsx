@@ -11,7 +11,6 @@ import { Dialog } from "@/components/overlays/dialog";
 import { Button } from "@/components/ui/button";
 import type { FormMode } from "@/lib/component-kit/form-model";
 import { DIRTY_GUARD_MESSAGE, DIRTY_GUARD_TITLE } from "@/lib/component-kit/use-dirty-guard";
-import { cn } from "@/lib/utils";
 import type { FormContainerContext } from "@/components/kit/meta/form-drawer";
 
 export interface FullscreenModalProps {
@@ -75,7 +74,7 @@ export function FullscreenModal({
         title={title}
         size="full"
         closeOnOverlayClick={false}
-        contentClassName={cn("px-4 py-4 sm:px-8 sm:py-5", bodyClassName)}
+        contentClassName={bodyClassName}
         footer={footerContent ? <div className="flex w-full flex-wrap items-center justify-center gap-3">{footerContent}</div> : undefined}
       >
         {typeof children === "function" ? children(context) : children}

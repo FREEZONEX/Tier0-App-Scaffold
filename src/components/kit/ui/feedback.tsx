@@ -198,7 +198,7 @@ export function TableSkeleton({ rows = 6, columns = 6, className }: TableSkeleto
 /* Progress                                                            */
 /* ------------------------------------------------------------------ */
 
-export type ProgressStatus = "normal" | "active" | "success" | "exception";
+export type ProgressStatus = "normal" | "active" | "success" | "warning" | "exception";
 
 function clampPercent(percent: number): number {
   if (!Number.isFinite(percent)) return 0;
@@ -207,7 +207,7 @@ function clampPercent(percent: number): number {
 
 /** "52.5%" — at most two decimals, trailing zeros trimmed. */
 function percentText(percent: number): string {
-  return `${Number(clampPercent(percent).toFixed(2))}%`;
+  return `${Number((Number.isFinite(percent) ? Math.max(0, percent) : 0).toFixed(2))}%`;
 }
 
 export type ProgressAlarmDirection = "above" | "below";
@@ -219,18 +219,22 @@ function progressColor(
   alarmThreshold: number | undefined,
   alarmDirection: ProgressAlarmDirection,
 ): string {
-  if (strokeColor) return strokeColor;
   if (status === "exception") return "var(--tier0-error-color)";
   if (alarmThreshold != null && Number.isFinite(alarmThreshold)) {
     const hit =
       alarmDirection === "below" ? percent <= alarmThreshold : percent >= alarmThreshold;
     if (hit) return "var(--tier0-error-color)";
   }
+  if (status === "warning") return "var(--state-paused-fg)";
+  if (strokeColor) return strokeColor;
+  if (status === "success") return "var(--progress-success)";
   return "var(--progress-fill)";
 }
 
 export interface ProgressBarProps {
-  /** 0–100 */
+  /** Equal units for short counted tasks such as reels or inspection steps. */
+  segments?: number;
+  /** Fill saturates at 100. Keep over-target quantities visible. */
   percent: number;
   /** Accessible name, e.g. 「WO-0012 完成率」 (default 进度). */
   label?: string;
@@ -253,6 +257,7 @@ export interface ProgressBarProps {
 
 export function ProgressBar({
   percent,
+  segments,
   label = "进度",
   status,
   alarmThreshold,
@@ -266,7 +271,8 @@ export function ProgressBar({
   ...rest
 }: ProgressBarProps) {
   const value = clampPercent(percent);
-  const color = progressColor(value, status, strokeColor, alarmThreshold, alarmDirection);
+  const steps = segments && Number.isInteger(segments) && segments >= 2 && segments <= 32 ? segments : 1;
+  const color = progressColor(percent, status, strokeColor, alarmThreshold, alarmDirection);
   return (
     <div
       {...sourceProps(rest)}
@@ -274,13 +280,17 @@ export function ProgressBar({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Number(value.toFixed(2))}
-      aria-valuetext={Number.isFinite(percent) && percent !== value ? `${percent}%` : undefined}
+      aria-valuenow={Number.isFinite(percent) ? Number(value.toFixed(2)) : undefined}
+      aria-valuetext={!Number.isFinite(percent) ? "—" : percent !== value ? `${percent}%` : undefined}
       className={cn("flex w-full min-w-0 items-center gap-2", className)}
     >
       <div
         className="relative h-[var(--progress-thickness)] min-w-0 flex-1 overflow-hidden rounded-full"
-        style={{ backgroundColor: trailColor }}
+        style={{
+          backgroundColor: trailColor,
+          maskImage: steps > 1 ? "linear-gradient(to right, black calc(100% - 3px), transparent 0)" : undefined,
+          maskSize: steps > 1 ? 100 / steps + "% 100%" : undefined,
+        }}
       >
         <div
           className={cn(
@@ -297,7 +307,7 @@ export function ProgressBar({
             size === "sm" ? "min-w-9 text-xs" : "min-w-10 text-sm",
           )}
         >
-          {format ? format(value) : percentText(value)}
+          {!Number.isFinite(percent) ? "—" : format ? format(percent) : percentText(percent)}
         </span>
       ) : null}
     </div>
@@ -305,7 +315,7 @@ export function ProgressBar({
 }
 
 export interface ProgressRingProps {
-  /** 0–100 */
+  /** Fill saturates at 100. Keep over-target quantities visible. */
   percent: number;
   /** Accessible name (default: `title` when it is text, else 进度). */
   label?: string;
@@ -341,7 +351,7 @@ export function ProgressRing({
   ...rest
 }: ProgressRingProps) {
   const value = clampPercent(percent);
-  const color = progressColor(value, status, strokeColor, alarmThreshold, alarmDirection);
+  const color = progressColor(percent, status, strokeColor, alarmThreshold, alarmDirection);
   const radius = (size - strokeWidth) / 2;
   const fontSize = Math.max(8, Math.round(size * 0.3));
   return (
@@ -351,8 +361,8 @@ export function ProgressRing({
       aria-label={label ?? (typeof title === "string" ? title : "进度")}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Number(value.toFixed(2))}
-      aria-valuetext={Number.isFinite(percent) && percent !== value ? `${percent}%` : undefined}
+      aria-valuenow={Number.isFinite(percent) ? Number(value.toFixed(2)) : undefined}
+      aria-valuetext={!Number.isFinite(percent) ? "—" : percent !== value ? `${percent}%` : undefined}
       title={title}
       className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
       style={{ width: size, height: size }}
@@ -378,7 +388,7 @@ export function ProgressRing({
           className="absolute inset-0 flex items-center justify-center font-medium tabular-nums leading-none text-foreground"
           style={{ fontSize }}
         >
-          {format ? format(value) : `${Math.round(value)}%`}
+          {!Number.isFinite(percent) ? "—" : format ? format(percent) : `${Math.round(Math.max(0, percent))}%`}
         </span>
       ) : null}
     </span>

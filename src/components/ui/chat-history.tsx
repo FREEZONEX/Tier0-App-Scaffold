@@ -45,9 +45,9 @@ function ChatHistoryRow({
         aria-current={active ? "true" : undefined}
         className={cn(
           "w-full min-w-0 rounded-[4px] py-1.5 pl-2 text-left",
-          onDelete ? "pr-8" : "pr-2",
-          "hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
-          active && "bg-muted",
+          onDelete ? "pr-12 sm:pr-8 pointer-coarse:pr-12" : "pr-2",
+          "transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11",
+          active && "bg-selected-surface hover:bg-selected-surface [&>span:first-child]:font-semibold",
         )}
         onClick={() => onSelect(item.id)}
       >
@@ -240,7 +240,8 @@ export interface ChatHistoryButtonProps {
 }
 
 /**
- * ChatHistoryButton — header ghost control that opens the session list.
+ * ChatHistoryButton — place beside ChatNewButton in ChatPanel.actions.
+ * Keep the title and the trailing actions in separate flex groups.
  */
 export function ChatHistoryButton({
   items,

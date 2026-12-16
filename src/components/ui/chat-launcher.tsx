@@ -57,7 +57,7 @@ function LauncherFab({
           "relative size-12 rounded-full",
           "transition-transform duration-[var(--motion-fast)] ease-[var(--motion-spring)]",
           "hover:scale-[1.04] active:scale-[0.97]",
-          "outline-none focus-visible:ring-2 focus-visible:ring-foreground/25",
+          "outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
       >
         <ChatAvatar size={48} />

@@ -1,16 +1,25 @@
 "use client";
 
-import { type ReactNode } from "react";
-import { Activity } from "lucide-react";
+import { useContext, type ReactNode } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { ResponsivePage } from "@/components/ui/responsive-page";
+import type { BackTarget } from "@/components/ui/back-button";
+import { BackButton } from "@/components/ui/back-button";
+import { InWorkspace } from "./workspace-context";
 import type { AppUser } from "@/lib/users";
 import { OfflineBanner } from "@/components/ui/offline-banner";
-import { APP_NAME } from "@/lib/app-chrome";
+import { APP_ICON, APP_NAME } from "@/lib/app-chrome";
 import { useUiText } from "@/lib/locale";
 
 function formatClock(value: Date | string | number): string | null {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
 }
 
 /**
@@ -27,6 +36,9 @@ function formatClock(value: Date | string | number): string | null {
 export function MonitorLayout({
   title = APP_NAME,
   subtitle,
+  filters,
+  back,
+  dataState,
   updatedAt,
   children,
 }: {
@@ -34,36 +46,66 @@ export function MonitorLayout({
   title?: ReactNode;
   /** Area or scope shown under the title. Omitted when not given. */
   subtitle?: ReactNode;
-  /** Time of the data on screen; shown as 「更新于 08:30:15」. */
+  /** Read-only scope or equipment status selection. */
+  filters?: ReactNode;
+  back?: BackTarget;
+  /** Feed health from the application. Never infer freshness from the wall clock. */
+  dataState?: "current" | "stale" | "unavailable";
+  /** Last sample time, even when delayed. */
   updatedAt?: Date | string | number | null;
   children: ReactNode;
 }) {
   const uiText = useUiText();
   const clock = updatedAt === undefined || updatedAt === null ? null : formatClock(updatedAt);
-  return (
-    <div className="monitor-frame flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <header className="monitor-header flex shrink-0 items-center justify-between gap-4 border-b border-border bg-card">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="monitor-header-icon flex shrink-0 items-center justify-center rounded-[4px] bg-muted text-foreground">
-            <Activity className="size-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="monitor-header-title truncate font-semibold">
-              {title}
-            </h1>
-            {subtitle ? <p className="monitor-header-subtitle truncate">{subtitle}</p> : null}
-          </div>
-        </div>
+  const meta =
+    (dataState && dataState !== "current") || clock ? (
+      <div className="flex flex-wrap items-center gap-3 monitor-header-meta">
+        {dataState && dataState !== "current" && (
+          <strong
+            role="status"
+            className={dataState === "stale" ? "text-state-paused-fg" : "text-state-error-fg"}
+          >
+            {uiText(dataState === "stale" ? "staleData" : "feedUnavailable")}
+          </strong>
+        )}
         {clock ? (
           <p className="monitor-header-meta shrink-0 tabular-nums" aria-live="off">
             {uiText("updatedAt")} {clock}
           </p>
         ) : null}
+      </div>
+    ) : undefined;
+  const actions = filters ? (
+    <div className="flex max-w-full flex-wrap items-center gap-3 md:gap-6">
+      {filters}
+      {meta}
+    </div>
+  ) : (
+    meta
+  );
+  if (useContext(InWorkspace)) {
+    return (
+      <ResponsivePage className="monitor-frame">
+        <PageHeader title={title} context={subtitle} actions={actions} back={back} />
+        <div className="monitor-embedded">{children}</div>
+      </ResponsivePage>
+    );
+  }
+  return (
+    <div className="monitor-frame flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <header className="monitor-header flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-border bg-card">
+        <div className="flex min-w-0 items-center gap-3">
+          {back && <BackButton {...back} />}
+          <img className="monitor-header-icon shrink-0 rounded-md" src={APP_ICON} alt="" />
+          <div className="min-w-0">
+            <h1 className="monitor-header-title truncate font-semibold">{title}</h1>
+            {subtitle ? <p className="monitor-header-subtitle truncate">{subtitle}</p> : null}
+          </div>
+        </div>
+        {actions}
       </header>
       <OfflineBanner />
-      <main className="monitor-stage page-y-scroll min-h-0 flex-1 bg-surface-inset">
-        {children}
-      </main>
+      <main className="monitor-stage page-y-scroll min-h-0 flex-1 bg-workspace">{children}</main>
     </div>
   );
 }

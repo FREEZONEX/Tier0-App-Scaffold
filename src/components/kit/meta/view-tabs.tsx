@@ -13,11 +13,12 @@
  *   action is also in the 视图列表 drawer behind ＋.
  *
  * Visual language matches `Tabs` line style: muted text, selected view in
- * foreground medium weight with a 2px foreground underline; no fill.
+ * foreground medium weight with a shared sliding underline.
  */
 import { Copy, EllipsisVertical, PenLine, Plus, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { IconButton } from "@/components/kit/ui/buttons";
+import { useSelectionTrack } from "@/components/kit/ui/selection-track";
 import { DropdownMenu } from "@/components/kit/ui/dropdown-menu";
 import type { ViewDef } from "@/lib/component-kit/types";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,8 @@ export function ViewTabs({
 }: ViewTabsProps) {
   const active = activeCode ?? views[0]?.code;
   const hintId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  useSelectionTrack(listRef, '[role="tab"][aria-selected="true"]');
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [keyboardMenu, setKeyboardMenu] = useState(false);
@@ -94,7 +97,7 @@ export function ViewTabs({
         </span>
       ) : null}
       <div className="scrollbar-none flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden">
-        <div className="flex w-max items-stretch gap-1" role="tablist" aria-label="视图">
+        <div ref={listRef} className="relative flex w-max items-stretch gap-1" role="tablist" aria-label="视图">
           {views.map((view, index) => {
             const selected = view.code === active;
             return (
@@ -190,15 +193,10 @@ export function ViewTabs({
                     />
                   </DropdownMenu>
                 ) : null}
-                {selected ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-foreground"
-                  />
-                ) : null}
               </div>
             );
           })}
+          <span className="tier0-track-line" aria-hidden="true" />
         </div>
       </div>
       {manageable ? (

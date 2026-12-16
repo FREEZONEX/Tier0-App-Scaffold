@@ -77,6 +77,8 @@ interface SelectBaseProps<V extends Primitive> {
   popupFooter?: ReactNode | ((api: { close: () => void }) => ReactNode);
   /** Fires when the option list is scrolled near the bottom (滚动加载). */
   onPopupScrollEnd?: () => void;
+  /** Toolbar filter with a decorative leading icon and trailing disclosure. */
+  filterIcon?: ReactNode;
   prefix?: ReactNode;
   suffixIcon?: ReactNode;
   className?: string;
@@ -154,6 +156,7 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
     listHeight = 256,
     popupFooter,
     onPopupScrollEnd,
+    filterIcon,
     prefix,
     suffixIcon,
     className,
@@ -315,8 +318,8 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
   }
 
   function moveActive(direction: 1 | -1) {
-    if (filtered.length === 0) return;
-    let next = activeIndex;
+    if (!filtered.some((option) => !option.disabled)) return;
+    let next = activeIndex < 0 && direction === -1 ? 0 : activeIndex;
     for (let step = 0; step < filtered.length; step += 1) {
       next = (next + direction + filtered.length) % filtered.length;
       if (!filtered[next].disabled) break;
@@ -329,6 +332,18 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
     if (disabled) return;
     if (event.nativeEvent.isComposing) return;
     switch (event.key) {
+      case "Home":
+      case "End": {
+        // Keep native caret movement while editing a search string.
+        if (!visible || searchable) return;
+        event.preventDefault();
+        let index = filtered.length - 1;
+        if (event.key === "Home") index = filtered.findIndex((option) => !option.disabled);
+        else while (index >= 0 && filtered[index].disabled) index -= 1;
+        keyboardNavRef.current = true;
+        setActiveIndex(index);
+        break;
+      }
       case "ArrowDown":
         event.preventDefault();
         if (!visible) setOpen(true);
@@ -391,11 +406,12 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
         "group cursor-pointer gap-1",
         multiple ? "pl-1 pr-[11px]" : CONTROL_PADDING_X[size],
         disabled && "cursor-not-allowed",
+        filterIcon && "tier0-icon-filter",
         className,
       )}
       onMouseDown={handleFrameMouseDown}
     >
-      {prefix ? (
+      {filterIcon ? <span aria-hidden="true" className="tier0-filter-icon">{filterIcon}</span> : prefix ? (
         <span className="flex shrink-0 items-center pl-1 text-text-tertiary [&>svg]:size-3.5">{prefix}</span>
       ) : null}
 
@@ -549,7 +565,7 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
         )}
       </span>
 
-      <span className="relative flex size-4 shrink-0 items-center justify-center text-text-placeholder">
+      <span className={cn("relative flex size-4 shrink-0 items-center justify-center text-text-placeholder", showClear && "tier0-clear-suffix")}>
         {loading ? (
           <span className="size-3.5 animate-spin rounded-full border-2 border-brand border-r-transparent" />
         ) : (
@@ -559,7 +575,7 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
             ) : (
               <ChevronDown
                 className={cn(
-                  "size-3.5 transition-[transform,opacity] duration-200",
+                  "size-3.5 transition-[rotate,opacity] duration-200",
                   visible && "rotate-180",
                   showClear && "group-hover:opacity-0",
                 )}
@@ -570,8 +586,9 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
                 type="button"
                 data-select-ignore=""
                 tabIndex={-1}
+                data-slot="input-clear"
                 aria-label="清除"
-                className="absolute inset-0 flex items-center justify-center bg-card text-text-placeholder opacity-0 transition-opacity hover:text-text-tertiary group-hover:opacity-100"
+                className="absolute inset-0 flex items-center justify-center bg-card text-text-placeholder opacity-0 transition-opacity hover:text-text-tertiary group-hover:opacity-100 pointer-coarse:opacity-100"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -636,12 +653,12 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
                   aria-selected={selected}
                   aria-disabled={option.disabled || undefined}
                   className={cn(
-                    optionRowClass({ active, selected: selected && !multiple, disabled: option.disabled }),
-                    "mb-px last:mb-0",
+                    optionRowClass({ active, selected, disabled: option.disabled }),
+                    "mb-0.5 last:mb-0",
                     option.disabled && option.color && "opacity-45",
                   )}
                   onMouseMove={() => {
-                    if (activeIndex !== index) setActiveIndex(index);
+                    if (!option.disabled && activeIndex !== index) setActiveIndex(index);
                   }}
                   onClick={() => toggleOption(option)}
                 >
@@ -657,13 +674,15 @@ export function Select<V extends Primitive = Primitive>(props: SelectProps<V>) {
                         <OptionLabel option={option} />
                       </span>
                       {option.description ? (
-                        <span className="min-w-0 shrink-0 truncate text-xs text-text-tertiary">
+                        <span className="ml-auto min-w-0 max-w-[48%] shrink-0 truncate text-xs text-muted-foreground" title={typeof option.description === "string" ? option.description : undefined}>
                           {option.description}
                         </span>
                       ) : null}
                     </span>
                   )}
-                  {!multiple && selected ? <Check className="size-4 shrink-0 text-foreground" /> : null}
+                  {!multiple && (
+                    <Check aria-hidden="true" className={cn("size-4 shrink-0 text-foreground", !selected && "invisible")} />
+                  )}
                 </div>
               );
             })

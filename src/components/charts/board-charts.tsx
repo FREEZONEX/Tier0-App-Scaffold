@@ -8,6 +8,7 @@
  * 尺寸按容器实际像素绘制（useElementSize），不做整体缩放。
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocale } from "@/lib/locale";
 import { useElementSize } from "@/lib/component-kit/use-element-size";
 import { BOARD, niceMax, ringDash, ringSlot, roundedBarPath, tickText, ticks, uText } from "@/components/charts/board-theme";
 
@@ -459,7 +460,7 @@ export function inkOnFill(fill: string): string {
   return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#050b14" : "#ffffff";
 }
 
-/** Chart series: lime / Tier0 blue / neutral tertiary (not cool slate fills). */
+/** Prefer a single green series with neutral comparisons. */
 export const STACKED_PALETTE = [
   "var(--color-chart-1)",
   "var(--color-chart-2)",
@@ -495,10 +496,12 @@ export function StackedUsageChart({
   const size = useElementSize(plotRef);
   const [hovered, setHovered] = useState<number | null>(null);
   const titleId = useId();
-  const htmlDark = useHtmlDark();
-  const grid = htmlDark ? "#2e2f33" : "#e8e8e8";
-  const axis = htmlDark ? "#2e2f33" : "#dcdcdc";
-  const label = htmlDark ? "#a1a1aa" : "#878787";
+  const locale = useLocale();
+  const grid = "var(--border)";
+  const axis = "var(--border-strong)";
+  const label = "var(--muted-foreground)";
+  const totalLabel = locale === "zh-CN" ? "合计" : "Total";
+  const format = (n: number) => n.toLocaleString(locale, {maximumFractionDigits: 2});
   const { width } = size;
   const chartH = height;
   const font = 12;
@@ -508,7 +511,9 @@ export function StackedUsageChart({
   const totals = points.map((p) => series.reduce((s, ser) => s + (p.values[ser.key] ?? 0), 0));
   const yMax = niceMax(Math.max(0, ...totals), INTERVALS, false);
   const band = points.length ? plotWidth / points.length : 0;
-  const barWidth = Math.max(6, Math.min(28, band * 0.55));
+  const barWidth = Math.min(36, band * 0.6);
+  const labelWidth = points.reduce((w,p) => Math.max(w, p.label.length * 7 + 8),42);
+  const labelStride = Math.max(1, Math.ceil(labelWidth / Math.max(1, band)));
   const y = (value: number) => margin.top + plotHeight - (value / yMax) * plotHeight;
   const hoveredPoint = hovered !== null ? points[hovered] : null;
   const hoveredTotal = hovered !== null ? totals[hovered] : 0;
@@ -520,7 +525,7 @@ export function StackedUsageChart({
           <svg
             width={width}
             height={chartH}
-            role="img"
+            role="group"
             aria-labelledby={titleId}
             className="block overflow-visible"
             onPointerLeave={() => setHovered(null)}
@@ -536,6 +541,7 @@ export function StackedUsageChart({
                     y1={yy}
                     y2={yy}
                     stroke={index === 0 ? axis : grid}
+                    strokeDasharray={index ? "3 4" : undefined}
                     strokeWidth={1}
                   />
                   <text
@@ -566,6 +572,7 @@ export function StackedUsageChart({
                 .filter((s) => s.h > 0);
               return (
                 <g key={point.key}>
+                  {hovered === index && <rect x={margin.left + band * index} y={margin.top} width={band} height={plotHeight} rx="4" fill="var(--foreground)" opacity=".045" />}
                   {segments.map((seg, segIndex) => {
                     const isTop = segIndex === segments.length - 1;
                     return (
@@ -577,24 +584,35 @@ export function StackedUsageChart({
                             : `M${x},${seg.top + seg.h}V${seg.top}H${x + barWidth}V${seg.top + seg.h}Z`
                         }
                         fill={seg.ser.color}
+                        opacity={hovered === null || hovered === index ? 1 : 0.6}
+                        className="motion-safe:transition-opacity"
                       />
                     );
                   })}
-                  <text
+                  {segments.slice(1).map(seg => <path key={"line-"+seg.ser.key} d={"M"+x+" "+(seg.top+seg.h)+"h"+barWidth} stroke="var(--card)" strokeWidth={Math.min(1.25,seg.h/4)} />)}
+                  {(points.length - 1 - index) % labelStride === 0 && <text
                     x={x + barWidth / 2}
                     y={margin.top + plotHeight + font + 6}
                     textAnchor="middle"
                     fontSize={font - 1}
-                    fill={label}
+                    fill={hovered === index ? "var(--foreground)" : label}
                   >
                     {point.label}
-                  </text>
+                  </text>}
                   <rect
                     x={margin.left + band * index}
                     y={0}
                     width={band}
                     height={chartH}
                     fill="transparent"
+                    role="img"
+                    tabIndex={0}
+                    aria-label={[point.label, totalLabel + " " + format(totals[index]), ...series.map(ser => ser.name + " " + format(point.values[ser.key] ?? 0))].join("，")}
+                    onFocus={() => setHovered(index)}
+                    onBlur={() => setHovered(null)}
+                    onPointerDown={() => setHovered(index)}
+                    onKeyDown={event => { if(event.key === "Escape") setHovered(null); }}
+                    className="focus-visible:outline-2 focus-visible:outline-ring"
                     onPointerEnter={() => setHovered(index)}
                     onPointerMove={() => setHovered(index)}
                   />
@@ -617,7 +635,7 @@ export function StackedUsageChart({
             }}
           >
             <div className="font-semibold tabular-nums text-foreground">
-              Total {Math.round(hoveredTotal * 10) / 10}
+              {hoveredPoint.label} · {totalLabel} {format(hoveredTotal)}
             </div>
             <ul className="mt-1.5 space-y-1">
               {series.map((ser) => (
@@ -633,7 +651,7 @@ export function StackedUsageChart({
                     {ser.name}
                   </span>
                   <span className="tabular-nums text-foreground">
-                    {hoveredPoint.values[ser.key] ?? 0}
+                    {format(hoveredPoint.values[ser.key] ?? 0)}
                   </span>
                 </li>
               ))}

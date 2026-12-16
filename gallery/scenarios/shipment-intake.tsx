@@ -1,5 +1,8 @@
+import { RecordSummary } from "@/components/ui/record-summary";
+import { ResponsivePage } from "@/components/ui/responsive-page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
-import { Plus, Trash2, Truck } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data/table-layout";
 import { FieldGroup, FormGrid, LineItemSection } from "@/components/forms/form-layout";
@@ -8,7 +11,8 @@ import { FormDialog } from "@/components/overlays/form-dialog";
 import { Dialog } from "@/components/overlays/dialog";
 import { toast } from "sonner";
 import { ShipmentRegister } from "./shipment-register";
-import { initialReceipts, receiptCode, type Line, type Receipt } from "./shipment-records";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { initialReceipts, statusLabel, receiptCode, type Line, type Receipt } from "./shipment-records";
 import { useLocalData } from "./local-data";
 
 const emptyLine = (): Line => ({ cargo: "", quantity: "1" });
@@ -32,9 +36,9 @@ export function ShipmentIntake() {
     setLines(current => current.map((line, i) => i === index ? {...line, ...patch} : line));
   }
 
-  return <section className="@container min-w-0 space-y-5 p-4 sm:p-6">
-    <header className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-lg bg-muted"><Truck size={21}/></span><h1 className="text-2xl font-semibold">装运交接登记</h1></header>
-    <ShipmentRegister records={records} onCreate={()=>edit(null)} onEdit={edit} onInspect={setDetail}
+  return <ResponsivePage className="@container">
+    <PageHeader title="装运交接登记" actions={<Button onClick={() => edit(null)}><Plus/>新建交接单</Button>} context={records.length ? "待核对 " + records.filter(row => !row.checked).length + " 单" : undefined} />
+    <ShipmentRegister records={records} onEdit={edit} onInspect={setDetail}
       onCheck={record=>{if(store({...record, checked:true})) toast.success("交接单已核对");}}/>
     <FormDialog title={editing ? "编辑交接单" : "新建交接单"} size="lg" open={open} onOpenChange={setOpen}
       submitLabel={editing ? "保存修改" : "登记交接"} cancelLabel="取消"
@@ -64,7 +68,7 @@ export function ShipmentIntake() {
         </Button>
       }>
         <DataTable bare className="table-fixed [&_td]:px-2 [&_th]:px-2">
-          <colgroup><col/><col className="w-20"/><col className="w-11"/></colgroup>
+          <colgroup><col/><col className="w-20"/><col className="w-15 sm:w-11"/></colgroup>
           <thead><tr><th>货物名称</th><th className="text-center">件数</th><th><span className="sr-only">操作</span></th></tr></thead>
           <tbody>{lines.map((line,i) => <tr key={i}>
             <td><Input aria-label={`货物名称 ${i+1}`} placeholder="货物名称" required pattern={String.raw`.*\S.*`}
@@ -78,8 +82,13 @@ export function ShipmentIntake() {
       </LineItemSection>
     </FormDialog>
     <Dialog title={detail ? receiptCode(detail) : "交接明细"} open={!!detail} onOpenChange={value=>{if(!value)setDetail(null);}}>
-      {detail && <div className="space-y-4"><div className="flex flex-wrap justify-between gap-2 text-sm"><strong>{detail.consignee}</strong><time>{detail.date}</time></div>
+      {detail && <div className="space-y-4">
+        <RecordSummary
+          title={detail.consignee}
+          status={<StatusBadge tone={detail.checked ? "running" : "info"}>{statusLabel(detail)}</StatusBadge>}
+          subtitle={<><time>{detail.date}</time> · {detail.lines.length} 行 · 合计 {pieces(detail.lines)} 件</>}
+        />
         <DataTable bare><thead><tr><th>货物名称</th><th className="text-right">件数</th></tr></thead><tbody>{detail.lines.map((line,i)=><tr key={i}><td>{line.cargo}</td><td className="text-right tabular-nums">{line.quantity}</td></tr>)}</tbody></DataTable></div>}
     </Dialog>
-  </section>;
+  </ResponsivePage>;
 }

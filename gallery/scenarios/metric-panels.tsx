@@ -70,17 +70,17 @@ const gains = [
 export function MetricPanels() {
   const [trendView, setTrendView] = useState("面积");
   return (
-    <section className="@container min-w-0 space-y-4 bg-workspace p-4">
+    <section className="@container min-w-0 space-y-3 bg-workspace p-4">
       <h1 className="text-xl font-semibold tracking-tight">车间能效分析</h1>
-      <div className="grid gap-3 @2xl:grid-cols-3">
+      <div data-metrics="grouped" className="grid">
         <StatCard
           surface="featured"
           label="今日用电"
           value={actual}
           unit="kWh"
-          tone="running"
           icon={<Gauge />}
-          footer={<MetricTarget value={actual} target={target} unit="kWh" />}
+          history={<MetricTarget variant="ring" value={actual} target={target} unit="kWh" />}
+          footer={"计划用量 " + target.toLocaleString() + " kWh"}
         />
         <StatCard
           label="近七日平均用电"
@@ -97,11 +97,11 @@ export function MetricPanels() {
           }
         />
         <StatCard
-          surface="muted"
           label="今日剩余计划用量"
           value={target - actual}
           unit="kWh"
           icon={<Activity />}
+          footer={"计划用量 " + target.toLocaleString() + " kWh"}
         />
       </div>
       <Card
@@ -114,26 +114,24 @@ export function MetricPanels() {
       >
         <div className="grid gap-3 @xl:grid-cols-3">
           {workshops.map((w) => (
-            <div
-              key={w.name}
-              className="space-y-2 rounded-[4px] bg-muted/40 p-3"
-            >
-              <strong>{w.name}</strong>
+            <Card key={w.name} variant="plain" headingLevel={3} title={w.name}>
               <p className="text-xl font-semibold tabular-nums">
                 {w.actual.toLocaleString()}{" "}
                 <small className="text-xs font-normal text-muted-foreground">
                   kWh
                 </small>
               </p>
-              <MetricTarget value={w.actual} target={w.target} unit="kWh" />
-            </div>
+              <div className="mt-2">
+                <MetricTarget value={w.actual} target={w.target} showTarget unit="kWh" />
+              </div>
+            </Card>
           ))}
         </div>
       </Card>
       <Card title="近七日用电对比" actions={<Segmented size="sm" aria-label="趋势图形" options={["折线", "面积"]} value={trendView} onChange={setTrendView} />}>
-        <PeriodTrend label="选择用电统计日" unit="kWh" labels={["第1日","第2日","第3日","第4日","第5日","第6日","第7日"]}
+        <PeriodTrend guides summaryFor="current" label="选择用电统计日" unit="kWh" labels={["第1日","第2日","第3日","第4日","第5日","第6日","第7日"]}
           series={[
-            { id: "current", label: "本期", appearance: trendView === "面积" ? "area" : "line", values: history, color: "var(--tier0-cat-1)" },
+            { id: "current", label: "本期", appearance: trendView === "面积" ? "area" : "line", values: history, color: "var(--tier0-cat-1)", areaColor:"var(--tier0-highlight)" },
             { id: "prior", label: "去年同期", appearance: "reference", values: [3450, 3690, 3740, 3810, 3660, 3870, 3920], color: "var(--tier0-cat-2)" },
           ]}/>
       </Card>
@@ -145,7 +143,7 @@ export function MetricPanels() {
 // Existing standalone links open directly on the same comparison panels.
 export function ComparisonPanels() {
   return (
-    <section className="@container min-w-0 space-y-4 bg-workspace p-4">
+    <section className="@container min-w-0 space-y-3 bg-workspace p-4">
       <h1 className="text-xl font-semibold tracking-tight">产品单耗与收益</h1>
       <ComparisonSections />
     </section>
@@ -163,7 +161,7 @@ export function ChartStates() {
   }));
   const data = state === "加载中" ? null : state === "无记录" ? [] : rows;
   return (
-    <section className="@container min-w-0 space-y-4 bg-workspace p-4">
+    <section className="@container min-w-0 space-y-3 bg-workspace p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight">车间用电</h1>
         <Segmented size="sm" aria-label="图表数据状态" options={["加载中", "有数据", "全部为零", "无记录"]} value={state} onChange={setState} />

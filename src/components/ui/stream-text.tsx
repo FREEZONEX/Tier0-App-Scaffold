@@ -169,7 +169,7 @@ export function StreamText({ text, streaming = false, className }: StreamTextPro
       data-slot="stream-text"
       data-streaming={streaming ? "true" : undefined}
       className={cn(
-        "text-sm leading-6 text-foreground [&_p]:text-sm [&_p]:leading-6",
+        "min-w-0 max-w-full text-sm leading-6 text-foreground [overflow-wrap:anywhere] [&_p]:text-sm [&_p]:leading-6",
         className,
       )}
       aria-busy={streaming || undefined}

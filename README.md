@@ -168,7 +168,8 @@ src/
         subscribe.ts          <- Record change stream (SSE) behind useRecordChanges() (do not modify)
   services/                   <- Domain layer: business rules, state machines, data access through lib/data
   components/
-    Shell.tsx                 <- Left navigation shell; update defaultModules here
+    Shell.tsx                 <- Workspace header, navigation and account
+    shell-modules.ts          <- defaultModules, task density and navigation policy
     layouts/                  <- StationLayout, ReviewLayout, MonitorLayout, and similar shell contracts
     toaster.tsx               <- Sonner mount point
     client-only.tsx           <- Hydration boundary for SSR-incompatible libraries
@@ -274,6 +275,8 @@ routes/_app.reports_.$id.tsx   /reports/:id  → standalone detail, no outlet ne
 // src/routes/_app.work-orders.$id.tsx
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { PageHeader, ResponsivePage } from "@/components/ui";
+import { OrderDetails } from "@/components/orders/order-details"; // App-owned
 
 export const Route = createFileRoute("/_app/work-orders/$id")({
   validateSearch: z.object({ tab: z.enum(["details", "history"]).optional() }),
@@ -283,7 +286,12 @@ export const Route = createFileRoute("/_app/work-orders/$id")({
 function Page() {
   const { id } = Route.useParams();
   const { tab } = Route.useSearch();
-  return <div>Order {id}, tab: {tab ?? "details"}</div>;
+  return (
+    <ResponsivePage>
+      <PageHeader title={id} back={{ to: "/work-orders", label: "Work orders" }} />
+      <OrderDetails id={id} tab={tab ?? "details"} />
+    </ResponsivePage>
+  );
 }
 ```
 
@@ -292,8 +300,13 @@ handler reads `params.id` from the first argument.
 
 ## Add a New Page
 
-Only workspace pages belong under `_app` and appear in `Shell.tsx`
-`defaultModules`. The scaffold keeps exactly one structurally blank route,
+See [UI guidance](docs/ui-rules.md) and the [component portal](gallery/README.md).
+Choose the composition for the task.
+The examples below assume the app supplies its own business components.
+
+Workspace pages belong under `_app`. Register entry points in
+`src/components/shell-modules.ts` using `defaultModules`. The scaffold keeps
+exactly one structurally blank route,
 `_app.index.tsx`, and presents it as a branded pre-generation state before the
 first generation begins. A finished app must replace `/` with a real dashboard,
 a redirect, or the actual entry experience; replacing the blank route removes
@@ -304,13 +317,20 @@ screen at a secondary route.
 ```tsx
 // src/routes/_app.settings.tsx — a page with no child routes renders directly
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHeader, ResponsivePage } from "@/components/ui";
+import { SettingsForm } from "@/components/settings/settings-form"; // App-owned
 
 export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
 });
 
 function SettingsPage() {
-  return <div className="p-6">Settings</div>;
+  return (
+    <ResponsivePage>
+      <PageHeader title="Settings" />
+      <SettingsForm />
+    </ResponsivePage>
+  );
 }
 ```
 
@@ -517,7 +537,7 @@ work, agents follow this order:
 2. **Auth Config** (`permissions.ts`)
 3. **Services** (`src/services/**`, data access through `@/lib/data`)
 4. **Server Routes / API** (`src/routes/api/**`)
-5. **Frontend** (choose `_app`, `station`, `review`, or a custom layout as needed)
+5. **Frontend** ([UI guidance](docs/ui-rules.md) for every surface, including `_app`, `station`, `review`, `monitor` and custom layouts)
 6. **Build** (`npm run build`)
 
 On an existing project, respond directly to the requested change instead of

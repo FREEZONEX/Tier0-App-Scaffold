@@ -13,6 +13,16 @@ function offset(p: Point, direction: Point, distance: number): Point {
   return [p[0] + direction[0] * distance, p[1] + direction[1] * distance];
 }
 
+/** A smooth connection that leaves and enters parallel to the ports. */
+export function curveRoute(a: Point, from: Anchor, b: Point, to: Anchor) {
+  const dx = Math.abs(b[0] - a[0]);
+  const dy = Math.abs(b[1] - a[1]);
+  const lead = (side: Anchor) => (outward[side][0] ? dx : dy) * 0.55;
+  const first = offset(a, outward[from], lead(from));
+  const last = offset(b, outward[to], lead(to));
+  return "M" + a + " C" + first + " " + last + " " + b;
+}
+
 function entersNode(a: Point, b: Point, n: CanvasNode) {
   if (a[0] === b[0]) {
     return a[0] > n.x && a[0] < n.x + n.width &&

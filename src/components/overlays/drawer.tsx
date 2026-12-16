@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import {
   OverlayFooter,
   OverlayHeader,
@@ -26,11 +26,14 @@ const widthBySize: Record<DrawerSize, string> = {
   sm: "sm:max-w-md",
   md: "sm:max-w-xl",
   lg: "sm:max-w-2xl",
-  xl: "sm:max-w-5xl",
-  "2xl": "sm:max-w-7xl",
+  xl: "sm:max-w-[min(64rem,calc(100vw_-_4rem))]",
+  "2xl": "sm:max-w-[min(75rem,calc(100vw_-_4rem))]",
 };
 
 export interface DrawerProps extends OverlayFrameProps {
+  /** Section tabs remain in view while the drawer body scrolls. */
+  headerNavigation?: ReactNode;
+  scrollRef?: Ref<HTMLDivElement>;
   side?: DrawerSide;
   size?: DrawerSize;
 }
@@ -39,6 +42,9 @@ export function Drawer({
   open,
   onOpenChange,
   title,
+  headerActions,
+  headerNavigation,
+  scrollRef,
   description,
   children,
   footer,
@@ -67,10 +73,11 @@ export function Drawer({
   return (
     <OverlayPortal open={presence.mounted}>
       <div
+        data-overlay-backdrop=""
         data-state={presence.state}
+        inert={!open}
         className={cn(
-          "fixed inset-0 z-50 flex min-h-dvh bg-black/40",
-          "supports-[backdrop-filter]:bg-black/30 supports-[backdrop-filter]:backdrop-blur-[2px]",
+          "fixed inset-0 z-50 flex min-h-dvh",
           ENTER_FADE,
           EXIT_FADE,
           side === "right" ? "justify-end" : "justify-start",
@@ -83,13 +90,15 @@ export function Drawer({
         }}
       >
         <aside
+          data-overlay="drawer"
+          data-size={size}
           data-state={presence.state}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description || describedById ? descriptionId : undefined}
           className={cn(
-            "relative flex h-dvh w-full flex-col overflow-hidden bg-popover text-sm text-popover-foreground shadow-[var(--shadow-overlay)] ring-1 ring-foreground/10",
+            "relative flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-popover text-sm text-popover-foreground shadow-overlay",
             side === "right" ? "border-l border-border/70" : "border-r border-border/70",
             side === "right"
               ? cn(ENTER_DRAWER_RIGHT, EXIT_DRAWER_RIGHT)
@@ -100,6 +109,8 @@ export function Drawer({
         >
           <OverlayHeader
             title={title}
+            actions={headerActions}
+            navigation={headerNavigation}
             description={description}
             titleId={titleId}
             descriptionId={descriptionId}
@@ -107,8 +118,10 @@ export function Drawer({
             closeButtonRef={closeButtonRef}
           />
           <div
+            ref={scrollRef}
+            data-slot="overlay-body"
             className={cn(
-              "page-y-scroll min-h-0 min-w-0 flex-1 flex-1 overflow-x-hidden px-4 py-4 sm:px-5",
+              "page-y-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden px-[var(--overlay-inset)] py-4",
               contentClassName,
             )}
           >

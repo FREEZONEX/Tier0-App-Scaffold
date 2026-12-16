@@ -50,7 +50,7 @@ export function CollapseSection({
     <section data-anchor-key={anchorKey} className={cn("min-w-0", className)}>
       <div
         className={cn(
-          "flex min-h-10 items-center gap-2",
+          "flex min-h-10 min-w-0 flex-wrap items-center gap-2",
           headerClassName,
         )}
       >
@@ -59,7 +59,7 @@ export function CollapseSection({
             type="button"
             aria-expanded={expanded}
             aria-controls={contentId}
-            className="group grid min-w-0 flex-1 grid-cols-[12px_minmax(0,1fr)] items-center gap-x-2 rounded-[4px] px-1.5 py-1.5 text-left text-[length:calc(15px_+_var(--tier0-platform-text-offset))] font-semibold leading-6 text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:text-foreground"
+            className="group grid min-h-[var(--tier0-target,2rem)] min-w-0 flex-1 basis-32 grid-cols-[12px_minmax(0,1fr)] items-center gap-x-2 [overflow-wrap:anywhere] rounded-[4px] px-1.5 py-1.5 text-left text-[length:calc(15px_+_var(--tier0-platform-text-offset))] font-semibold leading-6 text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:text-foreground"
             onClick={() => {
               setSettled(false);
               setOpen(!isOpen);
@@ -78,12 +78,12 @@ export function CollapseSection({
             <span className="min-w-0">{title}</span>
           </button>
         ) : (
-          <h3 className="min-w-0 truncate text-[length:calc(15px_+_var(--tier0-platform-text-offset))] font-semibold leading-6 text-foreground">
+          <h3 className="min-w-0 [overflow-wrap:anywhere] text-[length:calc(15px_+_var(--tier0-platform-text-offset))] font-semibold leading-6 text-foreground">
             {title}
           </h3>
         )}
         {extra ? (
-          <div className="ml-auto flex shrink-0 items-center gap-2">{extra}</div>
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">{extra}</div>
         ) : null}
       </div>
       <div

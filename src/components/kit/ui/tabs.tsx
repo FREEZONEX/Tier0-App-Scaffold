@@ -2,40 +2,16 @@
 
 import {
   useEffect,
+  useId,
   useRef,
-  useState,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from "react";
 import { cn } from "@/lib/utils";
 import { sourceProps } from "@/lib/source-location";
-import { useControllableState, useIsoLayoutEffect } from "@/components/kit/ui/floating";
+import { moveChoice, useSelectionTrack } from "./selection-track";
+import { useControllableState } from "@/components/kit/ui/floating";
 import type { TabItem } from "@/components/kit/ui/types";
-
-function useInkBar(containerRef: RefObject<HTMLElement | null>, activeIndex: number, deps: unknown[]) {
-  const [ink, setInk] = useState<{ left: number; width: number } | null>(null);
-  useIsoLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    function measure() {
-      const element = container?.querySelector<HTMLElement>(`[data-tab-index="${activeIndex}"]`);
-      setInk(element ? { left: element.offsetLeft, width: element.offsetWidth } : null);
-    }
-    measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(container);
-    return () => observer?.disconnect();
-  }, [containerRef, activeIndex, ...deps]);
-  return ink;
-}
-
-function focusSibling(event: KeyboardEvent<HTMLElement>, onMove: (index: number) => void, count: number, index: number) {
-  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-  event.preventDefault();
-  const next = (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
-  onMove(next);
-}
 
 /* ------------------------------------------------------------------ */
 /* Tabs                                                                 */
@@ -75,21 +51,23 @@ export function Tabs<K extends string = string>({
 }: TabsProps<K>) {
   const [active, setActive] = useControllableState<K | undefined>(
     activeKey,
-    defaultActiveKey ?? items[0]?.key,
+    defaultActiveKey ?? items.find((item) => !item.disabled)?.key,
     (next) => {
       if (next !== undefined) onChange?.(next);
     },
   );
   const listRef = useRef<HTMLDivElement>(null);
   const activeIndex = items.findIndex((item) => item.key === active);
-  const ink = useInkBar(listRef, activeIndex, [items.length, type, size]);
+  useSelectionTrack(listRef, '[data-tab-index][aria-selected="true"]');
   const activeItem = items[activeIndex];
+  const focusIndex = activeItem && !activeItem.disabled ? activeIndex : items.findIndex((item) => !item.disabled);
+  const paneId = useId();
   const hasPanes = items.some((item) => item.children !== undefined);
 
   function select(index: number) {
     const item = items[index];
     if (!item || item.disabled) return;
-    setActive(item.key);
+    if (item.key !== active) setActive(item.key);
     listRef.current?.querySelector<HTMLElement>(`[data-tab-index="${index}"]`)?.focus();
   }
 
@@ -98,7 +76,7 @@ export function Tabs<K extends string = string>({
       <div
         className={cn(
           "flex min-w-0 items-center gap-3",
-          type === "line" ? "border-b border-border-secondary" : "border-b border-border-secondary",
+          "border-b border-border-secondary",
           barClassName,
         )}
       >
@@ -106,6 +84,7 @@ export function Tabs<K extends string = string>({
           <div
             ref={listRef}
             role="tablist"
+            onKeyDown={(event) => moveChoice(event, "[data-tab-index]")}
             aria-label={ariaLabel}
             className={cn(
               "relative flex w-max min-w-full items-end",
@@ -120,51 +99,42 @@ export function Tabs<K extends string = string>({
                   type="button"
                   key={item.key}
                   role="tab"
+                  id={hasPanes ? paneId + "-tab-" + index : undefined}
+                  aria-controls={selected && hasPanes ? paneId : undefined}
                   data-tab-index={index}
                   aria-selected={selected}
-                  tabIndex={selected ? 0 : -1}
+                  tabIndex={index === focusIndex ? 0 : -1}
                   disabled={item.disabled}
                   className={cn(
                     "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] outline-none transition-colors focus-visible:bg-muted focus-visible:text-foreground",
                     type === "line"
-                      ? cn(LINE_SIZE[size], selected ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground")
+                      ? cn(LINE_SIZE[size], selected ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")
                       : cn(
                           "-mb-px rounded-t-lg border px-4",
                           size === "sm" ? "h-8 text-sm" : size === "lg" ? "h-10 text-sm" : "h-9 text-sm",
                           selected
-                            ? "border-border border-b-popover bg-popover font-medium text-foreground"
+                            ? "border-border border-b-popover bg-popover font-semibold text-foreground"
                             : "border-transparent bg-muted/50 text-muted-foreground hover:text-foreground",
                         ),
                     item.disabled && "pointer-events-none opacity-50",
                   )}
                   onClick={() => select(index)}
-                  onKeyDown={(event) => focusSibling(event, select, items.length, index)}
                 >
                   {item.icon ? <span className="flex shrink-0 [&>svg]:size-4">{item.icon}</span> : null}
                   {item.label}
                   {item.count !== undefined ? (
-                    <span className="tabular-nums text-text-tertiary">{item.count}</span>
+                    <span className="rounded-[4px] bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">{item.count}</span>
                   ) : null}
                 </button>
               );
             })}
-            {type === "line" && ink ? (
-              <span
-                aria-hidden="true"
-                className="absolute bottom-0 h-0.5 origin-left rounded-full bg-foreground transition-transform duration-[var(--motion-base)] ease-[var(--motion-spring)] motion-reduce:transition-none"
-                style={{
-                  left: 0,
-                  width: 1,
-                  transform: `translateX(${ink.left}px) scaleX(${ink.width})`,
-                }}
-              />
-            ) : null}
+            {type === "line" && <span aria-hidden="true" className="tier0-track-line" />}
           </div>
         </div>
         {extra ? <div className="flex shrink-0 items-center gap-2">{extra}</div> : null}
       </div>
       {hasPanes && activeItem ? (
-        <div role="tabpanel" className="min-w-0 pt-4">
+        <div role="tabpanel" id={paneId} aria-labelledby={paneId + "-tab-" + activeIndex} className="min-w-0 pt-4">
           {activeItem.children}
         </div>
       ) : null}
@@ -203,33 +173,40 @@ export function CapsuleGroup<K extends string | number = string>({
   className,
   "aria-label": ariaLabel,
 }: CapsuleGroupProps<K>) {
-  const [selected, setSelected] = useControllableState<K | undefined>(value, defaultValue ?? items[0]?.key);
+  const [selected, setSelected] = useControllableState<K | undefined>(value, defaultValue ?? items.find((item) => !item.disabled)?.key);
+  const trackRef = useRef<HTMLDivElement>(null);
+  useSelectionTrack(trackRef, '[data-switch-item][aria-pressed="true"]');
   return (
     <div
+      ref={trackRef}
+      data-track-wrap=""
       role="group"
+      onKeyDown={(event) => moveChoice(event, "[data-switch-item]")}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex w-fit min-w-0 max-w-full flex-wrap items-stretch gap-0.5 rounded-[4px] bg-muted/60 p-0.5",
+        "tier0-track relative inline-flex w-fit min-w-0 max-w-full flex-wrap items-stretch gap-0.5 rounded-[4px] bg-muted/60 p-0.5",
         size === "sm" ? "min-h-[var(--tier0-control-height-sm)]" : "min-h-[var(--tier0-control-height-md)]",
         className,
       )}
     >
+      <span className="tier0-track-fill" aria-hidden="true" />
       {items.map((item) => {
         const active = item.key === selected;
         return (
           <button
             type="button"
             key={String(item.key)}
+            data-switch-item=""
             aria-pressed={active}
             disabled={item.disabled}
             className={cn(
-              "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[3px] outline-none",
+              "relative z-10 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[3px] outline-none",
               "transition-[color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
               "focus-visible:bg-fill-hover focus-visible:text-foreground motion-reduce:transition-none",
               size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm",
               "pointer-coarse:min-h-10",
               active
-                ? "bg-card font-medium text-foreground shadow-sm"
+                ? "font-semibold text-foreground"
                 : "bg-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground",
               item.disabled && "pointer-events-none opacity-50",
             )}
@@ -289,8 +266,7 @@ export function AnchorTabs({
   const lockRef = useRef<number | null>(null);
   const activeRef = useRef(active);
   const listRef = useRef<HTMLDivElement>(null);
-  const activeIndex = items.findIndex((item) => item.key === active);
-  const ink = useInkBar(listRef, activeIndex, [items.length, size]);
+  useSelectionTrack(listRef, '[data-tab-index][aria-selected="true"]');
   const itemsKey = items.map((item) => item.key).join("|");
 
   useEffect(() => {
@@ -341,7 +317,7 @@ export function AnchorTabs({
     lockRef.current = window.setTimeout(() => {
       lockRef.current = null;
     }, 700);
-    container.scrollTo({ top: container.scrollTop + delta, behavior: "smooth" });
+    container.scrollTo({ top: container.scrollTop + delta, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   return (
@@ -349,6 +325,7 @@ export function AnchorTabs({
       <div
         ref={listRef}
         role="tablist"
+        onKeyDown={(event) => moveChoice(event, "[data-tab-index]")}
         className={cn("relative flex w-max min-w-full items-stretch gap-8", centered && "justify-center")}
       >
         {items.map((item, index) => {
@@ -365,30 +342,16 @@ export function AnchorTabs({
                 "relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] outline-none transition-colors duration-150 focus-visible:bg-muted focus-visible:text-foreground",
                 size === "sm" ? "py-2 text-sm" : "py-3 text-sm",
                 selected
-                  ? "font-medium text-foreground"
+                  ? "font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
               onClick={() => jump(item.key)}
-              onKeyDown={(event) => focusSibling(event, (next) => {
-                jump(items[next].key);
-                listRef.current?.querySelector<HTMLElement>(`[data-tab-index="${next}"]`)?.focus({ preventScroll: true });
-              }, items.length, index)}
             >
               {item.label}
             </button>
           );
         })}
-        {ink ? (
-          <span
-            aria-hidden="true"
-            className="absolute bottom-0 h-0.5 origin-left rounded-full bg-foreground transition-transform duration-[var(--motion-base)] ease-[var(--motion-spring)] motion-reduce:transition-none"
-            style={{
-              left: 0,
-              width: 1,
-              transform: `translateX(${ink.left}px) scaleX(${ink.width})`,
-            }}
-          />
-        ) : null}
+        <span aria-hidden="true" className="tier0-track-line" />
       </div>
     </div>
   );

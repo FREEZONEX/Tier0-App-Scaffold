@@ -34,6 +34,8 @@ export interface SearchPanelProps {
   /** Use narrower field widths in picker dialogs. */
   compact?: boolean;
   loading?: boolean;
+  /** Use outline when the page already has a primary task. */
+  queryVariant?: "primary" | "outline";
   className?: string;
 }
 
@@ -167,6 +169,7 @@ export function SearchPanel({
   collapsedCount = 3,
   compact = false,
   loading = false,
+  queryVariant = "primary",
   className,
 }: SearchPanelProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -207,7 +210,7 @@ export function SearchPanel({
           <div
             key={`${field.code}:${resetToken}`}
             className={cn(
-              "flex max-w-full min-w-0 items-center gap-2",
+              "flex max-w-full min-w-0 items-center gap-2 @max-sm/search:w-full",
               searchControlKind(field) === "date-range"
                 ? "w-[21rem]"
                 : compact ? "w-60" : "w-64",
@@ -226,8 +229,8 @@ export function SearchPanel({
             </div>
           </div>
         ))}
-        <div className="ml-auto flex items-center justify-end gap-2">
-          <Button variant="primary" icon={<Search />} loading={loading} onClick={runSearch}>查询</Button>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+          <Button variant={queryVariant} icon={<Search />} loading={loading} onClick={runSearch}>查询</Button>
           <Button variant="outline" onClick={() => {
             setResetToken((token) => token + 1);
             onReset();
