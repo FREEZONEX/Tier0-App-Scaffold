@@ -5,7 +5,7 @@
   "type": "module",
   "tier0Scaffold": {
     "version": 64,
-    "ref": "7d43ad9"
+    "ref": "8e4530c"
   },
   "engines": {
     "node": ">=22.12.0"
