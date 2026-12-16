@@ -71,8 +71,10 @@ export function EquipmentMap({
     <div
       {...sourceProps(rest)}
       data-appearance={appearance}
-      className="tier0-map relative overflow-hidden rounded-xl border bg-card shadow-card"
+      className="tier0-map relative w-full min-w-0 overflow-hidden rounded-xl border bg-card shadow-card"
     >
+      {/* Reserve the unzoomed plane even outside EquipmentBoard. */}
+      {appearance && <div aria-hidden="true" className="pointer-events-none w-full" style={{ aspectRatio: aspect }} />}
       <div
         id={viewportId}
         className="tier0-map-view"
@@ -105,7 +107,10 @@ export function EquipmentMap({
           className="tier0-map-plane"
           data-projected={typeof background === "function" || undefined}
           style={{
-            width: scale * 100 + "%",
+            // Fit both axes at 100%. Only this plane grows when zoomed.
+            width: appearance
+              ? `calc(min(100cqw, 100cqh * ${aspect}) * ${scale})`
+              : scale * 100 + "%",
             aspectRatio: aspect,
             minWidth: `calc(var(--map-min-width, 610px) * ${scale})`,
           }}

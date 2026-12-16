@@ -232,12 +232,13 @@ export function Shell({
   user?: AppUser | null;
   children?: ReactNode;
   sidebarOnly?: boolean;
+  /** Sidebar by default. Use top for an explicit flat top bar, auto for up to three links. */
   navigation?: NavigationMode;
   density?: WorkspaceDensity | "auto";
   brandIcon?: string;
   /** Utilities for the top bar or rail, e.g. station selector. */
   headerActions?: ReactNode;
-  /** Content in the account dialog. User and role display still come from the visitor. */
+  /** Content in the anchored account panel. User and role display still come from the visitor. */
   accountDetails?: ReactNode;
   accountMenu?: { label: string; items: DropdownMenuProps["items"] };
   name?: string;
@@ -395,10 +396,11 @@ export function Shell({
     );
   }
 
-  function account(isCollapsed: boolean) {
+  function account(isCollapsed: boolean, inHeader = false) {
     const actions = getEffectiveActions(assignedRoles);
     return (
       <AccountSummary name={user?.displayName ?? uiText("loading")} avatar={user?.avatarUrl}
+        placement={inHeader ? "bottom-end" : undefined}
         menu={accountMenu} compact={isCollapsed} role={roleLabel} title={uiText("roleDetails")}>
         {accountDetails ?? (
           <>
@@ -695,7 +697,7 @@ export function Shell({
         {renderSidebar({ isCollapsed: collapsed, showCollapseControl: true })}
       </div>}
       {top && (
-        <WorkspaceHeader name={name} brandIcon={APP_ICON} account={account(false)} actions={headerActions} onMenu={() => setMobileOpen(true)}>
+        <WorkspaceHeader name={name} brandIcon={APP_ICON} account={account(false, true)} actions={headerActions} onMenu={() => setMobileOpen(true)}>
           {sidebarModules.map(item => renderChildLink(item, () => setMobileOpen(false), false, true))}
         </WorkspaceHeader>
       )}

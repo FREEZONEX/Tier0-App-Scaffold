@@ -37,8 +37,8 @@ export function ShipmentIntake() {
   }
 
   return <ResponsivePage className="@container">
-    <PageHeader title="装运交接登记" context={records.length ? "待核对 " + records.filter(row => !row.checked).length + " 单" : undefined} />
-    <ShipmentRegister records={records} onCreate={()=>edit(null)} onEdit={edit} onInspect={setDetail}
+    <PageHeader title="装运交接登记" actions={<Button onClick={() => edit(null)}><Plus/>新建交接单</Button>} context={records.length ? "待核对 " + records.filter(row => !row.checked).length + " 单" : undefined} />
+    <ShipmentRegister records={records} onEdit={edit} onInspect={setDetail}
       onCheck={record=>{if(store({...record, checked:true})) toast.success("交接单已核对");}}/>
     <FormDialog title={editing ? "编辑交接单" : "新建交接单"} size="lg" open={open} onOpenChange={setOpen}
       submitLabel={editing ? "保存修改" : "登记交接"} cancelLabel="取消"

@@ -27,7 +27,7 @@ export interface PageToolbarProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Search, filters, and view controls. */
   children?: ReactNode;
-  /** Create/export/bulk actions; wraps below filters when space is tight. */
+  /** Table actions such as export. Put page-level creation in PageHeader.actions. */
   actions?: ReactNode;
 }
 
@@ -52,12 +52,12 @@ export function PageToolbar({
       {...props}
     >
       {children && (
-        <div className="flex min-w-0 max-w-full flex-1 flex-wrap items-center gap-2 sm:basis-56">
+        <div className="tier0-filter-row flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-56">
           {children}
         </div>
       )}
       {actions && (
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end [&>*]:max-w-full">
+        <div className="ml-auto flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto [&>*]:max-w-full">
           {actions}
         </div>
       )}

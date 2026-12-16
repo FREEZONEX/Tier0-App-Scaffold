@@ -10,6 +10,7 @@ import { sourceProps } from "@/lib/source-location";
 export interface PageContainerProps {
   /** Page title shown above the content card. */
   title: ReactNode;
+  context?: ReactNode;
   /** Right side of the title row: page-level links such as 「移动端卡片」「自定义事件」. */
   extra?: ReactNode;
   /** Parent level for pages below a navigation entry. */
@@ -21,7 +22,7 @@ export interface PageContainerProps {
 }
 
 /** List page frame. Let the title and actions wrap independently on narrow screens. */
-export function PageContainer({ title, extra, back, children, fill = false, className, ...rest }: PageContainerProps) {
+export function PageContainer({ title, context, extra, back, children, fill = false, className, ...rest }: PageContainerProps) {
   return (
     <ResponsivePage
       {...sourceProps(rest)}
@@ -29,6 +30,7 @@ export function PageContainer({ title, extra, back, children, fill = false, clas
     >
       <PageHeader
         title={title}
+        context={context}
         actions={extra}
         back={back}
         className="min-h-9"

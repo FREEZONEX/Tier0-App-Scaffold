@@ -164,7 +164,7 @@
   /* Field focus uses the interaction hue in both themes. */
   --tier0-selection-border: #83ce0b;
   --tier0-hover-border: color-mix(in srgb, var(--foreground) 21%, var(--border));
-  --tier0-selection-bg: var(--sidebar-selected);
+  --tier0-selection-bg: #eeeeee;
   --tier0-field-focus: #a5df21;
   --tier0-field-halo: rgb(178 237 29 / 26%);
   --ring: var(--progress-fill);
@@ -177,13 +177,13 @@
   --surface-inset: #ffffff;
 
   /* Shared navigation surfaces. */
-  --sidebar: var(--card);
+  --sidebar: #fafafa;
   --sidebar-foreground: var(--foreground);
-  --sidebar-border: var(--border);
+  --sidebar-border: #e5e5e5;
   --sidebar-primary: var(--tier0-cta);
   --sidebar-primary-foreground: var(--tier0-cta-foreground);
-  --sidebar-accent: var(--muted);
-  --sidebar-selected: #eeeeee;
+  --sidebar-accent: #f6f6f6;
+  --sidebar-selected: #f4f4f5;
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-ring: var(--tier0-highlight);
   /* Keep equal RGB channels on the workspace, diagram surfaces and shadows. */
@@ -220,13 +220,12 @@
   --state-paused-wash: color-mix(in srgb, var(--state-paused-bg) 40%, var(--tier0-bg-color));
   --state-error-wash: color-mix(in srgb, var(--state-error-bg) 40%, var(--tier0-bg-color));
   --state-info-wash: color-mix(in srgb, var(--state-info-bg) 40%, var(--tier0-bg-color));
-  /* Semantic-tone KPI icons + chip emphasis. Default StatCard icons are
-     muted gray with no fill. */
-  --kpi-icon-bg: var(--state-running-bg);
-  --kpi-icon: var(--tier0-brand);
-  --kpi-emphasis-bg: var(--kpi-icon-bg);
+  /* Neutral defaults for ordinary readings. Emphasis is opt-in. */
+  --kpi-icon-bg: var(--muted);
+  --kpi-icon: var(--muted-foreground);
+  --kpi-emphasis-bg: var(--state-running-bg);
   --kpi-emphasis-border: var(--state-running-border);
-  --kpi-emphasis-icon: var(--kpi-icon-bg);
+  --kpi-emphasis-icon: var(--kpi-emphasis-bg);
 
   /* Use the same status semantics in the timeline, badges and task queue. */
   --gantt-planned-fg: var(--state-info-fg);
@@ -777,11 +776,15 @@ body {
     border-bottom: 1px solid var(--border);
   }
 
-  table thead th { color: var(--muted-foreground); }
+  table thead th {
+    color: var(--muted-foreground);
+    background-color: var(--muted);
+    border-block: 1px solid var(--border);
+  }
   table tbody th[scope="row"] { font-size: inherit; font-weight: 500; }
 
   table thead {
-    background-color: var(--workspace);
+    background-color: var(--muted);
   }
 
   table td {
@@ -1448,6 +1451,17 @@ body {
 /* Enabled surfaces remain white. Gray is reserved for disabled controls; enabled text entry is white. */
 select:not(:disabled),[role="listbox"]:not([aria-disabled="true"]),[role="menu"]:not([aria-disabled="true"]),[role="combobox"]:not(input):not([aria-disabled="true"]){background-color:var(--card)!important}
 button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control]),textarea:disabled,select:disabled,[role="button"][aria-disabled="true"],.tier0-control-disabled{background-color:var(--tier0-disabled-bg)!important;color:var(--tier0-disabled-text)!important;border-color:var(--tier0-disabled-border)!important;opacity:1!important;box-shadow:none!important;cursor:not-allowed}
+/* Keep default full-width form fields compact in filter rows only.
+   Explicit widths and grouped controls retain their own layout. */
+@layer components {
+  .tier0-filter-row > * { max-width: 100%; }
+  .tier0-filter-row > .tier0-control-frame.w-full { flex-basis: 12rem; }
+  .tier0-filter-row > .tier0-text-field.w-full { flex-basis: 18rem; }
+  @media (max-width: 639px) {
+    .tier0-filter-row > .tier0-control-frame.w-full { flex-grow: 1; }
+  }
+}
+
 .tier0-text-field:not(.tier0-control-disabled){background-color:var(--tier0-input-bg)}
 .tier0-text-field:focus-within:not(.tier0-control-disabled){background-color:var(--card)}
 
@@ -1758,7 +1772,7 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
 .dark {
   --tier0-selection-border: var(--tier0-highlight);
   --tier0-hover-border: color-mix(in srgb, var(--foreground) 21%, var(--border));
-  --tier0-selection-bg: var(--sidebar-selected);
+  --tier0-selection-bg: color-mix(in srgb, var(--foreground) 6%, var(--card));
   --tier0-field-focus: #b8ed45;
   --tier0-field-halo: rgb(178 237 29 / 20%);
   --tier0-focus-ring: 0 0 0 3px var(--tier0-field-halo);
@@ -1824,11 +1838,11 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
   --popover-foreground: #f5f5f5;
   --surface-raised: #1b1b1b;
   --surface-inset: #121212;
-  --sidebar: var(--card);
+  --sidebar: #181818;
   --sidebar-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-accent: var(--muted);
-  --sidebar-selected: color-mix(in srgb, var(--foreground) 6%, var(--card));
+  --sidebar-border: #343434;
+  --sidebar-accent: #292929;
+  --sidebar-selected: #383838;
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-primary: var(--tier0-cta);
   --sidebar-primary-foreground: var(--tier0-cta-foreground);
@@ -1838,11 +1852,11 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
   --secondary-foreground: #d5d5d5;
   --primary: var(--tier0-primary);
   --primary-foreground: var(--tier0-on-primary);
-  --kpi-icon-bg: var(--state-running-bg);
-  --kpi-icon: var(--tier0-brand);
-  --kpi-emphasis-bg: var(--kpi-icon-bg);
+  --kpi-icon-bg: var(--muted);
+  --kpi-icon: var(--muted-foreground);
+  --kpi-emphasis-bg: var(--state-running-bg);
   --kpi-emphasis-border: var(--state-running-border);
-  --kpi-emphasis-icon: var(--kpi-icon-bg);
+  --kpi-emphasis-icon: var(--kpi-emphasis-bg);
   --tier0-row-stripe: color-mix(in srgb, var(--foreground) 3%, var(--card));
   --tier0-shadow-card: var(--shadow-sm);
   --tier0-scrim: rgb(0 0 0 / 55%);
@@ -1957,7 +1971,7 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
 
 /* Plain metric icons share a neutral surface. Chart series and operational states keep their own colors. */
 [data-slot="stat-card"][data-tone="default"] {
-  --kpi-wash: var(--muted);
+  --kpi-wash: var(--kpi-icon-bg);
   --kpi-icon: var(--muted-foreground);
 }
 [data-slot="stat-card"][data-accent="brand"] { --metric-ink: var(--progress-fill); }
@@ -1978,7 +1992,7 @@ button:disabled:not([data-bare-control]),input:disabled:not([data-bare-control])
 [data-slot="stat-card"][data-surface="muted"] {
   background-color: var(--workspace);
 }
-button[data-slot="stat-card"][aria-pressed="true"] { background-color: var(--sidebar-selected); }
+button[data-slot="stat-card"][aria-pressed="true"] { background-color: var(--tier0-selection-bg); }
 
 /* The complete geometry must be readable on first paint. Only soften the ink. */
 @media (prefers-reduced-motion: no-preference) {
@@ -2052,26 +2066,18 @@ button[data-slot="stat-card"][aria-pressed="true"] { background-color: var(--sid
 .monitor-kpi-tile, .monitor-panel {
   border-radius: var(--tier0-panel-radius) !important;
 }
-/* Keep rail and drawer colors local. Other selections share the root tokens. */
-.tier0-sidebar-rail {
-  --sidebar: #fafafa;
-  --sidebar-border: #e5e5e5;
-  --sidebar-accent: #f6f6f6;
-  --sidebar-selected: #f4f4f5;
+/* Share navigation colors across the rail, drawer and top links. Other selections share the root tokens. */
+:is(.tier0-sidebar-rail, .tier0-top-nav) {
   --muted: var(--sidebar-accent);
   --muted-foreground: #6b6b6b;
   --sidebar-current-icon: var(--muted-foreground);
 }
-.dark .tier0-sidebar-rail {
-  --sidebar: #181818;
-  --sidebar-border: #343434;
-  --sidebar-accent: #292929;
-  --sidebar-selected: #383838;
+.dark :is(.tier0-sidebar-rail, .tier0-top-nav) {
   --muted-foreground: #bfbfbf;
   --sidebar-current-icon: var(--tier0-highlight);
 }
 @media (hover: hover) {
-  .tier0-sidebar-rail .tier0-nav-link:not([aria-disabled="true"], [aria-current="page"], [data-active-branch="true"]):hover {
+  :is(.tier0-sidebar-rail, .tier0-top-nav) .tier0-nav-link:not([aria-disabled="true"], [aria-current="page"], [data-active-branch="true"]):hover {
     background-color: var(--sidebar-accent);
     color: var(--sidebar-foreground);
   }
@@ -2083,11 +2089,8 @@ button[data-slot="stat-card"][aria-pressed="true"] { background-color: var(--sid
   font-weight: 600;
 }
 .tier0-nav-link:is([aria-current="page"], [data-active-branch="true"]) > svg { color: inherit; }
-.tier0-sidebar-rail .tier0-nav-link:is([aria-current="page"], [data-active-branch="true"]) > svg:first-child {
+:is(.tier0-sidebar-rail, .tier0-top-nav) .tier0-nav-link:is([aria-current="page"], [data-active-branch="true"]) > svg:first-child {
   color: var(--sidebar-current-icon);
-}
-.tier0-nav-link.tier0-top-link:is([aria-current="page"], [data-active-branch="true"]) {
-  font-weight: 500;
 }
 .tier0-back {
   min-height: max(var(--tier0-target, 32px), var(--tier0-control-height-md));
@@ -2120,7 +2123,7 @@ button[data-slot="stat-card"][aria-pressed="true"] { background-color: var(--sid
   gap: clamp(6px, 1.2vh, 24px) 12px;
   overflow-wrap: anywhere;
   background-color: var(--card);
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border);
 }
 .monitor-embedded .monitor-row[data-tone="alarm"] { background: var(--state-error-wash); border-color: var(--state-error-border); }
 .monitor-embedded .monitor-row[data-tone="warn"] { background: var(--state-paused-wash); border-color: var(--state-paused-border); }
@@ -2198,7 +2201,7 @@ button[data-switch-item]:focus-visible {
 .tier0-task-table { position: relative; container: task / inline-size; }
 @container task (max-width: 51rem) {
   .tier0-task-table thead { @apply sr-only; }
-  .tier0-task-table :is(table, tbody) { display: block; }
+  .tier0-task-table :is(table, tbody) { display: block; min-width: 0; width: 100%; }
   .tier0-task-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2207,7 +2210,7 @@ button[data-switch-item]:focus-visible {
     padding: 16px;
     border-top: 1px solid var(--tier0-border-secondary);
   }
-  .tier0-task-table tbody td {
+  .tier0-task-table tbody :is(td, th[scope="row"]) {
     padding: 0;
     border: 0;
     min-width: 0;
@@ -2229,6 +2232,7 @@ button[data-switch-item]:focus-visible {
     font-size: var(--text-sm);
     flex: none;
   }
+  .tier0-task-table td:last-child > :is(div, span):has(button) { flex-wrap: wrap; max-width: 100%; }
   .tier0-task-table td:last-child { grid-column: 1 / -1; text-align: right; }
 }
 @container task (min-width: 34rem) and (max-width: 51rem) {
@@ -2237,7 +2241,7 @@ button[data-switch-item]:focus-visible {
     column-gap: 32px;
   }
   .tier0-task-table tbody td:nth-child(2) { text-align: right; }
-  .tier0-task-table td[data-label] { grid-column: auto; }
+  .tier0-task-table td[data-label]:not(:last-child) { grid-column: auto; }
 }
 
 @media (min-width: 640px) and (pointer: fine) {
@@ -2649,7 +2653,24 @@ nav.bg-sidebar :is(a, button), [role="option"],
   background: radial-gradient(ellipse at 46% 30%, var(--model-light), var(--model-canvas) 94%);
 }
 .tier0-model-scene { filter: drop-shadow(0 7px 6px rgb(0 0 0 / .14)); }
-.tier0-map[data-appearance] { --map-min-width: 0px; }
+/* Respect a bounded parent. In flow, keep the controls within a short screen. */
+.tier0-map[data-appearance] {
+  --map-min-width: 0px;
+  min-height: 0;
+  max-height: 100%;
+}
+.tier0-map[data-appearance] > [aria-hidden="true"] {
+  min-height: 280px;
+  max-height: max(280px, calc(100dvh - 12rem));
+}
+@media (max-height: 500px) {
+  .tier0-map[data-appearance] > [aria-hidden="true"] {
+    min-height: 0;
+    max-height: max(144px, calc(100dvh - 13rem));
+  }
+}
+.tier0-map[data-appearance] > .tier0-map-view { container-type: size; }
+.tier0-map[data-appearance] .tier0-map-plane { margin-inline: auto; }
 .tier0-pin-compact { display: none; }
 .tier0-map[data-appearance="wireframe"] { background: var(--ax-canvas); }
 .tier0-map[data-appearance] .tier0-map-pin {
@@ -2684,7 +2705,7 @@ nav.bg-sidebar :is(a, button), [role="option"],
 .tier0-map[data-appearance] [data-tone="error"] .tier0-map-tag i { background: #d92f29; }
 .tier0-map[data-appearance] [data-tone="paused"] .tier0-map-tag i { background: #d07200; }
 @container equipment (width < 32rem) {
-  .tier0-map[data-appearance] { min-height: max(265px, 65cqi + 48px); }
+  .tier0-map[data-appearance] > [aria-hidden="true"] { min-height: max(265px, 65cqi + 48px); }
   .tier0-map > .tier0-map-tools { bottom: 6px; right: 6px; }
 }
 @container (width < 495px) {
@@ -2724,7 +2745,7 @@ nav.bg-sidebar :is(a, button), [role="option"],
 .tier0-view-toggle > .tier0-track-fill {
   inset-block: 0;
   border-radius: 0;
-  background: var(--sidebar-selected);
+  background: var(--tier0-selection-bg);
   box-shadow: none;
 }
 [data-track-wrap] > .tier0-track-fill {
@@ -2757,6 +2778,27 @@ nav.bg-sidebar :is(a, button), [role="option"],
 [data-slot="card-header"] > [data-slot="card-action"] {
   margin-inline-start: auto;
   row-gap: 6px;
+}
+/* Quiet navigation and secondary commands only. Preserve primary, danger and selection. */
+:is([data-slot="card-action"], [data-slot="page-action"])
+  :is([data-slot="button"]:is([data-variant="outline"], [data-variant="ghost"], [data-variant="link"], [data-variant="secondary"]),
+      [data-slot="text-button"]:is([data-tone="primary"], [data-tone="default"])):not([aria-pressed]):not(:disabled),
+[data-slot="card-action"] > :is(a, button:not([data-slot])):not([aria-pressed]):not(:disabled) {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  &:is(:hover, :focus-visible) { color: var(--foreground); }
+}
+
+/* Keep small readings and their status together even inside a narrow column. */
+@layer components {
+  :where(td, th) :where(.flex, .inline-flex):has(> [role="progressbar"]):has(> [data-slot="status-badge"]) {
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  :where(td, th) > [role="progressbar"] + [data-slot="status-badge"] {
+    margin-inline-start: .5rem;
+  }
 }
 [data-slot="card-title"] { text-wrap: pretty; }
 [data-slot="card-content"] :where(dl, [role="table"], table) {

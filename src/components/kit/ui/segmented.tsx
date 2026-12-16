@@ -59,12 +59,13 @@ export function Segmented<V extends string | number = string | number>({
     <div
       {...sourceProps(rest)}
       ref={trackRef}
+      data-track-wrap=""
       role="radiogroup"
       onKeyDown={(event) => moveChoice(event, "[data-segment-index]")}
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
       className={cn(
-        "tier0-track relative inline-flex max-w-full items-stretch gap-0.5 rounded-[4px] border border-border bg-muted/60 p-0.5 scrollbar-none overflow-x-auto",
+        "tier0-track relative inline-flex min-w-0 max-w-full flex-wrap items-stretch gap-0.5 rounded-[4px] border border-border bg-muted/60 p-0.5",
         CONTROL_HEIGHT[size],
         block ? "flex w-full" : "w-fit",
         disabled && "pointer-events-none opacity-50",
@@ -86,9 +87,10 @@ export function Segmented<V extends string | number = string | number>({
             disabled={isDisabled}
             tabIndex={!isDisabled && index === focusIndex ? 0 : -1}
             className={cn(
-              "relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] transition-colors outline-none focus-visible:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+              "relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 max-w-full whitespace-normal [overflow-wrap:anywhere] rounded-[4px] transition-colors outline-none focus-visible:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               ITEM_STYLE[size],
-              block ? "flex-1" : "shrink-0",
+              "min-h-[calc(var(--tier0-control-height-sm)-6px)]",
+              block ? "flex-1 basis-auto" : "shrink-0",
               isSelected ? "font-semibold text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
               isDisabled && "pointer-events-none opacity-50",
             )}

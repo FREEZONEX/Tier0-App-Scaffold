@@ -203,9 +203,9 @@ export function filterVisibleModules(
 
 export type NavigationMode = "auto" | "sidebar" | "top";
 
-/** Only opt short, flat workspaces into the top row. Count visible links after filtering. */
+/** Auto counts visible links. An explicit top bar can wrap any flat list. */
 export function usesTopNavigation(modules: readonly NavModule[], mode: NavigationMode = "sidebar") {
-  return mode !== "sidebar" && modules.length > 0 && modules.length <= 3 &&
+  return modules.length > 0 && (mode === "top" || (mode === "auto" && modules.length <= 3)) &&
     modules.every(item => item.href && !item.children?.length);
 }
 

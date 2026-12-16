@@ -82,7 +82,7 @@ export function WorkspaceHeader({
           ref={links}
           aria-label={name}
           className={cn(
-            "flex w-max items-center gap-1",
+            "tier0-top-nav flex w-max items-center gap-1",
             menu ? "invisible fixed" : "relative",
             layout === "inline" ? "col-start-2 row-start-1" : "col-span-full row-start-2 pb-2",
           )}

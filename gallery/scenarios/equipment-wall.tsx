@@ -4,8 +4,8 @@ import { Activity, ImagePlus, RotateCcw, Box, Layers, LayoutGrid } from "lucide-
 import { toast } from "sonner";
 import { MonitorLayout } from "@/components/layouts/MonitorLayout";
 import { EquipmentBoard } from "@/components/ui/equipment-board";
-import { FactoryFloor, positionOf } from "./factory-floor";
-import { Button, Card, ViewToggle, EquipmentMap, StatusBadge } from "@/components/ui";
+import { SmtEquipmentMap } from "@/components/visualization/smt-equipment-map";
+import { Button, Card, ViewToggle, StatusBadge } from "@/components/ui";
 import { PeriodTrend } from "@/components/charts/period-trend";
 import { Segmented } from "@/components/kit/ui/segmented";
 import { EquipmentMedia, type EquipmentSource } from "@/components/kit/ui/equipment-media";
@@ -31,7 +31,7 @@ const stations = [
     name: "高速贴片机",
     line: "SMT-03",
     position: "贴装位",
-    image: parts.placement,
+    bay: 3, kind: "placement", image: parts.placement,
     status: "停机",
     tone: "error",
     metric: "吸嘴真空度",
@@ -45,7 +45,7 @@ const stations = [
     name: "锡膏印刷机",
     line: "SMT-06",
     position: "印刷位",
-    image: parts.printer,
+    bay: 1, kind: "printer", image: parts.printer,
     status: "换线",
     tone: "paused",
     metric: "印刷速度",
@@ -59,7 +59,7 @@ const stations = [
     name: "回流焊炉",
     line: "SMT-01",
     position: "焊接位",
-    image: parts.oven,
+    bay: 4, kind: "oven", image: parts.oven,
     status: "运行",
     tone: "running",
     metric: "第 8 温区",
@@ -71,7 +71,7 @@ const stations = [
     name: "AOI 检测机",
     line: "SMT-02",
     position: "炉后检测",
-    image: parts.aoi,
+    bay: 5, kind: "aoi", image: parts.aoi,
     status: "运行",
     tone: "running",
     metric: "检测节拍",
@@ -83,7 +83,7 @@ const stations = [
     name: "自动上板机",
     line: "SMT-04",
     position: "上板位",
-    image: parts.loader,
+    bay: 0, kind: "loader", image: parts.loader,
     status: "运行",
     tone: "running",
     metric: "剩余板数",
@@ -95,7 +95,7 @@ const stations = [
     name: "SPI 检测机",
     line: "SMT-05",
     position: "印后检测",
-    image: parts.spi,
+    bay: 2, kind: "spi", image: parts.spi,
     status: "运行",
     tone: "running",
     metric: "锡膏厚度",
@@ -291,15 +291,11 @@ export function Wall({
           items={items}
           overview={
             view !== "cards" ? (
-              <EquipmentMap
+              <SmtEquipmentMap
                 label="一车间设备布局示意"
                 appearance={view === "wireframe" ? "wireframe" : "model"}
-                background={(id) => (
-                  <FactoryFloor selectedId={id} visible={visible} wireframe={view === "wireframe"} />
-                )}
                 items={items.map((item) => ({
                   ...item,
-                  ...positionOf(item.id),
                   tag: item.line,
                   compactTag: item.id,
                 }))}

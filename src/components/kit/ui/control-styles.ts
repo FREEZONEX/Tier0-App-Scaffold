@@ -63,7 +63,7 @@ export function controlFrameClass({
   fixedHeight = false,
 }: ControlFrameOptions = {}): string {
   return cn(
-    "relative flex w-full min-w-0 items-center border bg-transparent text-foreground outline-none transition-[color,background-color,border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
+    "tier0-control-frame relative flex w-full min-w-0 items-center border bg-transparent text-foreground outline-none transition-[color,background-color,border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
     fixedHeight ? CONTROL_FIXED_HEIGHT[size] : CONTROL_HEIGHT[size],
     CONTROL_TEXT[size],
     CONTROL_RADIUS[size],

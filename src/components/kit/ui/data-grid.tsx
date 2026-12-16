@@ -199,7 +199,7 @@ interface DisplayRow<Row> {
 }
 
 const BORDER = "border-[var(--tier0-border-secondary)]";
-const HEADER_BG = "bg-[color-mix(in_srgb,var(--card)_42%,var(--muted))]";
+const HEADER_BG = "bg-muted";
 
 interface LayoutCell<Row> {
   kind: "selection" | "index" | "data" | "filler";

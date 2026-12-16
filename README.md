@@ -300,9 +300,8 @@ handler reads `params.id` from the first argument.
 
 ## Add a New Page
 
-Start with [OneShot UI](docs/oneshot-ui.md). It pairs the business scenarios
-in the [component portal](gallery/README.md) with one-sentence requirements.
-Use the shared workspace defaults and choose the composition for the task.
+See [UI guidance](docs/ui-rules.md) and the [component portal](gallery/README.md).
+Choose the composition for the task.
 The examples below assume the app supplies its own business components.
 
 Workspace pages belong under `_app`. Register entry points in
@@ -538,7 +537,7 @@ work, agents follow this order:
 2. **Auth Config** (`permissions.ts`)
 3. **Services** (`src/services/**`, data access through `@/lib/data`)
 4. **Server Routes / API** (`src/routes/api/**`)
-5. **Frontend** ([OneShot UI](docs/oneshot-ui.md) for every surface, including `_app`, `station`, `review`, `monitor` and custom layouts)
+5. **Frontend** ([UI guidance](docs/ui-rules.md) for every surface, including `_app`, `station`, `review`, `monitor` and custom layouts)
 6. **Build** (`npm run build`)
 
 On an existing project, respond directly to the requested change instead of

@@ -114,7 +114,7 @@ export function Card({
           {actions && (
             <div
               data-slot="card-action"
-              className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>*]:max-w-full"
+              className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 [&>*]:max-w-full"
             >
               {actions}
             </div>

@@ -115,6 +115,7 @@ export const TextButton = forwardRef<HTMLButtonElement, TextButtonProps>(
         type="button"
         ref={ref}
         data-slot="text-button"
+        data-tone={tone}
         disabled={disabled}
         className={cn(
           "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] select-none outline-none pointer-coarse:min-h-11",

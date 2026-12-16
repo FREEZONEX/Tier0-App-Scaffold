@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Tier0-design-system
-description: "A readable enterprise product design system for Tier0: calm operational surfaces, signal-green primary actions, a theme-aware application sidebar with neutral selected fills, white KPI cards (semantic pastel only when a card maps 1:1 to a status/tag), and density chosen by layout (workspace / station / review / monitor). Management workspaces are product-focused; station, review, and monitor keep purpose-built density and chrome."
+description: "A readable enterprise product design system for Tier0: calm operational surfaces, signal-green primary actions, a theme-aware application sidebar with neutral selected fills, white KPI cards with neutral icon tiles and optional status accents, and density chosen by layout (workspace / station / review / monitor). Management workspaces are product-focused; station, review, and monitor keep purpose-built density and chrome."
 
 colors:
   primary: "var(--tier0-primary)"
@@ -131,7 +131,7 @@ spacing:
 # - identifiers (doc/lot/location codes) render in font-mono
 # - highlight lime is a fill / ring / primary-button color; text accents use brand (≥4.5:1)
 # - status = StatusBadge; card accent bar is for a single status object, not a list shell
-# - KPI cards stay white with a muted gray icon (no fill); a 1:1 status/tag card uses that family's pastel + main-color icon
+# - KPI cards stay white. Use a neutral icon tile by default and tint the icon tile for an explicit status tone.
 # - exception rows use a left bar (red / amber / graphite) without a nested ring
 # - routine work cards stay white
 # - StatCard: tabular number, optional icon, measured history and comparison
@@ -344,7 +344,7 @@ content groups in other compositions.
 
 ### Navigation and cards
 
-Use the sidebar for multi-module work, grouped navigation and more than three visible links. A short workflow with up to three related views may use top navigation. Make space for the rail before deciding how many cards or task columns fit. A featured reading can emphasize its label or chart. Keep ordinary metric icons on matching neutral tiles. Preserve the existing corner radii and keep the target and unit available beside progress when they affect the decision.
+Default to the sidebar for multi-module work or more than three visible links. Keep grouped navigation in the sidebar. Use Shell navigation="auto" for a lightweight workflow with up to three visible links. An explicit navigation="top" supports any flat list in the same Shell. Make space for the rail before deciding how many cards or task columns fit. A featured reading can emphasize its label or chart. Keep ordinary metric icons on matching neutral tiles. Preserve the existing corner radii and keep the target and unit available beside progress when they affect the decision.
 
 ### Workbench hierarchy
 
@@ -356,8 +356,8 @@ monitor can lead with the equipment map. These regions are optional.
 2. **Summary** — `StatCard` in `WorkbenchLayout` `metrics`. Default cards
    stay white; ordinary icons share a neutral tile and muted ink. When a
    card maps 1:1 to a status/tag below
-   (`error` / `paused` / `info` / `running`), use that family's pastel
-   wash and the family's main color on the icon — do not invent a
+   (`error` / `paused` / `info` / `running`), you can tint the icon tile with that family’s pastel
+   wash and use its main color on the icon — do not invent a
    rainbow cycle. The number is the largest type on the tile (32–36px,
    tabular, neutral ink). Period deltas render as a Tag beside the number:
    use green and red for directional changes and graphite for neutral values.
@@ -429,7 +429,7 @@ static-check and viewport-review boundaries in [docs/ui-rules.md](docs/ui-rules.
 
 ## 工作区信息层级
 
-首次生成和后续新增场景共用 [OneShot 首版标准](docs/oneshot-ui.md)。布局依任务选择，运行时组件与验收样例共用主题。
+布局依任务选择，运行时组件与验收样例共用主题。切换导航位置时保留内容区宽度策略、字号、间距和账户交互。
 
 - 同一页面保留一个主标题。地点、班次和批次放在标题旁。右侧保留主操作，筛选与导出靠近作用的表格。窄屏先显示对象、状态和可执行操作，比较图表排在后面。
 - 工作区沿用 `--workspace` 近白中性灰底（亮色 #fdfdfd），`--card` 承载输入、表格和面板。控件圆角 4px，分组面板圆角 8px。沿用各密度的控件高度。
@@ -458,7 +458,7 @@ wall screen) and the delivery checklist live in [docs/operator-ux.md](docs/opera
 
 - Body text, labels and enabled placeholders must have at least 4.5:1 contrast against their actual background in both themes. Test the composited color, including opacity. Enabled placeholders use `--tier0-text-placeholder` (`#707070` light / `#8e8e8e` dark).
 - Links and `TextButton` use readable `--tier0-brand` (`#2d7100` light / `#adf22f` dark). Do not use `#73b200` for text on light surfaces (2.6:1). Text-button hover adds underline only — no color shift. Do not use `TextButton` for card headers, banners, or repeating row actions — those are outline buttons.
-- Use the theme-aware `--ring` for keyboard focus. Buttons and tabs use a single outline. Text fields and pickers use the field-focus border at 85% and a 3px field-halo (26% lime in light mode, 20% in dark mode). Validation takes precedence. A 2px underline identifies the selected tab independently of focus.
+- Use the theme-aware `--ring` for keyboard focus. Buttons and tabs use a single outline. Text fields and pickers use the field-focus border at 85% and a 3px field-halo (26% lime in light mode, 20% in dark mode). Validation takes precedence. Only line-style content tabs use an underline. Shell links use the same neutral selection fill in both navigation positions.
 - Keep press feedback short. Use the shared sliding marker for single-choice groups. Honor reduced motion and expose actions on touch without requiring hover.
 - On phones and touch screens (`max-width: 639px`, `pointer: coarse`) keep body and input text at least 16px. A panel title defaults to 17px semibold and small actions use `--tier0-action-text-sm` (14px medium). Preserve 44px touch targets and 48px primary actions. Keep small action text independent of input sizing.
 - Use `SidebarRail` for the application sidebar, including the collapsed rail, mobile drawer and account strip. In light mode, use a #fafafa rail, #f4f4f5 selection, dark current label and neutral icons. Dark mode keeps the charcoal rail and lime current icon. Top navigation follows the workspace theme. Keep the current destination free of decorative stripes. Nested child links (only when a group of 3+ related destinations is justified) use a short, light vertical guide line instead of a second icon. Do not nest one or two items under a folder. The account strip role line is title case, not all caps.

@@ -9,31 +9,13 @@ Do not re-initialize the project.
 Build a usable industrial application, not a demo. Prefer a small number of
 complete workflows over a wide read-only shell.
 
-## OneShot UI
-
-Apply [the first-pass standard](docs/oneshot-ui.md) to every business surface
-by default, including secondary routes, new domains, forms and overlays.
-The user can describe the work in one sentence. Infer the operator, scope,
-evidence, next action and recovery path from that request and the project.
-Deliver a working first version in the same pass. Keep design decisions out
-of the UI. Verify the main task and the most likely interruption.
-
-Preserve the Tier0 neutral near-white workspace, white surfaces, quiet
-navigation, restrained lime accents, existing corner radii and focus states.
-Use the shared tokens in both themes. Choose the information hierarchy,
-density and visualization for the task. Use the gallery as a reference for
-quality. Adapt or replace its layout, chart type and component mix when
-another solution better supports the task.
-Keep peer icons neutral and reserve visual emphasis for meaningful data
-and actions. Gallery examples never supply app data.
-
 This file holds the rules that always apply. Task references live in `docs/`;
 read the named file **before** that kind of work:
 
 | Before you… | Read |
 |---|---|
 | declare/change collections, write services that touch records, add live updates, evolve a schema | `docs/app-data.md` |
-| build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/oneshot-ui.md`, `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md`（生成前勾选第四节走查） |
+| build or rework routes, pages, forms, dialogs, data loading, responsive layouts | `docs/ui-rules.md`, `docs/component-kit.md`, `docs/operator-ux.md`（生成前勾选第四节走查） |
 | register or change roles | `docs/role-registration.md` |
 | use the Tier0 SDK, notifications, MQTT, files, env vars, scaffold version | `docs/platform-integration.md` |
 | add AI features (LLM calls, chat, agent tools) | `docs/platform-integration.md` ("Calling the workspace LLM") |
@@ -403,7 +385,10 @@ Design around the user's task and device. The gallery, layout recipes and
 component examples are starting points. When a different arrangement makes
 the work clearer, reduces steps or keeps essential evidence in view, use it.
 You can reorder or omit sections, compose primitives directly, or build a
-purpose-specific component. Check the result against the actual workflow.
+purpose-specific component. Verify the main task and a likely interruption.
+When changing navigation, use the existing Shell's `navigation` prop. Keep
+the same workspace, page components and user state in both modes. The
+sidebar is the default. An explicit top bar supports flat navigation.
 
 Keep user-defined visual choices, the shared tokens in `DESIGN.md` and
 `src/styles/globals.css`, and consistent action semantics. Preserve accessible
@@ -424,6 +409,9 @@ See `docs/ui-rules.md` and `docs/component-kit.md` for the shipped toolkit.
   canvas; do not wrap it in a decorative `Card` / `PageCard`. Keep the single
   `page-shell` inset. Other compositions can reuse the same data and action
   behavior when they improve the task, for example a queue beside its evidence.
+  Put page-level creation at the right of the title (`onCreate` + `createLabel`
+  or `PageHeader.actions`). Keep quick filters together below the heading and
+  table commands next to the results. Wrap whole filters at narrow widths.
 - Print with `PrintSheet` (import it from `@/components/kit/ui/print-sheet`,
   not a kit barrel; A4, 12 mm margins, one page per record, nothing of the
   surrounding page) or, for template printing, `PrintDialog`; never write
@@ -457,7 +445,11 @@ See `docs/ui-rules.md` and `docs/component-kit.md` for the shipped toolkit.
   sidebar flat; use `children` only for 3+ related destinations in one
   business area. Assign every group and leaf a business-appropriate icon
   imported from `lucide-react`. Card header extras and row "处理" actions
-  use outline buttons, not green `TextButton`s.
+  use outline buttons, not green `TextButton`s. Keep header links muted and regular
+  until hover or keyboard focus. Use shaded table headers and space status
+  indicators with `gap-2`. For SMT equipment illustrations prefer the same
+  `SmtEquipmentMap` as the gallery (`@/components/visualization/smt-equipment-map`).
+  Match the neutral canvas, white metal and graphite details for custom models.
 - Interactive pages remain usable at 375px without page-level overflow; wide
   tables own their horizontal scroll region and search/filter controls have a
   bounded width. Check affected pages at a real 375px viewport when browser

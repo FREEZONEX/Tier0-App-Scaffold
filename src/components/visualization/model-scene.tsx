@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { isSafeFileUrl } from "@/components/kit/ui/file-utils";
 import { sourceProps } from "@/lib/source-location";
 
@@ -27,7 +28,7 @@ export function ModelScene({
 }: {
   width: number;
   height: number;
-  floor: string;
+  floor: string | ReactElement;
   models: readonly ModelPlacement[];
   selectedId?: string;
   /** Screen x/y increments for one unit of diagonal travel. */
@@ -41,7 +42,9 @@ export function ModelScene({
       className="tier0-model-scene size-full"
       aria-hidden="true"
     >
-      {isSafeFileUrl(floor) && <image width={width} height={height} href={floor} />}
+      {typeof floor === "string"
+        ? isSafeFileUrl(floor) && <image width={width} height={height} href={floor} />
+        : floor}
       {[...models]
         .sort((left, right) => left.y - right.y)
         .map((model) => {

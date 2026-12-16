@@ -26,7 +26,7 @@ export function PageHeader({ title, context, actions, back, className, ...rest }
         className,
       )}
     >
-      <div className="flex min-w-0 max-w-full items-center gap-3">
+      <div className={cn("flex min-w-0 max-w-full items-center gap-3", context && actions && !back && "max-sm:flex-[1_1_10rem]")}>
         {back ? <BackButton {...back} /> : null}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -42,7 +42,7 @@ export function PageHeader({ title, context, actions, back, className, ...rest }
         </div>
       </div>
       {actions && (
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:justify-end">{actions}</div>
+        <div data-slot="page-action" className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">{actions}</div>
       )}
     </div>
   );

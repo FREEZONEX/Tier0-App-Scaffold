@@ -31,7 +31,7 @@ import { ReviewLayout } from "../src/components/layouts/ReviewLayout";
 import { MonitorLayout } from "../src/components/layouts/MonitorLayout";
 import { StatCard } from "../src/components/ui/stat-card";
 import { MetricTarget } from "../src/components/ui/metric-history";
-import { resolveWorkspaceDensity, usesTopNavigation, workspaceDensityFor, type WorkspaceKind } from "../src/components/shell-modules";
+import { filterVisibleModules, resolveWorkspaceDensity, usesTopNavigation, workspaceDensityFor, type WorkspaceKind } from "../src/components/shell-modules";
 import { RecordDetails, RecordSummary } from "../src/components/ui/record-summary";
 import { OverlayHeader } from "../src/components/overlays/overlay-frame";
 import { LocaleContext } from "../src/lib/locale";
@@ -93,15 +93,27 @@ test("navigation and previews agree on task density while allowing deliberate ov
   assert.doesNotMatch(html, /--tier0-page-gap/);
 });
 
-test("rail is the default and groups or four visible links always keep it", () => {
+test("rail is the default, auto caps at three and explicit top supports flat groups of four", () => {
   const links = ["总览", "台账", "报表", "档案"].map((label, index) => ({key: String(index), label, href: "/" + index}));
   assert.equal(usesTopNavigation(links.slice(0, 2)), false);
   for (const mode of ["auto", "top"] as const) {
     assert.equal(usesTopNavigation([], mode), false);
     assert.equal(usesTopNavigation(links.slice(0, 3), mode), true);
-    assert.equal(usesTopNavigation(links, mode), false);
+    assert.equal(usesTopNavigation(links, mode), mode === "top");
     assert.equal(usesTopNavigation([{key: "group", label: "数据", children: links}], mode), false);
   }
+});
+
+test("automatic navigation counts authorized links and keeps visible groups in the rail", () => {
+  const links = ["overview", "orders", "plan", "settings"].map(key => ({
+    key, label: key, href: "/" + key,
+  }));
+  const visible = filterVisibleModules(links, []);
+  assert.deepEqual(visible.map(link => link.key), ["overview", "orders", "plan"]);
+  assert.equal(usesTopNavigation(visible, "auto"), true);
+  assert.equal(usesTopNavigation(visible), false);
+  const grouped = filterVisibleModules([{ key: "work", label: "工作", children: links }], []);
+  assert.equal(usesTopNavigation(grouped, "top"), false);
 });
 
 test("metrics use a corner icon by default and preserve a leading option", () => {
@@ -149,6 +161,7 @@ test("the equipment grid sits on the viewport and can be omitted for supplied ar
   );
   assert.match(render(), /class="tier0-map-view"[^>]*data-dot-grid="true"/);
   assert.doesNotMatch(render(false), /data-dot-grid/);
+  assert.match(render(), /tier0-map relative w-full min-w-0/);
 });
 
 test("field focus stays separate from error, warning and disabled states", () => {
@@ -212,6 +225,8 @@ test("single-choice filters skip disabled defaults and expose one focusable segm
   const chips = renderToStaticMarkup(<CapsuleGroup items={options} />);
   assert.match(chips, /aria-pressed="true"[^>]*><span[^>]*>运行中/);
   const segments = renderToStaticMarkup(<Segmented options={options} />);
+  assert.match(segments, /data-track-wrap/);
+  assert.match(segments, /flex-wrap/);
   assert.equal((segments.match(/tabindex="0"/gi) ?? []).length, 1);
   assert.match(segments, /aria-checked="true"[^>]*>运行中/);
 });
@@ -400,4 +415,14 @@ test("trend summaries ignore missing readings and observations outside the time 
   assert.match(markup, /本期平均值<\/dt><dd[^>]*>10 /);
   assert.match(markup, /本期最低值<\/dt><dd[^>]*>0 /);
   assert.match(markup, /本期最高值<\/dt><dd[^>]*>18 /);
+});
+
+test("ledger heading keeps scope next to the title and page actions before filters", () => {
+  const html = renderToStaticMarkup(
+    <PageContainer title="工单管理" context="白班" extra={<Button>新建工单</Button>}>
+      <div role="search">全部产线</div>
+    </PageContainer>,
+  );
+  assert.match(html, /<h1[^>]*>工单管理<\/h1>.*白班.*ml-auto.*新建工单.*role="search"/);
+  assert.equal(html.match(/新建工单/g)?.length, 1);
 });

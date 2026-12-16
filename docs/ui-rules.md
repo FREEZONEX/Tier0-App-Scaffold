@@ -10,8 +10,6 @@ Read this before building or reworking routes, pages, forms, dialogs, data loadi
 responsive layouts. Component selection and data adapters are in
 [component-kit.md](component-kit.md); visual tokens are in `../DESIGN.md`.
 
-For a first pass from a business request, start with [OneShot UI](oneshot-ui.md).
-It covers the main task, secondary pages, recovery and responsive review.
 Adapt layout and visual detail to the evidence people need. A specialist view
 can replace any example composition. Retain theme tokens, readable states,
 keyboard and touch support, and the complete task path.
@@ -33,8 +31,7 @@ as a mandatory page recipe.
 - `charts` and `visualization` supply shared defaults for trends, category
   comparisons, count matrices, metering branches, process flows and racks.
   Use actual data, consistent units and a visible scale. Keep named observations
-  available on focus and touch. Preserve meaning with reduced motion. See the
-  [first-pass visual review](oneshot-ui.md#各业务共用的视觉与交互).
+  available on focus and touch. Preserve meaning with reduced motion.
 - `data`: `AsyncView`, `DataTable`, `TableViewport`, table cell helpers.
 - `actions`: `RecommendationAction` and `ImpactPreviewDialog` for transparent
   automatic/recommended/bulk changes.
@@ -77,6 +74,11 @@ for the application-scoped provider, real data adapter, and permission contract.
 line items, not the default list-page foundation. Enable only capabilities the
 business needs and the application actually implements.
 
+Use `onCreate` and `createLabel` for the primary action at the right of the
+title. Keep scope in `context`, immediate filters in `toolbarFilters`, and
+table commands in `toolbarExtra`. Give custom filters bounded widths and wrap
+whole controls. In custom layouts use `PageHeader.actions` for page actions.
+
 Use a different composition when it improves the task. A queue with an
 adjacent evidence panel can keep the current selection and filters visible
 during review. A scan-first station can put the input and last result before
@@ -90,7 +92,7 @@ Give every generated sidebar group and link an `icon` imported by name from
 collapsed rail: it keeps the navigation icons, account avatar, and the divider
 above the avatar. Link names remain available to assistive technology.
 
-Use the sidebar by default. Keep it for groups, independent modules and more than three visible destinations. Opt into `navigation="auto"` for up to three related lightweight views. Both `auto` and `top` respect that limit after permissions and route filtering. Desktop rails are 216–224px wide with a 64px collapsed state. Tablets start with the icon rail. Phones use the navigation drawer when the links cannot fit. Measure the workspace after the rail takes its share. Use `SidebarRail` across the expanded sidebar, icon rail and mobile drawer. Include its header and account strip in the same palette. Light mode uses a pale gray rail, neutral icons and a subtle gray fill with a dark label on the current link. Dark mode uses charcoal with a lime current icon. Top navigation follows the workspace theme. Preserve a distinct keyboard focus indicator. The bottom of the rail always shows the
+Use the sidebar by default. Keep groups in the sidebar. Prefer it for independent modules and more than three visible destinations. Opt into `navigation="auto"` for up to three related lightweight views. Count visible destinations after permission filtering. When the user explicitly chooses a top bar, set `navigation="top"` on the same `Shell` for any flat list. Keep grouped navigation in the sidebar. Switch only the navigation position. Reuse the existing content tree, page inset, active state and account controls. Desktop rails are 216–224px wide with a 64px collapsed state. Tablets start with the icon rail. Phones use the navigation drawer when the links cannot fit. Measure the workspace after the rail takes its share. Use `SidebarRail` across the expanded sidebar, icon rail and mobile drawer. Include its header and account strip in the same palette. Light mode uses a pale gray rail, neutral icons and a subtle gray fill with a dark label on the current link. Dark mode uses charcoal with a lime current icon. Top navigation follows the workspace theme. Preserve a distinct keyboard focus indicator. The bottom of the rail always shows the
 account avatar and name, with a role line only when role names are present.
 Do not show an empty-role or loading placeholder in that line. Do not add a
 notification bell until the App has a real notice feed and a clear click destination. Gallery business
@@ -131,8 +133,7 @@ directly when the screen benefits from another order or an original layout.
   that owns its layout. Use a large
   tabular number. Default cards are white with a neutral icon tile at the
   upper right. Allow the label to wrap without covering the icon or reading.
-  When a card maps 1:1 to a status/tag below, use
-  that family's pastel wash and main-color icon (`tone`). Add a trend Tag
+  For a direct status count, an explicit `tone` can tint the icon tile. Keep the card surface neutral. Add a trend Tag
   (`↑2%` / `+18`) only when the metric has a real delta — do not invent one.
 - **Card chrome**: headers stay compact (`min-h-10`, extra top padding)
   and unfilled, with no hairline under the title. The pane to the right of the sidebar uses

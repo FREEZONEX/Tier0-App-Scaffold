@@ -44,7 +44,7 @@ export function DataTable({ bare = false, striped = false, stackOnNarrow = false
         !bare && "rounded-[4px] border border-border bg-card shadow-sm",
       )}
     >
-      <table className={cn("w-full text-left [&_thead_th]:bg-workspace [&_thead_th]:text-muted-foreground [&_tbody_th]:align-middle", striped && "[&_tbody_tr:nth-child(even)]:bg-muted/25", className)} {...props}>
+      <table className={cn("w-full text-left [&_thead_th]:bg-muted [&_thead_th]:text-muted-foreground [&_tbody_th]:align-middle", striped && "[&_tbody_tr:nth-child(even)]:bg-muted/25", className)} {...props}>
         {children}
       </table>
     </div>
@@ -82,14 +82,14 @@ export function TableCellText({
     <div
       className={cn(
         "min-w-0 leading-snug",
-        secondary ? "flex flex-col gap-0.5" : null,
+        secondary ? "flex flex-col gap-1.5" : null,
         clamp ? "line-clamp-2" : "break-words",
         className,
       )}
       {...props}
     >
       <div className={cn(clamp && secondary ? "line-clamp-2" : null)}>{children}</div>
-      {secondary ? <div className="caption font-mono">{secondary}</div> : null}
+      {secondary ? <div className="caption flex flex-wrap items-center gap-2">{secondary}</div> : null}
     </div>
   );
 }
