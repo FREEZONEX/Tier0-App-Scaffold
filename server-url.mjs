@@ -104,6 +104,11 @@ export function normalizeBasePath(raw) {
  * Build the inline `<script>` tag injected at the start of `<head>` for SSR
  * HTML responses so browser code can synchronously read `APP_BASE_PATH`.
  *
+ * Self-removes via `document.currentScript?.remove();` immediately after
+ * setting `window.__TIER0_BASE_PATH__` so `<head>` matches React 19's SSR tree
+ * during hydration (otherwise React misclaims the inline script for
+ * `<script src="/__tier0/runtime.js">` and throws hydration error #418).
+ *
  * Escapes `<` as `\u003c` (and line separators) to prevent script breakout XSS.
  *
  * @param {string | undefined | null} basePath
@@ -115,7 +120,7 @@ export function buildBasePathScript(basePath) {
     .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
-  return `<script>window.__TIER0_BASE_PATH__=${safeJson};</script>`;
+  return `<script>window.__TIER0_BASE_PATH__=${safeJson};document.currentScript?.remove();</script>`;
 }
 
 /**

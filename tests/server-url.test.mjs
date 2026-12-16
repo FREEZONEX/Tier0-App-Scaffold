@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { test } from "node:test";
+import vm from "node:vm";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import {
@@ -204,18 +205,18 @@ test("normalizes APP_BASE_PATH and safely degrades the unreplaced sentinel", () 
   assert.equal(normalizeBasePath(`${BASE_PATH_SENTINEL}/`), "");
 });
 
-test("builds XSS-safe base path script and injects it at the start of <head>", () => {
+test("builds XSS-safe self-removing base path script and injects it at the start of <head>", () => {
   assert.equal(
     buildBasePathScript(""),
-    '<script>window.__TIER0_BASE_PATH__="";</script>',
+    '<script>window.__TIER0_BASE_PATH__="";document.currentScript?.remove();</script>',
   );
   assert.equal(
     buildBasePathScript("/apps/test-ent-uuid/"),
-    '<script>window.__TIER0_BASE_PATH__="/apps/test-ent-uuid";</script>',
+    '<script>window.__TIER0_BASE_PATH__="/apps/test-ent-uuid";document.currentScript?.remove();</script>',
   );
   assert.equal(
     buildBasePathScript("/apps/</script><script>alert(1)</script>"),
-    '<script>window.__TIER0_BASE_PATH__="/apps/\\u003c/script>\\u003cscript>alert(1)\\u003c/script>";</script>',
+    '<script>window.__TIER0_BASE_PATH__="/apps/\\u003c/script>\\u003cscript>alert(1)\\u003c/script>";document.currentScript?.remove();</script>',
   );
 
   const html = '<!doctype html><html><header>nav</header><head lang="en" data-x="a>b"><meta charset="utf-8"></head><body>ok</body></html>';
@@ -223,7 +224,7 @@ test("builds XSS-safe base path script and injects it at the start of <head>", (
   assert.equal(injected.injected, true);
   assert.equal(
     injected.html,
-    '<!doctype html><html><header>nav</header><head lang="en" data-x="a>b"><script>window.__TIER0_BASE_PATH__="/apps/test-ent-uuid";</script><meta charset="utf-8"></head><body>ok</body></html>',
+    '<!doctype html><html><header>nav</header><head lang="en" data-x="a>b"><script>window.__TIER0_BASE_PATH__="/apps/test-ent-uuid";document.currentScript?.remove();</script><meta charset="utf-8"></head><body>ok</body></html>',
   );
 
   const withoutHead = "<div>fragment</div>";
@@ -234,6 +235,61 @@ test("builds XSS-safe base path script and injects it at the start of <head>", (
 
   // <header> alone must not match <head>
   assert.equal(findHeadCloseOffset(Buffer.from("<header>x</header>")), -1);
+});
+
+test("injected base path script sets window.__TIER0_BASE_PATH__ and removes itself from <head>", () => {
+  for (const [input, expected] of [
+    ["", ""],
+    ["/apps/test-ent-uuid/", "/apps/test-ent-uuid"],
+  ]) {
+    const tag = buildBasePathScript(input);
+    const match = /^<script>([\s\S]+)<\/script>$/.exec(tag);
+    assert.ok(match, `expected inline <script> tag: ${tag}`);
+    const code = match[1];
+    assert.ok(
+      code.includes("document.currentScript?.remove();"),
+      "injected script must self-remove to avoid React 19 head hydration mismatch #418",
+    );
+
+    const runtimeScript = {
+      tagName: "SCRIPT",
+      src: "/__tier0/runtime.js",
+      textContent: "",
+    };
+    const headChildren = [];
+    let removedCount = 0;
+    const injectedScript = {
+      tagName: "SCRIPT",
+      src: null,
+      textContent: code,
+      remove() {
+        removedCount += 1;
+        const idx = headChildren.indexOf(this);
+        if (idx !== -1) headChildren.splice(idx, 1);
+      },
+    };
+    headChildren.push(injectedScript, runtimeScript);
+
+    const win = {};
+    const doc = {
+      currentScript: injectedScript,
+      head: { children: headChildren },
+    };
+
+    vm.runInNewContext(code, { window: win, document: doc });
+
+    assert.equal(win.__TIER0_BASE_PATH__, expected);
+    assert.equal(removedCount, 1);
+    assert.deepEqual(headChildren, [runtimeScript]);
+
+    // Defensive check: does not throw when document.currentScript is null
+    const winWithoutCurrentScript = {};
+    vm.runInNewContext(code, {
+      window: winWithoutCurrentScript,
+      document: { currentScript: null },
+    });
+    assert.equal(winWithoutCurrentScript.__TIER0_BASE_PATH__, expected);
+  }
 });
 
 test("skips HTML injection for compressed, HEAD, 204/304, and non-HTML responses", async () => {
@@ -298,7 +354,7 @@ test("preserves 3-byte Chinese UTF-8 characters split at the end of the <head> c
   );
   assert.equal(
     out.toString("utf8"),
-    '<!doctype html><html><head lang="zh-CN"><script>window.__TIER0_BASE_PATH__="/apps/ent-1";</script><title>产线工单看板</title></head><body>运行正常</body></html>',
+    '<!doctype html><html><head lang="zh-CN"><script>window.__TIER0_BASE_PATH__="/apps/ent-1";document.currentScript?.remove();</script><title>产线工单看板</title></head><body>运行正常</body></html>',
   );
 });
 
@@ -315,7 +371,7 @@ test("preserves split <head> tag across chunks and 3-byte UTF-8 split across the
   );
   assert.equal(
     splitHeadOut.toString("utf8"),
-    '<!doctype html><html><head data-k="1"><script>window.__TIER0_BASE_PATH__="/apps/ent-2";</script>中文</head>',
+    '<!doctype html><html><head data-k="1"><script>window.__TIER0_BASE_PATH__="/apps/ent-2";document.currentScript?.remove();</script>中文</head>',
   );
 
   // 2. >64 KiB payload without <head> where a 3-byte Chinese char is split right across 64 KiB
