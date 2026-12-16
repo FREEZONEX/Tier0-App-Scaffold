@@ -36,7 +36,7 @@
     "src/lib/data/query.ts": "08cb4d6e95b77c5de03a02c120934bd231afb0d88ff2ee0d7dbdf3a9c9e2f72a",
     "src/lib/data/changes.ts": "5774fd49f9835aae6946e7b8b2728318b8774c9ba8d2a93562ccf978d5497998",
     "src/routes/api/uns/subscribe.ts": "74b0e0f72be8a5166b56639a0f4e8c9868cc93b709ea695a5b9335a0073c7448",
-    "src/start.ts": "0032eedabd67de58acb9135fe56b3e6538f32dfe01f52c892345296a76ef6c78",
+    "src/start.ts": "2cf1935bb378c7dac11d25a6183dff15a329afdc1273dcba90cc4716b5833a1b",
     "src/lib/auth.ts": "c1db810652b41e057c82ce9e65b60af486e5bf601e738687fdcc3e16bb74ecc6",
     "src/lib/visitor.ts": "ff7e0ff30a0e7c154f885d6c83853a52fcde850ec8e1dd37195ba4e9b15091e8",
     "src/lib/server-fn-policy.ts": "5799ad31eb8641dcbb3324ff425e1c7a3ec5c2a8f8d0651ff6ed75eccea107ee",
