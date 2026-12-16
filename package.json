@@ -10,6 +10,12 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "imports": {
+    "#app-language": {
+      "types": "./src/lib/app-language.d.ts",
+      "node": "./scripts/app-language-node.mjs"
+    }
+  },
   "scripts": {
     "dev": "vite dev --host 0.0.0.0 --port 5173",
     "dev:local": "VITE_STRICT_PORT=false vite dev --host 127.0.0.1 --port 5173",

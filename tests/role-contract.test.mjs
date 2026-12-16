@@ -5,19 +5,27 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-function runContract({ count = 4, missingMetadata = false, missingRegistration = false, invalidKey = false, missingName = false } = {}) {
+function runContract({ count = 4, missingMetadata = false, missingRegistration = false, invalidKey = false, missingName = false, legacyName = false, partialDescription = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "scaffold-role-contract-"));
   try {
     mkdirSync(join(root, "src/lib"), { recursive: true });
-    for (const file of ["src/lib/permissions.test.mjs", "src/lib/auth.ts", "src/start.ts"]) {
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    for (const file of ["src/lib/permissions.test.mjs", "src/lib/auth.ts", "src/start.ts", "scripts/app-language.mjs", "artifact.toml"]) {
       writeFileSync(join(root, file), readFileSync(file));
     }
     const roles = Array.from({ length: count }, (_, i) => `role_${String.fromCharCode(97 + i)}`);
     if (invalidKey) roles[0] = "role2";
     writeFileSync(join(root, "src/lib/permissions.ts"), `const PERMISSION_MATRIX = {\n${roles.map(key => `  ${key}: [],`).join("\n")}\n};`);
     writeFileSync(join(root, "src/lib/role-metadata.ts"), `const ROLE_METADATA = {\n${roles.slice(missingMetadata ? 1 : 0).map(key => `  ${key}: {\n  },`).join("\n")}\n} as const;`);
-    const entries = roles.slice(missingRegistration ? 1 : 0).map(role_key => ({ role_key, name: role_key }));
-    if (missingName) entries[1] = { role_key: entries[1].role_key, display_name: entries[1].name };
+    const entries = roles.slice(missingRegistration ? 1 : 0).map(role_key => ({
+      role_key,
+      default_locale: "en-US",
+      role_name_i18n: { "en-US": role_key, "zh-CN": role_key, "ja-JP": role_key },
+      role_description_i18n: { "en-US": `${role_key} work`, "zh-CN": `${role_key} 工作` },
+    }));
+    if (missingName) delete entries[1].role_name_i18n["zh-CN"];
+    if (legacyName) entries[1] = { role_key: entries[1].role_key, name: entries[1].role_key };
+    if (partialDescription) delete entries[1].role_description_i18n["en-US"];
     writeFileSync(join(root, "roles.json"), JSON.stringify({ roles: entries }));
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
@@ -38,7 +46,9 @@ for (const [option, message] of [
   ["missingMetadata", /Roles missing a ROLE_METADATA entry/],
   ["missingRegistration", /PERMISSION_MATRIX roles missing from roles.json/],
   ["invalidKey", /role_key must match/],
-  ["missingName", /roles\.json is missing roles\[1\]\.name/],
+  ["missingName", /roles\[1\]\.role_name_i18n has no name for zh-CN/],
+  ["legacyName", /roles\[1\]\.role_name_i18n must map locales/],
+  ["partialDescription", /roles\[1\]\.role_description_i18n has no description for en-US/],
 ]) {
   test(`role contract still rejects ${option}`, () => {
     const result = runContract({ [option]: true });

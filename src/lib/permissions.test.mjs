@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { LOCALE_TAG, readAppLanguage } from "../../scripts/app-language.mjs";
 
 // Role contracts (issue #55): the scaffold reserves no role names and grants
 // nothing implicitly. Every role — "admin" included, if the business defines
 // one — is an ordinary business role that must travel the full chain:
-// PERMISSION_MATRIX -> ROLE_METADATA -> roles.json -> platform registration.
+// PERMISSION_MATRIX -> ROLE_METADATA (entry route) -> roles.json (names and
+// descriptions in every App language) -> platform registration.
 
 describe("no preset or reserved roles", () => {
   it("reserves no built-in role and no implicit grant", () => {
@@ -57,16 +59,57 @@ function roleMetadataKeys(source) {
 
 // roles.json as the platform reads it on import/fork: agent-platform
 // parseRolesJSON (uns-swe apps/agent-platform/internal/service/
-// business_role_package.go) takes `role_key`, or the legacy `key` when
-// `role_key` is blank, and `name`, all trimmed. It reads no other field.
+// business_role_package.go) takes `role_key` (or the legacy `key` when
+// `role_key` is blank), `default_locale`, and the per-locale maps
+// `role_name_i18n` / `role_description_i18n`, all trimmed.
 function platformRoles() {
   const { roles } = JSON.parse(readFileSync(join(process.cwd(), "roles.json"), "utf8"));
   const text = (value) => (typeof value === "string" ? value.trim() : "");
   return roles.map((role, index) => ({
     index,
     roleKey: text(role.role_key) || text(role.key),
-    name: text(role.name),
+    defaultLocale: role.default_locale,
+    names: role.role_name_i18n,
+    descriptions: role.role_description_i18n,
   }));
+}
+
+const isTextMap = (value) =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.values(value).every((text) => typeof text === "string");
+const filled = (map, locale) => typeof map?.[locale] === "string" && map[locale].trim() !== "";
+
+/**
+ * What is wrong with the role texts of roles.json for the App's declared
+ * languages: `default_locale` is a locale tag; `role_name_i18n` has a name
+ * for every supported locale; `role_description_i18n`, once any language is
+ * filled, covers the same locales. Languages the App does not declare are
+ * kept (a reused workspace role brings them).
+ */
+function roleTextProblems(roles, supportedLocales) {
+  const problems = [];
+  for (const role of roles) {
+    const at = `roles[${role.index}]`;
+    if (typeof role.defaultLocale !== "string" || !LOCALE_TAG.test(role.defaultLocale)) {
+      problems.push(`${at}.default_locale must be a locale tag such as "${supportedLocales[0]}" (got ${JSON.stringify(role.defaultLocale)})`);
+    }
+    if (!isTextMap(role.names)) {
+      problems.push(`${at}.role_name_i18n must map locales to names, e.g. {"${supportedLocales[0]}": "…"} (not \`name\` / \`display_name\`)`);
+    } else {
+      const missing = supportedLocales.filter((locale) => !filled(role.names, locale));
+      if (missing.length) problems.push(`${at}.role_name_i18n has no name for ${missing.join(", ")}`);
+    }
+    if (role.descriptions === undefined) continue;
+    if (!isTextMap(role.descriptions)) {
+      problems.push(`${at}.role_description_i18n must map locales to descriptions`);
+      continue;
+    }
+    if (Object.keys(role.descriptions).some((locale) => filled(role.descriptions, locale))) {
+      const missing = supportedLocales.filter((locale) => !filled(role.descriptions, locale));
+      if (missing.length) problems.push(`${at}.role_description_i18n has no description for ${missing.join(", ")}`);
+    }
+  }
+  return problems;
 }
 
 describe("role definition sync", () => {
@@ -83,7 +126,7 @@ describe("role definition sync", () => {
     );
     assert.deepEqual(
       roleMetadataKeys(
-        `const ROLE_METADATA = {\n  老板: {\n    label: "老板",\n  },\n} as const satisfies X;`,
+        `const ROLE_METADATA = {\n  老板: {\n    defaultRoute: "/",\n  },\n} as const satisfies X;`,
       ),
       ["老板"],
     );
@@ -102,7 +145,7 @@ describe("role definition sync", () => {
     assert.ok(matrixKeys !== null, "PERMISSION_MATRIX block not found in permissions.ts");
     assert.ok(metadataKeys !== null, "ROLE_METADATA block not found in role-metadata.ts");
 
-    // Every matrix role needs metadata (label/defaultRoute); the silent
+    // Every matrix role needs metadata (defaultRoute); the silent
     // getRoleMetadata fallback otherwise hides the omission.
     const missingMetadata = matrixKeys.filter(
       (key) => !metadataKeys.includes(key),
@@ -159,17 +202,32 @@ describe("role definition sync", () => {
     );
   });
 
-  it("every role has a non-empty name", () => {
-    // The platform refuses the whole roles.json on import when a role has no
-    // name ("roles[i].name is required"). `display_name` or `label` is not
-    // read in its place.
-    const missing = platformRoles()
-      .filter((role) => role.name === "")
-      .map((role) => `roles[${role.index}].name`);
+  it("checks role texts against the declared languages (self-check)", () => {
+    const role = (fields) => ({ index: 0, roleKey: "inspector", defaultLocale: "zh-CN", ...fields });
+    const locales = ["en-US", "zh-CN"];
+    const names = { "zh-CN": "质检员", "en-US": "Inspector" };
+    assert.deepEqual(roleTextProblems([role({ names: { ...names, "ja-JP": "検査員" } })], locales), [], "extra languages are kept");
+    assert.deepEqual(roleTextProblems([role({ names, descriptions: { "zh-CN": " ", "en-US": "" } })], locales), [], "no description at all");
+    assert.deepEqual(roleTextProblems([role({ names: { "zh-CN": "质检员", "en-US": " " } })], locales), [
+      "roles[0].role_name_i18n has no name for en-US",
+    ]);
+    assert.deepEqual(roleTextProblems([role({ names, descriptions: { "zh-CN": "终检" } })], locales), [
+      "roles[0].role_description_i18n has no description for en-US",
+    ]);
+    assert.match(roleTextProblems([role({ names: undefined })], locales)[0], /role_name_i18n must map locales/);
+    assert.match(roleTextProblems([role({ names, defaultLocale: "en" })], locales)[0], /default_locale must be a locale tag/);
+  });
+
+  it("every role has a name in every App language", () => {
+    // The App languages are artifact.toml [i18n] supportedLocales. The
+    // platform checks each role against the same declaration, and the App
+    // shows `role_name_i18n` in its current language.
+    const { supportedLocales } = readAppLanguage(join(process.cwd(), "artifact.toml"));
+    const problems = roleTextProblems(platformRoles(), supportedLocales);
     assert.deepEqual(
-      missing,
+      problems,
       [],
-      `roles.json is missing ${missing.join(", ")}: every role needs a non-empty \`name\` (not \`display_name\`); the platform rejects the whole file otherwise`,
+      `roles.json role texts are incomplete for artifact.toml [i18n] supportedLocales (${supportedLocales.join(", ")}):\n${problems.join("\n")}`,
     );
   });
 });

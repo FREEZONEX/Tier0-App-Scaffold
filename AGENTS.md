@@ -366,16 +366,24 @@ title. This is generation guidance, not a build limit: define more roles when
 the business needs distinct permission scopes. Register roles in one pass:
 
 1. Define actions and `PERMISSION_MATRIX` in `src/lib/permissions.ts`.
-2. Mirror every matrix role in `src/lib/role-metadata.ts` and `roles.json` —
-   every role, no exceptions. Each `roles.json` entry has `role_key` (ASCII
-   snake_case) and a non-empty `name` — `name`, not `display_name`; the
-   platform rejects the whole file otherwise.
+2. Mirror every matrix role in `src/lib/role-metadata.ts` (`defaultRoute`) and
+   `roles.json` — every role, no exceptions. Each `roles.json` entry has
+   `role_key` (ASCII snake_case), `default_locale` (the App's `defaultLocale`
+   for a new role) and `role_name_i18n` with a name for every `[i18n]`
+   language; `role_description_i18n` is optional but, once filled, covers the
+   same languages. There is no single-language `name`. Format and reuse rules:
+   `docs/role-registration.md`.
 3. Guard APIs with `requireAuth(...)` and UI actions with
    `can(user.roles, action)`; both use permission-union semantics.
 4. Verify each role's reachable navigation and actions.
 
 Role display belongs to the global `Shell` user block only. Do not add page-body copy explaining what Admin, Operator, Member, or another role can do;
 show permission differences through real visibility and access behavior.
+Role names and descriptions come from `roles.json` in the current App language
+(`getRoleMetadata(role, useLocale())`); the Shell account panel lists them.
+A role name is shared by every App in the workspace: when the user wants a
+different name in this App only, create a new `role_key`, never rename the
+shared role.
 Do not modify `src/start.ts`, `src/lib/{visitor,auth,server-fn-policy}.ts`,
 or `src/routes/api/auth/**`.
 
@@ -589,14 +597,24 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
 Set `APP_NAME` once in `src/lib/app-chrome.ts`; update used layout shells and
 platform App Info in the same closeout.
 
-The App follows the platform language. In `src/lib/app-chrome.ts`,
-`APP_SUPPORTED_LOCALES` lists the languages every copy table covers (default
-`en`, `zh-CN`), `APP_DEFAULT_LOCALE` is the product language (first screen,
-top-level visits, unsupported platform languages), and
-`APP_FOLLOW_PLATFORM_LANGUAGE` turns following on or off. Set
-`APP_DEFAULT_LOCALE` to the product language; keep the supported list unless
-the product asks for other languages. Rules (details: `docs/ui-rules.md` →
-Product copy and language):
+The App follows the platform language. Its languages are declared once in
+`artifact.toml`:
+
+```toml
+[i18n]
+supportedLocales = ["en-US", "zh-CN"]
+defaultLocale = "en-US"
+```
+
+`supportedLocales` lists the languages every copy table and every role name
+covers; `defaultLocale` is the product language (first screen, top-level
+visits, unsupported platform languages) and must be one of them. Tags are
+language-REGION (`en-US`, `zh-CN`), never `en`. Set `defaultLocale` to the
+product language; keep the supported list unless the product asks for other
+languages. `src/lib/app-chrome.ts` reads it at build time as
+`APP_SUPPORTED_LOCALES` / `APP_DEFAULT_LOCALE`; never declare languages
+anywhere else. Rules (details: `docs/ui-rules.md` → Product copy and
+language):
 
 - Every visible UI string comes from a `defineCopy` table through
   `useCopy(copy)` → `t(key, params?)`, written in every supported locale;
@@ -614,7 +632,8 @@ Product copy and language):
   groups and nested items. Use the same labels for the sidebar, collapsed
   menus, accessible names and navigation search (see `docs/ui-rules.md`).
 - Business data (record values, names users typed) is shown as stored, not
-  translated. `APP_NAME` and role labels stay in `APP_DEFAULT_LOCALE`.
+  translated. `APP_NAME` stays in `APP_DEFAULT_LOCALE`; role names follow the
+  current language from `roles.json`.
 
 `APP_ID` is a platform-owned runtime identifier: the agent-platform App UUID,
 injected into Preview and deployed runs. Never hard-code, rename, or surface
