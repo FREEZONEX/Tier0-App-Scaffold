@@ -27,17 +27,17 @@ const TEMPLATE_SERVICE_FILES = [];
 const TEMPLATE_STATE_FINGERPRINTS = {
   "roles.json": "b2d07f68818cfc353b2f98543a018fa6ef6157026f910ad359eb7370a4b25172",
   "src/components/Shell.tsx":
-    "122f791632f53096105c2232d9564bfbd3fc6bcca9927f118c73de6db2d7e658",
+    "4b909337d9337c192e3481f695989a937dd09fe69ac631e5225e851c313a2b1e",
   "src/components/shell-modules.ts":
-    "f81c73629fcee120ba91736570913a1c9355ac086e1f2ee0e140f1c38a7ffa23",
+    "9508c037b6cf6a3a71520e413688156f26ed6b64e64bd493a4b476512aeebd86",
   "src/data/collections.ts":
-    "fd8a2b2dd01cb35048f883252a125757da0b304c82736dfb8ee9372486d45ca7",
+    "a964affb455a233dd5458ea517181bfc78571900e347e271627e381f325304b5",
   "src/lib/app-chrome.ts":
-    "c081f1960d7b3ca231a029d779b09b219a73770751fa0a13a18f806fec431397",
+    "4c7b31fee788b70d1a39982b3b2bf56035c1360e75d7f65b3a161c4dbde2ef2f",
   "src/lib/permissions.ts":
-    "aa704dc9ccd483bc0ace463303c1434726cbff48477cb88db7219fbc77051a6f",
+    "b1b75b12af0f5db4b2c28c51bca4a9503d4a1222e4b86ab9acce6477d4f2757c",
   "src/lib/role-metadata.ts":
-    "15aea100b5a0037ca8193f58f562717cf934e1c66ab69ee5803fa6ca8041511e",
+    "76deb5e5183f67ba9cf883aab83d31c44184cb3f409788ae504d5e30b8a9cff1",
   "src/routes/_app.index.tsx":
     "9b6c23fac6a4cba1d4c1723744cadacb35d68210146acf7432715a5aff2db131",
 };

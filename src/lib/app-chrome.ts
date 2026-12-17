@@ -1,3 +1,5 @@
+import APP_LANGUAGE from "#app-language";
+
 export type AppChrome =
   | "workspace"
   | "station"
@@ -37,25 +39,26 @@ export const APP_NAME = "Manufacturing App";
 export const APP_ICON = "/app-icon.png";
 
 /**
- * Product languages. Set them together with APP_NAME — the current one drives
- * `<html lang>` (native date inputs localize from it: zh-CN renders 年/月/日)
- * and every string the app shows through `useCopy` / `useUiText`
- * (`@/lib/locale`).
+ * Product languages, declared ONCE in `[i18n]` of artifact.toml and read at
+ * build time (`#app-language`, scripts/app-language.mjs). Change them there,
+ * never here; the platform reads the same table for the package meta.json.
+ * Tags are language-REGION: "en-US", "zh-CN".
  *
- * - APP_SUPPORTED_LOCALES: the languages every copy table is written in.
- *   Adding one means adding its column to UI_COPY and to every `defineCopy`
- *   table; TypeScript reports the tables that miss it.
+ * - APP_SUPPORTED_LOCALES: the languages every copy table and every role name
+ *   is written in. Adding one means adding its column to UI_COPY, to every
+ *   `defineCopy` table and to `role_name_i18n` in roles.json; `defineCopy` and
+ *   the build's contract tests report what misses it.
  * - APP_DEFAULT_LOCALE: the product language. The first screen renders in it,
  *   and it stays when the App is opened outside the platform, when the
  *   platform has not sent a language, or when the platform language is not
  *   supported.
- * - APP_FOLLOW_PLATFORM_LANGUAGE: switch to the platform's language when the
- *   App runs embedded in the platform. false keeps APP_DEFAULT_LOCALE.
+ *
+ * Inside the platform the App always follows the platform language.
  */
-export const APP_SUPPORTED_LOCALES = ["en", "zh-CN"] as const;
-export type AppLocale = (typeof APP_SUPPORTED_LOCALES)[number];
-export const APP_DEFAULT_LOCALE: AppLocale = "en";
-export const APP_FOLLOW_PLATFORM_LANGUAGE: boolean = true;
+export const APP_SUPPORTED_LOCALES: readonly string[] = APP_LANGUAGE.supportedLocales;
+/** One of APP_SUPPORTED_LOCALES. */
+export type AppLocale = string;
+export const APP_DEFAULT_LOCALE: AppLocale = APP_LANGUAGE.defaultLocale;
 
 /**
  * The App locale for a platform language tag (`zh-cn`, `en`, `ja`, …): the
@@ -63,23 +66,33 @@ export const APP_FOLLOW_PLATFORM_LANGUAGE: boolean = true;
  * the same primary language (`zh-tw` → `zh-CN`), else APP_DEFAULT_LOCALE.
  */
 export function resolveAppLocale(platformLanguage: string | undefined): AppLocale {
-  if (!APP_FOLLOW_PLATFORM_LANGUAGE || !platformLanguage) return APP_DEFAULT_LOCALE;
-  const wanted = platformLanguage.toLowerCase();
+  return matchLocale(platformLanguage, APP_SUPPORTED_LOCALES, APP_DEFAULT_LOCALE);
+}
+
+/** `resolveAppLocale` for any locale list and fallback. */
+export function matchLocale(
+  language: string | undefined,
+  supported: readonly string[],
+  fallback: string,
+): string {
+  if (!language) return fallback;
+  const wanted = language.toLowerCase();
   const primary = wanted.split("-")[0];
   return (
-    APP_SUPPORTED_LOCALES.find((locale) => locale.toLowerCase() === wanted) ??
-    APP_SUPPORTED_LOCALES.find((locale) => locale.toLowerCase().split("-")[0] === primary) ??
-    APP_DEFAULT_LOCALE
+    supported.find((locale) => locale.toLowerCase() === wanted) ??
+    supported.find((locale) => locale.toLowerCase().split("-")[0] === primary) ??
+    fallback
   );
 }
 
 /** Values for `{name}` placeholders in a copy string. */
 export type CopyParams = Readonly<Record<string, string | number>>;
 
-/** One string per key in every supported locale. */
-export type Copy<K extends string> = {
-  readonly [L in AppLocale]: { readonly [Key in K]: string };
-};
+/** One string per key, per locale: a column for every supported locale. */
+export type Copy<K extends string> = Readonly<Record<AppLocale, Readonly<Record<K, string>>>>;
+
+/** The keys of a copy table: `type Key = CopyKey<typeof copy>`. */
+export type CopyKey<C> = C extends Copy<infer K> ? K : never;
 
 /**
  * A message to show later in whatever language is current then, such as a
@@ -89,11 +102,38 @@ export type Copy<K extends string> = {
 export type CopyMessage<K extends string> = { key: K; params?: CopyParams };
 
 /**
- * Declares a copy table. Every locale must have exactly the same keys;
- * TypeScript reports a key missing from one of them.
+ * Declares a copy table: one column per locale, every column with the same
+ * keys. It throws when a column for an APP_SUPPORTED_LOCALES locale is
+ * missing or when the columns' keys differ; the build's contract tests
+ * (src/lib/copy-contracts.test.mjs) check the same before deploy. A column
+ * for a locale the App does not declare is allowed and unused.
  */
 export function defineCopy<K extends string>(copy: Copy<K>): Copy<K> {
+  const problems = copyTableProblems(copy, APP_SUPPORTED_LOCALES);
+  if (problems.length) {
+    const sample = Object.keys(Object.values(copy)[0] ?? {}).slice(0, 3).join(", ");
+    throw new Error(`defineCopy (keys ${sample}…): ${problems.join("; ")}`);
+  }
   return copy;
+}
+
+/** What makes a copy table incomplete for `locales`; empty when it is complete. */
+export function copyTableProblems(
+  copy: Readonly<Record<string, Readonly<Record<string, string>>>>,
+  locales: readonly string[],
+): string[] {
+  const problems: string[] = [];
+  const missing = locales.filter((locale) => !Object.hasOwn(copy, locale));
+  if (missing.length) {
+    problems.push(`no column for ${missing.join(", ")} (declared in artifact.toml [i18n] supportedLocales)`);
+  }
+  const columns = Object.entries(copy);
+  const allKeys = [...new Set(columns.flatMap(([, column]) => Object.keys(column)))].sort();
+  for (const [locale, column] of columns) {
+    const absent = allKeys.filter((key) => !Object.hasOwn(column, key));
+    if (absent.length) problems.push(`${locale} is missing ${absent.join(", ")}`);
+  }
+  return problems;
 }
 
 /** The string for `key` in `locale`, with `{name}` placeholders filled from `params`. */
@@ -112,7 +152,7 @@ export function translate<K extends string>(
 
 /** Default labels of the shared UI primitives; read them with `useUiText()`. */
 export const UI_COPY = defineCopy({
-  en: {
+  "en-US": {
     save: "Save",
     cancel: "Cancel",
     confirm: "Confirm",
@@ -166,7 +206,7 @@ export const UI_COPY = defineCopy({
   },
 });
 
-export type UiTextKey = keyof (typeof UI_COPY)["en"];
+export type UiTextKey = CopyKey<typeof UI_COPY>;
 
 // Register every non-workspace route family here so navigation, default entry
 // routes, and sidebar modules all follow the same app chrome policy.

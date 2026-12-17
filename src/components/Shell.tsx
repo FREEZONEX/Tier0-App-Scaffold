@@ -266,9 +266,8 @@ export function Shell({
   }, [pathname]);
   const activeModuleKey = getActiveModuleKey(sidebarModules, pathname);
   const assignedRoles = user?.roles ?? [];
-  const roleLabel = assignedRoles
-    .map((role) => getRoleMetadata(role).label)
-    .join(" · ");
+  const roleDetails = assignedRoles.map((role) => ({ role, ...getRoleMetadata(role, locale) }));
+  const roleLabel = roleDetails.map((role) => role.label).join(" · ");
   const collapsed = useSyncExternalStore(
     subscribeCollapsed,
     getCollapsedSnapshot,
@@ -404,6 +403,16 @@ export function Shell({
         menu={accountMenu} compact={isCollapsed} role={roleLabel} title={uiText("roleDetails")}>
         {accountDetails ?? (
           <>
+            {roleDetails.length > 0 && (
+              <ul className="mb-3 space-y-2 border-b pb-3">
+                {roleDetails.map((role) => (
+                  <li key={role.role}>
+                    <p className="text-sm font-medium">{role.label}</p>
+                    {role.description && <p className="caption">{role.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="mb-2 text-sm font-medium">{uiText("permissions")}</p>
             {actions.length ? (
               <ul className="space-y-1 text-sm">{actions.map(action => <li key={action}>{action}</li>)}</ul>
@@ -495,7 +504,7 @@ export function Shell({
           </div>
         )}
         {/* Modules */}
-        {searchDestinations.length > 5 && <div className="px-3 pt-2"><NavigationSearch destinations={searchDestinations} english={locale==="en"} compact={isCollapsed}/></div>}
+        {searchDestinations.length > 5 && <div className="px-3 pt-2"><NavigationSearch destinations={searchDestinations} english={locale.split("-")[0] === "en"} compact={isCollapsed}/></div>}
         <SidebarRailMenu>
           {sidebarModules.map((mod) => {
             const hasChildren = Boolean(mod.children?.length);

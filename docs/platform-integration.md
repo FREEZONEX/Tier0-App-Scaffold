@@ -721,8 +721,10 @@ Role definitions belong to the app. Role assignment belongs to the platform.
    roles in `roles.json`
 2. The platform registers the `roles.json` roles on import/fork (or via the
    builder's `sync_business_roles` tool). It computes a role plan first:
-   roles it would create or newly reuse are written only after a Builder
-   confirms the plan (on import, an extra Confirm roles step). An app with a
+   creating or newly reusing a role, changing a role's texts (fill, rename or
+   append, also for a bound or shared role) and removing a live app's binding
+   are written only after a Builder confirms the plan (on import, an extra
+   Confirm roles step). An app with a
    pending role plan cannot be published, however it was created
 3. The platform assigns one or more registered roles to each user in its admin UI
 4. The front door puts all assigned App roles into `app_roles`

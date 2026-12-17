@@ -59,6 +59,7 @@ const steps = [
       "src/lib/interaction-contracts.test.mjs",
       "src/lib/table-contracts.test.mjs",
       "src/lib/copy-contracts.test.mjs",
+      "src/lib/locale-contracts.test.mjs",
       "src/lib/data-contracts.test.mjs",
       "src/lib/route-smoke-contracts.test.mjs",
       "src/lib/route-nesting-contracts.test.mjs",

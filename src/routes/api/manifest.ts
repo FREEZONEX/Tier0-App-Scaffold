@@ -14,7 +14,9 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { resolveAppId } from "@/lib/app-id";
-import { PERMISSION_MATRIX, ROLE_LABELS } from "@/lib/permissions";
+import { APP_DEFAULT_LOCALE } from "@/lib/app-chrome";
+import { PERMISSION_MATRIX } from "@/lib/permissions";
+import { getRoleMetadata } from "@/lib/role-metadata";
 
 export const Route = createFileRoute("/api/manifest")({
   server: {
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/api/manifest")({
       GET: async () => {
         const roles = Object.keys(PERMISSION_MATRIX).map((key) => ({
           key,
-          label: ROLE_LABELS[key] || key,
+          label: getRoleMetadata(key, APP_DEFAULT_LOCALE).label,
         }));
 
         return Response.json({

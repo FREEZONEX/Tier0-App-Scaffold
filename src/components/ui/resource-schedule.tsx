@@ -7,7 +7,7 @@ import { defineCopy } from "@/lib/app-chrome";
 import { useCopy } from "@/lib/locale";
 
 const copy = defineCopy({
-  en: { available: "Available", booked: "Booked", earlier: "Earlier times", later: "Later times" },
+  "en-US": { available: "Available", booked: "Booked", earlier: "Earlier times", later: "Later times" },
   "zh-CN": { available: "可约", booked: "已约", earlier: "查看更早时段", later: "查看更晚时段" },
 });
 

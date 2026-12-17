@@ -9,7 +9,7 @@ import type { CanvasEdge, CanvasNode, CanvasScene, Point } from "./canvas-scene"
 export type { CanvasEdge, CanvasNode, CanvasScene } from "./canvas-scene";
 
 const canvasCopy = defineCopy({
-  en: { missing: "Connections hidden because an endpoint is missing: {count}." },
+  "en-US": { missing: "Connections hidden because an endpoint is missing: {count}." },
   "zh-CN": { missing: "有 {count} 条连线缺少端点，暂未显示。" },
 });
 

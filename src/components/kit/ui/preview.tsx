@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { downloadFileValue, objectUrlFor, type FileValue } from "@/components/kit/ui/file-utils";
 
 const viewerCopy = defineCopy({
-  en: {
+  "en-US": {
     preview: "Image preview",
     document: "File preview",
     out: "Zoom out",

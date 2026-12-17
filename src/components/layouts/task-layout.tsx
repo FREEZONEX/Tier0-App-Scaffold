@@ -2,7 +2,7 @@
 
 import { useContext, type ReactNode } from "react";
 import { APP_ICON, APP_NAME } from "@/lib/app-chrome";
-import { useUiText } from "@/lib/locale";
+import { useLocale, useUiText } from "@/lib/locale";
 import { getRoleMetadata } from "@/lib/role-metadata";
 import type { AppUser } from "@/lib/users";
 import { BackButton, type BackTarget } from "@/components/ui/back-button";
@@ -33,6 +33,7 @@ export function TaskLayout({
   touch,
 }: TaskLayoutProps & { touch?: boolean }) {
   const ui = useUiText();
+  const locale = useLocale();
   const embedded = useContext(InWorkspace);
   const density = touch ? "touch" : undefined;
   if (embedded) {
@@ -43,7 +44,7 @@ export function TaskLayout({
       </ResponsivePage>
     );
   }
-  const roles = user?.roles?.map((role) => getRoleMetadata(role).label).join(" · ");
+  const roles = user?.roles?.map((role) => getRoleMetadata(role, locale).label).join(" · ");
   return (
     <div
       data-tier0-density={density}

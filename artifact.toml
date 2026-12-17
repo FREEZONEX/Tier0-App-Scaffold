@@ -29,6 +29,16 @@
 [deployment]
 deploymentTarget = "autoscale"
 
+# App languages — the ONE declaration. The App reads it at build time
+# (src/lib/app-chrome.ts via `#app-language`); the platform writes it into the
+# package's meta.json `appLanguage`. Tags are language-REGION ("en-US",
+# "zh-CN"). supportedLocales: every copy table and every role name covers each
+# one. defaultLocale: the first screen, top-level visits and unsupported
+# platform languages; it must be one of supportedLocales.
+[i18n]
+supportedLocales = ["en-US", "zh-CN"]
+defaultLocale = "en-US"
+
 # args contract (true argv, POSIX execve semantics — see uns-swe
 # docs/topics/artifact-args-contract.md):
 #   Every element is passed literally to the executable; no shell word-splitting or
