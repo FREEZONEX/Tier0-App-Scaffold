@@ -12,7 +12,7 @@ mechanisms and neither one syncs the other automatically:
 
 | Plane | Where it lives | What it controls | Who writes it |
 |---|---|---|---|
-| **Registration plane** (platform) | Platform DB (`workspace_business_roles`, `app_business_role_bindings`) | Whether the platform *knows* the role exists, shows it in the Roles tab / preview role picker, and can assign it to members | `roles.json` at import/fork, or the agent's `sync_business_roles` tool; new, reused or renamed roles and removals from a live app after Builder confirmation |
+| **Registration plane** (platform) | Platform DB (`workspace_business_roles`, `app_business_role_bindings`) | Whether the platform *knows* the role exists, shows it in the Roles tab / preview role picker, and can assign it to members | `roles.json` at import/fork, or the agent's `sync_business_roles` tool; new or reused roles, changed role texts and removals from a live app after Builder confirmation |
 | **Permission plane** (this app) | `src/lib/permissions.ts` `PERMISSION_MATRIX` (+ `role-metadata.ts`) | What the role is *allowed to do* once a request carrying it reaches the app | The agent editing this app's source |
 
 **The classic failure:** a role is visible everywhere in the platform UI
@@ -83,7 +83,7 @@ the same as in `artifact.toml`.
 - `role_name_i18n` — **required**. One non-empty name for **every**
   `supportedLocales` language. Write the business term the user gave in their
   language and translate it for the others. Languages the App does not declare
-  are allowed and kept (a reused workspace role brings them).
+  are allowed (a reused workspace role brings them).
 - `role_description_i18n` — optional. Leave it out (or every language empty)
   for no description; once any language has one, every `supportedLocales`
   language needs one.
@@ -116,13 +116,16 @@ Do not explain roles in page content.
 - **Role plan first.** Before every sync the platform computes a role plan:
   roles it would create in the workspace, existing workspace roles it would
   newly bind to this app (reuse), and bindings the app already has. When the
-  plan creates a role, newly reuses one, renames one (including a role this
-  app already binds or shares with other apps), or removes any binding of a
-  live app, nothing is written until a Builder confirms it; any other plan
-  applies directly. A rename can be proposed for a reused, bound or shared
-  role alike; for each one the Builder chooses on the plan card to rename it
-  or keep its current name. Its `role_key` never changes and a new
-  description is appended to the existing one. An app with a pending role
+  plan creates a role, newly reuses one, changes a role's texts (fills a
+  missing language, renames it in a language it already has, or appends to
+  its description — also for a role this app already binds or shares with
+  other apps), or removes any binding of a live app, nothing is written until
+  a Builder confirms it; any other plan applies directly. The plan card lists
+  each text change per language (fill, rename or append) with every app it
+  affects. A rename can be proposed for a reused, bound or shared role alike;
+  for each one the Builder chooses on the plan card to rename it or keep its
+  current name. Its `role_key` never changes and a new description is
+  appended to the existing one. An app with a pending role
   plan cannot be published, whether it was created in the conversation,
   imported or forked.
 - **On import / template fork**, the platform reads root `roles.json` (the
@@ -130,15 +133,25 @@ Do not explain roles in page content.
   **Confirm roles** wizard step, or in the Use template dialog. Confirming
   creates or reuses each `role_key` and binds it to the new app in one
   transaction.
-- **Via `sync_business_roles`**, a plan that needs confirmation is stored on
-  the app and the tool returns `confirmation_required`. Ask the user to
+- **Via `sync_business_roles`**, always copy `artifact.toml` `[i18n]`
+  unchanged into `app_language`
+  (`{"supportedLocales": [...], "defaultLocale": "..."}`); omit it only when
+  `artifact.toml` has no `[i18n]`. There is no dry run: every call is a real
+  request. When you cannot make a valid call (for example you do not know a
+  role's name in a declared language), tell the user what is missing; never
+  send placeholder or test values to probe the platform. A plan that needs
+  confirmation is stored on the app and the tool returns
+  `confirmation_required`. Ask the user to
   confirm it in the role card and end the turn. Do not retry or switch
   `role_key`s to get around it; that replaces the pending plan, which still
   needs confirmation. Check the outcome next turn with `list_business_roles`.
 - **On publish, snapshot and export**, the platform *regenerates* `roles.json`
   from its DB — the file you shipped is overwritten with the authoritative
-  registered set and the workspace's current names in every language. A
-  published App therefore shows the workspace names as of that publish. Do not
+  registered set and the workspace's current names and descriptions in the
+  languages `artifact.toml` `[i18n]` declares; other languages are dropped,
+  except that a role with no name in any declared language keeps its names
+  in every language. A published App therefore shows the workspace names as
+  of that publish. Do not
   treat a hand-edited `roles.json` inside an exported package as durable; it is
   an output of the registration plane, not the source.
 - **Reusing a workspace role.** `list_business_roles` returns its
