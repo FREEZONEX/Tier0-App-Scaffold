@@ -3,77 +3,75 @@ import { cn } from "@/lib/utils";
 import { ResponsivePage } from "@/components/ui/responsive-page";
 
 /**
- * WorkbenchLayout — the safe page-root composition for management workspaces.
- * It keeps KPIs as a compact summary and gives the real work most of the page:
- * a primary queue/table plus an optional secondary risk or decision surface.
- *
- * Put PageHeader in `header`, separate StatCards in `metrics`, and the primary
- * work surface in `children`. Never collapse metrics into a divider strip —
- * KPIs stay as read-only cards with entrance motion: default white +
- * muted gray icon (no fill); a `tone` that matches a status/tag uses that
- * family's pastel wash and main-color icon.
- * Filters and actions belong in the toolbar /
- * buttons under the metrics, not on the StatCards. The title row is title +
- * primary action only — not filters, charts, or forms.
+ * WorkbenchLayout is an optional arrangement for a queue or table with
+ * supporting context. Omit unneeded sections. For a different reading order
+ * compose the same primitives directly in ResponsivePage.
  *
  * At wide breakpoints the optional `aside` becomes a restrained 2:1 column
  * that stays in view while the main queue scrolls; on smaller screens every
  * region stacks naturally.
  */
-export interface WorkbenchLayoutProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+export interface WorkbenchLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   header: ReactNode;
+  /** Range or scope controls (PageToolbar), kept out of the title and KPIs. */
+  scope?: ReactNode;
+  /** One actionable summary, e.g. RiskBanner. Omit when nothing needs attention. */
+  priority?: ReactNode;
   metrics?: ReactNode;
+  /** Independent cards, one divided surface, or a caller-owned summary with its own layout. */
+  metricLayout?: "cards" | "grouped" | "custom";
   aside?: ReactNode;
+  /** Put intervention and context beside a wide queue, in reading order when narrow. */
+  layout?: "default" | "split";
   below?: ReactNode;
   children: ReactNode;
 }
 
-/** Sequenced entry for direct metric children (first eight). */
-const METRIC_STAGGER = [
-  "[&>*]:animate-[tier0-rise_260ms_var(--motion-spring)_both]",
-  "[&>*:nth-child(2)]:[animation-delay:40ms] [&>*:nth-child(3)]:[animation-delay:80ms]",
-  "[&>*:nth-child(4)]:[animation-delay:120ms] [&>*:nth-child(5)]:[animation-delay:160ms]",
-  "[&>*:nth-child(6)]:[animation-delay:200ms] [&>*:nth-child(n+7)]:[animation-delay:240ms]",
-].join(" ");
-
 export function WorkbenchLayout({
   header,
+  layout = "default",
+  scope,
+  priority,
   metrics,
+  metricLayout = "cards",
   aside,
   below,
   className,
   children,
   ...props
 }: WorkbenchLayoutProps) {
+  const split = layout === "split" && Boolean(priority || aside);
   return (
-    <ResponsivePage
-      className={cn(className)}
-      {...props}
-    >
+    <ResponsivePage data-workbench="" className={cn(className)} {...props}>
       {header}
+      {scope}
+      {!split && priority}
 
-      {metrics && (
-        <section
-          className={cn(
-            "grid grid-cols-1 gap-4 min-[360px]:[grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))] lg:[grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))]",
-            METRIC_STAGGER,
+      {metricLayout === "custom"
+        ? metrics
+        : metrics && (
+            <section
+              data-metrics={metricLayout}
+              className={cn("grid", metricLayout === "cards" && "gap-4")}
+            >
+              {metrics}
+            </section>
           )}
-        >
-          {metrics}
-        </section>
-      )}
 
       <div
         className={cn(
           "grid min-w-0 items-start gap-4",
-          aside &&
-            "lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]",
+          split ? "tier0-workbench-split" : aside && "tier0-workbench-aside",
         )}
       >
+        {split && priority && (
+          <div data-priority="" className="min-w-0">
+            {priority}
+          </div>
+        )}
         <section className="min-w-0">{children}</section>
         {aside && (
-          <aside className="min-w-0 space-y-4 lg:sticky lg:top-4">{aside}</aside>
+          <aside className={cn("min-w-0 space-y-4", !split && "self-start")}>{aside}</aside>
         )}
       </div>
 

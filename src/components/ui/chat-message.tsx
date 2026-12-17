@@ -32,7 +32,7 @@ export interface ChatMessageProps {
 const citationClass =
   "inline-flex h-6 max-w-full items-center gap-1 rounded-[4px] border border-border bg-card py-0 pl-2 text-xs leading-5 text-muted-foreground";
 const citationInteractiveClass =
-  "pr-1.5 transition-colors hover:border-border-strong hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:bg-muted focus-visible:text-foreground";
+  "pr-1.5 transition-colors hover:border-border-strong hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:bg-muted focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-9";
 const citationStaticClass = "pr-2";
 
 /**
@@ -73,14 +73,14 @@ export function ChatMessage({
       <div
         className={cn(
           "flex min-w-0 max-w-[min(100%,40rem)] flex-col",
-          user ? "items-end" : "items-start gap-2",
+          user ? "items-end" : "flex-1 items-start gap-2",
         )}
       >
         <p className="sr-only">{label}</p>
         {user ? (
           <div
             data-slot="chat-bubble"
-            className="rounded-[4px] bg-muted px-3.5 py-2 text-sm leading-6 text-foreground shadow-xs"
+            className="max-w-full whitespace-pre-wrap rounded-[4px] bg-muted px-3.5 py-2 [overflow-wrap:anywhere] text-sm leading-6 text-foreground shadow-xs"
           >
             {text ?? children}
           </div>

@@ -1,3 +1,4 @@
+import { useUiText } from "@/lib/locale";
 import { errorMessage } from "@/lib/component-kit/api-client";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -26,34 +27,18 @@ export interface RouteErrorProps {
  * (`sm:`). Keeping it here means the mobile sizing is fixed in a single place
  * instead of being copied into each route boundary.
  */
-export function RouteError({
-  error,
-  reset,
-  title = "Page failed to load",
-  className,
-}: RouteErrorProps) {
+export function RouteError({ error, reset, title: heading, className }: RouteErrorProps) {
+  const ui = useUiText();
+  const title = heading ?? ui("loadError");
+  const message = errorMessage(error, title);
   return (
-    <div
-      className={cn(
-        "flex h-full items-center justify-center p-6 sm:p-12",
-        className,
-      )}
-    >
+    <div role="alert" className={cn("flex h-full items-center justify-center p-6 sm:p-12", className)}>
       <div className="max-w-md text-center">
-        <p className="text-base font-medium text-destructive sm:text-lg">
-          {title}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-          {errorMessage(error, title)}
-        </p>
+        <p className="text-base font-medium text-destructive sm:text-lg">{title}</p>
+        {message !== title && <p className="mt-1 text-sm text-muted-foreground sm:text-base">{message}</p>}
         {reset ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={reset}
-            className="mt-4"
-          >
-            Retry
+          <Button variant="outline" size="sm" onClick={reset} className="mt-4">
+            {ui("retry")}
           </Button>
         ) : null}
       </div>

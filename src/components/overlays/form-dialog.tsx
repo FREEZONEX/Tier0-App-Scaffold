@@ -43,7 +43,7 @@ export function FormDialog({
       onOpenChange={onOpenChange}
       footer={
         <>
-          {summary != null && <div className="mr-auto self-center text-sm text-muted-foreground tabular-nums">{summary}</div>}
+          {summary != null && <div data-slot="overlay-summary" className="mr-auto min-w-0 text-sm text-muted-foreground tabular-nums [overflow-wrap:anywhere]">{summary}</div>}
           <OverlayActionButton
             action={{ label: cancelLabel ?? uiText("cancel"), variant: "outline", disabled: pending }}
             onDefaultClick={() => onOpenChange(false)}
@@ -63,7 +63,10 @@ export function FormDialog({
       <form
         id={formId}
         className="grid min-w-0 gap-4 [&>*]:min-w-0"
-        onSubmit={(event) => void onSubmit(event)}
+        onSubmit={(event) => {
+          if (pending) event.preventDefault();
+          else void onSubmit(event);
+        }}
       >
         {children}
       </form>

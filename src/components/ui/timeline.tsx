@@ -17,7 +17,7 @@ export interface TimelineItem {
 
 const dotTone: Record<TimelineTone, string> = {
   default: "bg-[color:var(--tier0-highlight-deep)]",
-  running: "bg-[color:var(--tier0-highlight-deep)]",
+  running: "bg-state-running-fg",
   paused: "bg-[color:var(--state-paused-fg)]",
   error: "bg-[color:var(--state-error-fg)]",
   info: "bg-[color:var(--state-info-fg)]",
@@ -27,34 +27,28 @@ const dotTone: Record<TimelineTone, string> = {
  * Timeline — ReUI-style vertical event rail for activity feeds and audit
  * trails. Newest first; items rise in sequence on mount. Read-only display.
  */
-export function Timeline({
-  items,
-  className,
-}: {
-  items: TimelineItem[];
-  className?: string;
-}) {
+export function Timeline({ items, className }: { items: TimelineItem[]; className?: string }) {
   return (
-    <ol
-      className={cn(
-        "relative space-y-4 before:absolute before:inset-y-1.5 before:left-[5px] before:w-px before:bg-border",
-        className,
-      )}
-    >
+    <ol className={cn("relative min-w-0", className)}>
       {items.map((item, index) => (
         <li
           key={item.id}
           style={{ "--i": index } as CSSProperties}
-          className={cn("relative pl-6", STAGGER_ITEM)}
+          className={cn(
+            "relative pb-4 pl-6 last:pb-0 before:absolute before:top-2.5 before:-bottom-2.5 before:left-1.5 before:w-px before:bg-border last:before:hidden",
+            STAGGER_ITEM,
+          )}
         >
           <span
             aria-hidden="true"
             className={cn(
-              "absolute left-0 top-1 size-[11px] rounded-full ring-[3px] ring-card",
+              "absolute left-0.5 top-1.5 size-[9px] rounded-full ring-[3px] ring-card outline outline-offset-2 outline-border",
               dotTone[item.tone ?? "default"],
             )}
           />
-          <div className="text-sm leading-5 text-foreground">{item.title}</div>
+          <div className="text-sm leading-5 font-medium text-foreground [overflow-wrap:anywhere]">
+            {item.title}
+          </div>
           {item.meta ? <div className="caption mt-0.5">{item.meta}</div> : null}
           {item.detail ? <div className="mt-2">{item.detail}</div> : null}
         </li>

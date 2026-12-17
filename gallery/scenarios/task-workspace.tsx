@@ -30,9 +30,11 @@ import { DatePicker } from '@/components/kit/ui/date-picker';
 import { Select } from '@/components/kit/ui/select';
 import { StatusTag } from '@/components/kit/ui/tag';
 import { DataGrid } from '@/components/kit/ui/data-grid';
+import { Timeline } from '@/components/ui/timeline';
 import { ProgressBar } from '@/components/kit/ui/feedback';
 import { Avatar } from '@/components/kit/ui/avatar';
 import { IconButton } from '@/components/kit/ui/buttons';
+import { RowActions } from '@/components/kit/meta/row-actions';
 import { EllipsisText } from '@/components/kit/ui/tooltip';
 import { Drawer } from '@/components/overlays/drawer';
 import { ConfirmDialog } from '@/components/overlays/confirm-dialog';
@@ -259,28 +261,32 @@ export function TaskWorkspace() {
   const searching = Boolean(query.trim()) || activeConditions > 0;
   const draftQty = totalOf(draftLines, 'qty');
   const draftAmount = totalOf(draftLines, 'amount');
-  const attention = tasks.filter((t) => t.status === 'todo' || t.status === 'running');
+  const priorityOrder = ['高', '中', '低'];
+  const attention = tasks
+    .filter((task) => task.status === 'todo' || task.status === 'running')
+    .sort((a, b) =>
+      priorityOrder.indexOf(a.priority) - priorityOrder.indexOf(b.priority) ||
+      (a.due || '9999-12-31').localeCompare(b.due || '9999-12-31'),
+    );
   const selectedTasks = tasks.filter((t) => selected.includes(t.id) && t.status !== 'closed');
 
   function actions(t: Task) {
     const advanceLabel = t.status === 'todo' ? '开始' : t.status === 'running' ? '完成' : '重新打开';
     const AdvanceIcon = t.status === 'todo' ? Play : t.status === 'running' ? SquareCheck : RotateCcw;
     return (
-      // Icon actions, fixed size; empty ⋯ slot keeps the column aligned with MetaListPage rows.
-      <div className="flex items-center gap-1 whitespace-nowrap">
-        <IconButton size="sm" label={advanceLabel} icon={<AdvanceIcon />} className="text-brand" onClick={() => advance(t)} />
-        <IconButton size="sm" label="编辑" icon={<Pencil />} className="text-brand" onClick={() => edit(t)} />
-        {t.status !== 'closed' ? (
-          <IconButton size="sm" label="关闭" icon={<X />} danger onClick={() => setClosing([t])} />
-        ) : (
-          <span className="inline-flex size-7 shrink-0" aria-hidden="true" />
-        )}
-      </div>
+      <RowActions
+        inlineCount={1}
+        actions={[
+          { key: "advance", label: advanceLabel, icon: <AdvanceIcon />, onClick: () => advance(t) },
+          { key: "edit", label: "编辑", icon: <Pencil />, onClick: () => edit(t) },
+          { key: "close", label: "关闭", icon: <X />, hidden: t.status === "closed", danger: true, onClick: () => setClosing([t]) },
+        ]}
+      />
     );
   }
 
   const board = (
-    <div className="grid items-start gap-3 md:grid-cols-3">
+    <div className="grid items-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12.25rem),1fr))]">
       {stages
         .filter((s) => (status === 'active' ? s.value !== 'closed' : s.value === status))
         .map((s) => {
@@ -301,9 +307,9 @@ export function TaskWorkspace() {
                     key={t.id}
                     style={{ '--i': i } as CSSProperties}
                     className={cn(
-                      'group flex flex-col gap-2.5 rounded-[4px] bg-card p-3 shadow-[0_1px_2px_rgb(16_24_40/0.06)]',
-                      'transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
-                      'hover:-translate-y-px hover:shadow-card',
+                      'group flex flex-col gap-2 rounded-[4px] border border-border/60 bg-card p-3 shadow-card',
+                      'transition-colors motion-reduce:transition-none',
+                      'hover:border-hover-line',
                       STAGGER_ITEM,
                     )}
                   >
@@ -316,7 +322,7 @@ export function TaskWorkspace() {
                       <code className="caption">{t.id}</code>
                       {/* Hover ✕ replaces the old「高优先级」slot at top-right; priority stays on the dot. */}
                       {t.status !== 'closed' ? (
-                        <span className="ml-auto inline-flex shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                        <span className="ml-auto inline-flex shrink-0 sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover:opacity-100 sm:pointer-fine:focus-within:opacity-100">
                           <IconButton
                             size="sm"
                             icon={<X className="size-3.5 stroke-[2.5]" />}
@@ -333,16 +339,16 @@ export function TaskWorkspace() {
                     </div>
                     <button
                       type="button"
-                      className="line-clamp-2 min-h-10 text-left text-sm font-medium leading-5 text-foreground underline-offset-4 hover:underline"
+                      className="min-h-[var(--tier0-target,1.75rem)] text-left text-sm font-medium leading-5 [overflow-wrap:anywhere] text-foreground underline-offset-4 hover:underline"
                       onClick={() => edit(t)}
                     >
                       {t.name}
                     </button>
-                    <p className="caption truncate tabular-nums">
+                    <p className="caption flex flex-wrap gap-x-2 gap-y-0.5 tabular-nums [overflow-wrap:anywhere]">
                       计划 {t.due || '未排期'}
-                      {t.lines.length ? ` · 领料 ${t.lines.length} 项 · ${money(totalOf(t.lines, 'amount'))}` : ''}
+                      {t.lines.length ? <span>{`领料 ${t.lines.length} 项 · ${money(totalOf(t.lines, 'amount'))}`}</span> : ''}
                     </p>
-                    <div className="mt-auto flex h-6 items-center justify-between gap-2">
+                    <div className="mt-auto flex min-h-6 items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5 text-xs leading-none text-muted-foreground">
                         <Avatar name={t.owner} size="sm" />
                         <span className="min-w-0 truncate leading-none">{t.owner}</span>
@@ -350,7 +356,7 @@ export function TaskWorkspace() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-6 shrink-0 gap-0.5 px-2 text-xs leading-none"
+                        className="shrink-0 gap-0.5 px-2 sm:pointer-fine:h-6 sm:pointer-fine:text-xs"
                         onClick={() => advance(t)}
                       >
                         {t.status === 'todo' ? '开始' : t.status === 'running' ? '完成' : '重新打开'}
@@ -417,7 +423,7 @@ export function TaskWorkspace() {
           ellipsis: false,
           render: (t) => <span className="whitespace-nowrap tabular-nums">{t.lines.length ? money(totalOf(t.lines, 'amount')) : '—'}</span>,
         },
-        { key: 'actions', title: '操作', width: 112, fixed: 'right', ellipsis: false, render: actions },
+        { key: 'actions', title: '操作', width: 128, fixed: 'right', ellipsis: false, render: actions },
       ]}
     />
   );
@@ -434,22 +440,23 @@ export function TaskWorkspace() {
           }
         />
       }
+      metricLayout="grouped"
       metrics={
         <>
-          <StatCard label="进行中任务" value={live.length} unit="项" icon={<ListTodo />} />
-          <StatCard
+          <StatCard accent="blue" label="未关闭任务" value={live.length} unit="项" icon={<ListTodo />} />
+          <StatCard accent="violet"
             label="待处理"
             value={count('todo')}
             unit="项"
             icon={<CircleDashed />}
           />
-          <StatCard
+          <StatCard accent="teal"
             label="执行中"
             value={count('running')}
             unit="项"
             icon={<Loader />}
           />
-          <StatCard
+          <StatCard accent="brand"
             label="完成率"
             value={donePct}
             unit="%"
@@ -464,7 +471,7 @@ export function TaskWorkspace() {
             title={
               <>
                 <AlertTriangle />
-                需要关注
+                优先处理
               </>
             }
           >
@@ -502,15 +509,7 @@ export function TaskWorkspace() {
               </span>
             }
           >
-            <ol className="relative space-y-4 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-border">
-              {activity.map((a, i) => (
-                <li key={a.id} style={{ '--i': i } as CSSProperties} className={cn('relative pl-5', STAGGER_ITEM)}>
-                  <span className="absolute left-0 top-1.5 size-[11px] rounded-full border-2 border-card bg-[color:var(--tier0-highlight-deep)]" aria-hidden />
-                  <p className="text-sm leading-5">{a.text}</p>
-                  <p className="caption">{ago(a.at)}</p>
-                </li>
-              ))}
-            </ol>
+            <Timeline items={activity.map(a => ({ id: a.id, title: a.text, meta: ago(a.at) }))} />
           </Card>
         </>
       }
@@ -528,7 +527,7 @@ export function TaskWorkspace() {
                 setSelected([]);
               }}
               items={[
-                { key: 'active', label: '进行中', count: live.length },
+                { key: 'active', label: '未关闭', count: live.length },
                 ...stages.map((s) => ({ key: s.value as string, label: s.label, count: count(s.value) })),
               ]}
             />
@@ -643,7 +642,7 @@ export function TaskWorkspace() {
         {draft && (
           <form
             id="task-form"
-            className="flex flex-col gap-5"
+            className="@container grid min-w-0 gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               save();
@@ -665,41 +664,43 @@ export function TaskWorkspace() {
                 </p>
               )}
             </FieldGroup>
-            <FieldGroup label="负责人">
-              <Select
-                aria-label="负责人"
-                value={draft.owner}
-                onChange={(owner) => setDraft({ ...draft, owner: String(owner) })}
-                options={['张明', '王珊', '李晨'].map((v) => ({ value: v, label: v }))}
-              />
-            </FieldGroup>
-            <FieldGroup label="优先级">
-              <Select
-                aria-label="优先级"
-                value={draft.priority}
-                onChange={(priority) => setDraft({ ...draft, priority: String(priority) })}
-                options={['高', '中', '低'].map((v) => ({ value: v, label: v }))}
-              />
-            </FieldGroup>
-            <FieldGroup label="状态">
-              <Select
-                aria-label="状态"
-                value={draft.status}
-                onChange={(s) => setDraft({ ...draft, status: s as Status })}
-                options={stages}
-              />
-            </FieldGroup>
-            <FieldGroup label="计划日期" htmlFor="task-due">
-              <DatePicker
-                id="task-due"
-                aria-label="计划日期"
-                precision="DATE"
-                valueFormat="date"
-                value={draft.due || null}
-                onChange={(due) => setDraft({ ...draft, due: due ?? '' })}
-              />
-            </FieldGroup>
-            <section className="flex min-w-0 flex-col gap-2" aria-labelledby="task-lines-title">
+            <div className="grid min-w-0 gap-4 @lg:grid-cols-2 [&>*]:min-w-0">
+              <FieldGroup label="负责人">
+                <Select
+                  aria-label="负责人"
+                  value={draft.owner}
+                  onChange={(owner) => setDraft({ ...draft, owner: String(owner) })}
+                  options={['张明', '王珊', '李晨'].map((v) => ({ value: v, label: v }))}
+                />
+              </FieldGroup>
+              <FieldGroup label="优先级">
+                <Select
+                  aria-label="优先级"
+                  value={draft.priority}
+                  onChange={(priority) => setDraft({ ...draft, priority: String(priority) })}
+                  options={['高', '中', '低'].map((v) => ({ value: v, label: v }))}
+                />
+              </FieldGroup>
+              <FieldGroup label="状态">
+                <Select
+                  aria-label="状态"
+                  value={draft.status}
+                  onChange={(s) => setDraft({ ...draft, status: s as Status })}
+                  options={stages}
+                />
+              </FieldGroup>
+              <FieldGroup label="计划日期" htmlFor="task-due">
+                <DatePicker
+                  id="task-due"
+                  aria-label="计划日期"
+                  precision="DATE"
+                  valueFormat="date"
+                  value={draft.due || null}
+                  onChange={(due) => setDraft({ ...draft, due: due ?? '' })}
+                />
+              </FieldGroup>
+            </div>
+            <section className="flex min-w-0 flex-col gap-3 border-t pt-4" aria-labelledby="task-lines-title">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h3 id="task-lines-title" className="text-sm font-medium">
                   领料明细

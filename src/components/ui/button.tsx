@@ -6,7 +6,7 @@ import { FOCUS_FILL } from "@/lib/interaction";
 
 /**
  * Button — ReUI (@base-ui/react + CVA) recipe.
- * Keeps Tier0 color tokens and business variants; every corner is 4px.
+ * Keeps the Tier0 control geometry, colors and business variants.
  *
  * Secondary chrome (card headers, row "处理", banner jumps) uses `outline`.
  * `link` is for in-copy links only — not a stand-in for outline.
@@ -27,9 +27,9 @@ const buttonVariants = cva(
   [
     "group/button inline-flex shrink-0 items-center justify-center rounded-[4px] border border-transparent",
     "bg-clip-padding text-sm font-medium whitespace-nowrap outline-none select-none",
-    "transition-[color,background-color,border-color,box-shadow,transform,filter] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
+    "transition-[color,background-color,border-color,box-shadow,translate,scale,filter] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
     FOCUS_FILL,
-    "active:not-aria-[haspopup]:scale-[0.97]",
+    "motion-safe:enabled:active:not-aria-[haspopup]:scale-[0.985]",
     "disabled:pointer-events-none disabled:opacity-50",
     "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -44,14 +44,14 @@ const buttonVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_srgb,var(--secondary),var(--foreground)_5%)] focus-visible:bg-[color-mix(in_srgb,var(--secondary),var(--foreground)_5%)] focus-visible:text-secondary-foreground",
         outline:
-          "border-border bg-card text-foreground hover:border-[color-mix(in_srgb,var(--border)_70%,var(--foreground))] hover:bg-muted focus-visible:border-border-strong aria-pressed:border-transparent aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:hover:bg-muted",
-        ghost: "hover:bg-muted hover:text-foreground",
+          "border-border bg-card text-foreground hover:border-hover-line hover:bg-fill-hover focus-visible:border-selection-line aria-pressed:border-selection-line aria-pressed:bg-selected-surface aria-pressed:text-foreground aria-pressed:hover:bg-selected-surface aria-pressed:hover:border-selection-line",
+        ghost: "hover:bg-fill-hover hover:text-foreground aria-pressed:bg-selected-surface aria-pressed:hover:bg-selected-surface",
         danger:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:bg-destructive/20 focus-visible:text-destructive",
         link: "text-primary underline-offset-4 hover:underline focus-visible:bg-muted focus-visible:text-primary",
       },
       size: {
-        sm: "h-[var(--tier0-control-height-sm)] gap-1 px-2.5 text-[length:var(--tier0-control-text-sm)] [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-[var(--tier0-control-height-sm)] gap-1 px-2.5 text-[length:var(--tier0-action-text-sm)] leading-5 [&_svg:not([class*='size-'])]:size-3.5",
         md: "h-[var(--tier0-control-height-md)] gap-1.5 px-2.5",
         lg: "h-[var(--tier0-control-height-lg)] gap-1.5 px-3",
         "icon-xs": "size-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 [&_svg:not([class*='size-'])]:size-3",
@@ -100,22 +100,22 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         aria-busy={loading || undefined}
         data-slot="button"
+        data-variant={variant}
+        data-size={size}
         className={cn(
           buttonVariants({ variant, size }),
           block && "w-full",
+          loading && "relative",
           className,
         )}
         {...props}
       >
-        {loading ? (
-          <span
-            className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent animate-in fade-in-0 zoom-in-50"
-            aria-hidden
-          />
-        ) : (
-          icon
+        {loading && (
+          <span aria-hidden className="absolute inset-0 grid place-items-center">
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+          </span>
         )}
-        {children}
+        {loading ? <span className="inline-flex items-center gap-[inherit] opacity-0">{icon}{children}</span> : <>{icon}{children}</>}
       </ButtonPrimitive>
     );
   },

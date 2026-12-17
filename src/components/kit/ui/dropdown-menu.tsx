@@ -82,6 +82,8 @@ export function DropdownMenu({
   const anchorRef = useRef<HTMLSpanElement>(null);
   const floatingRef = useRef<HTMLDivElement>(null);
   const focusFirstRef = useRef(false);
+  const focusLastRef = useRef(false);
+  const search = useRef({ prefix: "", time: 0 });
   const [isOpen, setOpen] = useControllableState(open, defaultOpen, onOpenChange);
   const visible = isOpen && !disabled;
   const hover = useHoverIntent(setOpen, { openDelay: 60, closeDelay: 150 });
@@ -99,9 +101,10 @@ export function DropdownMenu({
 
   useEffect(() => {
     if (!visible || position.style.visibility === "hidden") return;
-    if (!focusFirstRef.current && !focusFirstOnOpen) return;
-    focusFirstRef.current = false;
-    enabledItems(floatingRef.current)[0]?.focus();
+    if (!focusFirstRef.current && !focusLastRef.current && !focusFirstOnOpen) return;
+    const list = enabledItems(floatingRef.current);
+    list[focusLastRef.current ? list.length - 1 : 0]?.focus();
+    focusFirstRef.current = focusLastRef.current = false;
   }, [visible, position.style.visibility, focusFirstOnOpen]);
 
   function triggerElement(): HTMLElement | null {
@@ -138,14 +141,16 @@ export function DropdownMenu({
   }
 
   function handlePanelKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.nativeEvent.isComposing || (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable]"))) return;
     const list = enabledItems(floatingRef.current);
     const index = list.findIndex((element) => element === document.activeElement);
+    if (!list.length && event.key !== "Tab") return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       list[(index + 1) % list.length]?.focus();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      list[(index - 1 + list.length) % list.length]?.focus();
+      list[index <= 0 ? list.length - 1 : index - 1]?.focus();
     } else if (event.key === "Home") {
       event.preventDefault();
       list[0]?.focus();
@@ -154,6 +159,18 @@ export function DropdownMenu({
       list[list.length - 1]?.focus();
     } else if (event.key === "Tab") {
       setOpen(false);
+      focusTrigger();
+    } else if (event.key.length === 1 && event.key !== " " && !event.metaKey && !event.altKey && !event.ctrlKey) {
+      const letter = event.key.toLocaleLowerCase();
+      const previous = event.timeStamp - search.current.time < 650 ? search.current.prefix : "";
+      const prefix = previous === letter ? letter : previous + letter;
+      search.current = { prefix, time: event.timeStamp };
+      const candidates = [...list.slice(index + 1), ...list.slice(0, index + 1)];
+      const match = candidates.find((item) => item.textContent?.trim().toLocaleLowerCase().startsWith(prefix));
+      if (match) {
+        event.preventDefault();
+        match.focus();
+      }
     }
   }
 
@@ -173,11 +190,17 @@ export function DropdownMenu({
         onMouseLeave={trigger === "hover" && !disabled ? hover.onLeave : undefined}
         onKeyDown={(event) => {
           if (disabled) return;
-          if (event.key === "ArrowDown") {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
-            focusFirstRef.current = true;
-            if (visible) enabledItems(floatingRef.current)[0]?.focus();
-            else setOpen(true);
+            const last = event.key === "ArrowUp";
+            if (visible) {
+              const list = enabledItems(floatingRef.current);
+              list[last ? list.length - 1 : 0]?.focus();
+            } else {
+              focusFirstRef.current = !last;
+              focusLastRef.current = last;
+              setOpen(true);
+            }
           } else if ((event.key === "Enter" || event.key === " ") && trigger === "click" && !visible) {
             // The following click opens the menu; keyboard users land on its first item.
             focusFirstRef.current = true;
@@ -227,16 +250,15 @@ export function DropdownMenu({
                 tabIndex={-1}
                 className={cn(
                   optionRowClass({ danger: item.danger, disabled: item.disabled }),
-                  !item.disabled && (item.danger ? "hover:bg-danger-soft focus:bg-danger-soft" : "hover:bg-fill-hover focus:bg-fill-hover"),
-                  "whitespace-nowrap focus:outline-none",
+                  "gap-2.5",
                 )}
                 onClick={() => activate(item)}
               >
                 {item.icon ? (
                   <span className="flex shrink-0 items-center [&>svg]:size-4">{item.icon}</span>
                 ) : null}
-                <span className="min-w-0 flex-1">{item.label}</span>
-                {item.extra ? <span className="ml-3 shrink-0">{item.extra}</span> : null}
+                <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{item.label}</span>
+                {item.extra ? <span className="ml-auto max-w-[40%] shrink-0 truncate text-xs text-muted-foreground">{item.extra}</span> : null}
               </button>
             );
           })}

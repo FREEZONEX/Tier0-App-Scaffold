@@ -4,8 +4,8 @@ import { useKitApi } from "@/components/kit/provider";
 
 
 /**
- * MetaListPage — the generic list page: page title + headerExtra,
- * 顶部胶囊页签 (topTabs), 视图页签, 二级分组胶囊, 查询区, 工具栏 (创建 / 导入⋮导入日志 /
+ * MetaListPage — the generic list page: page title + headerExtra + 创建,
+ * 顶部胶囊页签 (topTabs), 视图页签, 二级分组胶囊, 查询区, 工具栏 (导入⋮导入日志 /
  * 导出⋮导出日志 / toolbarExtra / 字段配置 / 排序 / 行高), 勾选批量栏, table
  * (勾选、序号、类型图标、主字段打开记录、按类型渲染、操作列 + ⋯ 点击菜单), 分页.
  *
@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/overlays/confirm-dialog";
 import { Drawer } from "@/components/overlays/drawer";
 import { Button } from "@/components/ui/button";
 import { SplitButton, TextButton } from "@/components/kit/ui/buttons";
+import type { BackTarget } from "@/components/ui/back-button";
 import { PageContainer } from "@/components/kit/shell/page-layout";
 import { DataGrid, type DataGridColumn } from "@/components/kit/ui/data-grid";
 import { resolveFieldIconKind } from "@/components/kit/ui/field-icons";
@@ -42,7 +43,7 @@ import type {
 } from "@/lib/component-kit/types";
 import { useListController, type ListRow } from "@/lib/component-kit/use-list-controller";
 import { usePermissions } from "@/lib/component-kit/use-permissions";
-import { cn } from "@/lib/utils";
+import { cn, isForbiddenError } from "@/lib/utils";
 import { resourcePath as apiUrl } from "@/lib/component-kit/api-client";
 import { ExcelLogModal } from "@/components/kit/meta/excel-log-modal";
 import { ExportDialog } from "@/components/kit/meta/export-dialog";
@@ -61,14 +62,17 @@ export interface MetaListPageProps {
   objectCode: string;
   /** Page title above the list content. */
   title: ReactNode;
-  /** Links on the right of the title row (移动端卡片、自定义事件…). */
+  back?: BackTarget;
+  /** Short scope next to the title. */
+  context?: ReactNode;
+  /** Secondary actions before the primary create button. */
   headerExtra?: ReactNode;
-  /** Primary toolbar button text (default 创建). Hidden without `onCreate`. */
+  /** Primary header button text (default 创建). Hidden without `onCreate`. */
   createLabel?: string;
   onCreate?: () => void;
   /** Extra toolbar buttons after 导出 (批量新增、默认单位…). */
   toolbarExtra?: ReactNode;
-  /** Quick filters, separate from creation and table settings. */
+  /** Quick filters. Pass sibling controls in a fragment, with bounded widths for custom groups. */
   toolbarFilters?: ReactNode;
   /** Short contextual note, presented below the controls. */
   toolbarNote?: ReactNode;
@@ -139,6 +143,11 @@ interface BodyProps extends MetaListPageProps {
 
 function MetaListBody({
   objectCode,
+  title,
+  context,
+  back,
+  headerExtra,
+  className,
   config,
   onSwitchView,
   onReloadConfig,
@@ -401,7 +410,21 @@ function MetaListBody({
   const groupField = config.groupingField;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <PageContainer
+      title={title}
+      context={context}
+      back={back}
+      fill
+      className={className}
+      extra={canCreate && !batchMode ? (
+        <>
+          {headerExtra}
+          <Button variant="primary" icon={<CirclePlus />} onClick={onCreate}>
+            {createLabel}
+          </Button>
+        </>
+      ) : headerExtra}
+    >
       {topTabs?.length ? (
         <CapsuleGroup<string>
           aria-label="数据范围"
@@ -448,7 +471,13 @@ function MetaListBody({
         />
       ) : null}
 
-      {!batchMode && <SearchPanel conditions={config.searchConditions} values={controller.draft}
+      {!batchMode && Boolean(toolbarFilters) && (
+        <div className="tier0-filter-row flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="快捷筛选">
+          {toolbarFilters}
+        </div>
+      )}
+
+      {!batchMode && <SearchPanel queryVariant={canCreate ? "outline" : "primary"} conditions={config.searchConditions} values={controller.draft}
         onValueChange={controller.setDraftValue} onSearch={controller.applySearch} onReset={controller.resetSearch}
         expanded={filterOpen} onExpandedChange={setFilterOpen} loading={query.isLoading && query.data !== null} />}
 
@@ -484,13 +513,8 @@ function MetaListBody({
         </div>
       ) : (
         <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-4 gap-y-2" role="toolbar" aria-label="列表工具栏">
-          {canCreate || canImport || canExport || toolbarExtra ? (
+          {canImport || canExport || toolbarExtra ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="业务操作">
-              {canCreate ? (
-                <Button variant="primary" icon={<CirclePlus />} onClick={onCreate}>
-                  {createLabel}
-                </Button>
-              ) : null}
               {canImport ? (
                 <SplitButton
                   icon={<FileInput />}
@@ -512,11 +536,6 @@ function MetaListBody({
               {toolbarExtra}
             </div>
           ) : null}
-          {toolbarFilters ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="快捷筛选">
-              {toolbarFilters}
-            </div>
-          ) : null}
           <ListTableSettings columns={{states:controller.columnStates, primaryField:config.primaryField,
             onChange:states=>void controller.saveColumns(states).catch(reportPrefsError)}}
             sort={{fields:sortFields, value:controller.sorts, isDefault:controller.sortsAreDefault,
@@ -527,7 +546,7 @@ function MetaListBody({
 
       {!batchMode && appliedFields.length > 0 && <div aria-label="已应用筛选" className="flex flex-wrap gap-2">
         {appliedFields.map(field => <button type="button" key={field.code} aria-label={"移除筛选：" + field.name}
-          onClick={() => controller.removeFilter(field.code)} className="inline-flex items-center gap-2 rounded border bg-muted/40 px-2 py-1 text-xs hover:bg-muted">
+          onClick={() => controller.removeFilter(field.code)} className="inline-flex items-center gap-2 max-w-full rounded border bg-muted/40 px-2 py-1 text-xs [overflow-wrap:anywhere] hover:bg-muted">
           {field.name}{typeof controller.appliedSearch[field.code] === "string" && " · " + controller.appliedSearch[field.code]}<span aria-hidden>×</span>
         </button>)}
       </div>}
@@ -545,6 +564,7 @@ function MetaListBody({
               aria-label={`${config.objectName}列表`}
               columns={gridColumns}
               rows={data.list}
+              empty={appliedFields.length ? "没有符合筛选条件的记录" : undefined}
               rowKey={(row) => String(row.id)}
               rowHeight={controller.rowHeight}
               loading={query.isLoading || switchingView !== null}
@@ -685,13 +705,13 @@ function MetaListBody({
           />
         </>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }
 
 export function MetaListPage(props: MetaListPageProps) {
   const api = useKitApi();
-  const { objectCode, title, headerExtra, className } = props;
+  const { objectCode, title, context, back, headerExtra, className } = props;
   const [viewCode, setViewCode] = useState<string | undefined>(undefined);
   const [configToken, setConfigToken] = useState(0);
   /**
@@ -742,20 +762,28 @@ export function MetaListPage(props: MetaListPageProps) {
 
   const reloadConfig = useCallback(() => setConfigToken((token) => token + 1), []);
 
-  return (
-    <PageContainer title={title} extra={headerExtra} fill className={className}>
-      <AsyncView result={config} isEmpty={() => false}>
-        {(data) => (
-          <MetaListBody
-            key={`${data.objectCode}:${data.activeView?.code ?? "default"}:${data.activeView?.updatedAt ?? ""}`}
-            {...props}
-            config={data}
-            onSwitchView={switchView}
-            onReloadConfig={reloadConfig}
-            switchingView={switching?.code ?? null}
-          />
-        )}
-      </AsyncView>
-    </PageContainer>
+  const content = (
+    <AsyncView result={config} isEmpty={() => false}>
+      {(data) => (
+        <MetaListBody
+          key={`${data.objectCode}:${data.activeView?.code ?? "default"}:${data.activeView?.updatedAt ?? ""}`}
+          {...props}
+          config={data}
+          onSwitchView={switchView}
+          onReloadConfig={reloadConfig}
+          switchingView={switching?.code ?? null}
+        />
+      )}
+    </AsyncView>
   );
+
+  // Keep title and navigation available while the list cannot render its actions.
+  if (!config.data || isForbiddenError(config.error)) {
+    return (
+      <PageContainer title={title} context={context} back={back} extra={headerExtra} fill className={className}>
+        {content}
+      </PageContainer>
+    );
+  }
+  return content;
 }

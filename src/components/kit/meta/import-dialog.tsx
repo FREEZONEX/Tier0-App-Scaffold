@@ -287,7 +287,7 @@ function ImportBody({
             data-file-dropzone=""
             className={cn(
               "mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[4px] border border-dashed bg-card px-4 py-8 text-center transition-colors",
-              dragging ? "border-foreground/30 bg-muted" : "border-border hover:border-foreground/40",
+              dragging ? "border-selection-line bg-selected-surface" : "border-border hover:border-hover-line",
               parsing && "pointer-events-none opacity-60",
             )}
             onClick={() => inputRef.current?.click()}

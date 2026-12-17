@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useUiText } from "@/lib/locale";
 import { Dialog } from "@/components/overlays/dialog";
 import { OverlayActionButton } from "@/components/overlays/overlay-frame";
-import { RiskBanner } from "@/components/ui/risk-banner";
+import { TriangleAlert } from "lucide-react";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -42,10 +42,14 @@ export function ConfirmDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={title}
+      title={destructive ? (
+        <span className="flex items-center gap-2">
+          <TriangleAlert aria-hidden="true" className="size-[18px] shrink-0 text-state-error-fg" />
+          {title}
+        </span>
+      ) : title}
       size="sm"
       describedById={descriptionId}
-      contentClassName="py-5"
       footer={
         <>
           <OverlayActionButton
@@ -63,11 +67,9 @@ export function ConfirmDialog({
         </>
       }
     >
-      <RiskBanner severity={destructive ? "error" : "warning"}>
-        <p id={descriptionId} className="text-sm leading-6">
-          {description}
-        </p>
-      </RiskBanner>
+      <p id={descriptionId} className="text-sm leading-6 text-foreground [overflow-wrap:anywhere]">
+        {description}
+      </p>
     </Dialog>
   );
 }

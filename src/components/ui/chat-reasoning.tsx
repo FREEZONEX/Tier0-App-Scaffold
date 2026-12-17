@@ -48,9 +48,18 @@ export function ChatReasoning({
   const body = (
     <>
       {steps && steps.length > 0 ? (
-        <ol className="list-decimal space-y-1 pl-4">
+        <ol className="space-y-1.5">
           {steps.map((step) => (
-            <li key={step.id}>{step.label}</li>
+            <li key={step.id} className="flex items-baseline gap-2">
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-[7px] size-1.5 shrink-0 self-start rounded-full",
+                  thinking ? "bg-muted-foreground/60" : "bg-[var(--progress-fill)]",
+                )}
+              />
+              {step.label}
+            </li>
           ))}
         </ol>
       ) : null}
@@ -72,7 +81,7 @@ export function ChatReasoning({
       <button
         type="button"
         aria-expanded={open}
-        className="inline-flex max-w-full items-center gap-1 rounded-[4px] py-0.5 text-left text-xs leading-5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-[4px] py-0.5 pointer-coarse:min-h-11 text-left text-xs leading-5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         onClick={() => setOpen((current) => !current)}
       >
         <ChevronRight

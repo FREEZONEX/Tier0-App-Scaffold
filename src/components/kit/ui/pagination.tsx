@@ -81,7 +81,7 @@ export function Pagination({
       small ? "h-7 min-w-7 px-1 text-xs" : "h-8 min-w-8 px-1.5 text-sm",
       "pointer-coarse:h-11 pointer-coarse:min-w-11",
       active
-        ? "bg-primary font-medium text-primary-foreground"
+        ? "bg-foreground font-semibold text-background focus-visible:bg-foreground focus-visible:text-background"
         : "text-foreground hover:bg-muted",
       disabled && "pointer-events-none opacity-50",
     );
@@ -103,6 +103,7 @@ export function Pagination({
     <nav
       {...sourceProps(rest)}
       aria-label="分页"
+      data-slot="pagination"
       className={cn("flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 text-sm", className)}
     >
       {showTotal ? (
@@ -198,7 +199,7 @@ export function Pagination({
             disabled={disabled}
             value={jumpText}
             className={cn(
-              "rounded-[4px] border border-border-strong bg-card text-center tabular-nums text-foreground outline-none transition-[border-color,box-shadow] hover:border-border-strong focus:border-ring/40 focus:ring-2 focus:ring-ring/60",
+              "rounded-sm border border-border-strong bg-card text-center tabular-nums text-foreground outline-none transition-[border-color,box-shadow] hover:border-border-strong focus:border-field-focus/85 focus:ring-3 focus:ring-field-halo",
               small ? "h-6 w-11 text-sm" : "h-8 w-12 text-sm",
             )}
             onChange={(event) => setJumpText(event.target.value.replace(/\D/g, ""))}

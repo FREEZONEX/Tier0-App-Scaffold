@@ -81,7 +81,7 @@ function PersonRow({
     <li
       className={cn(
         "flex min-w-0 items-center gap-2 rounded-[4px] px-2 py-1.5 transition-colors hover:bg-fill-hover",
-        checked && "bg-muted hover:bg-muted",
+        checked && "bg-selected-surface hover:bg-selected-surface",
       )}
       onDoubleClick={onActivate}
     >

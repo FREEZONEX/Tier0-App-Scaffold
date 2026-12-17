@@ -14,7 +14,7 @@ export interface RadioGroupProps<V extends string | number = string | number> {
   onChange?: (value: V) => void;
   /** default = round radios; button = joined buttons (「低 / 中 / 高」). */
   optionType?: "default" | "button";
-  /** Button style: outline (blue border + text) or solid (blue fill). */
+  /** Button style: outline or pale selected surface. */
   buttonStyle?: "outline" | "solid";
   /** Selected button tone. Use neutral for settings such as row density. */
   selectedTone?: "brand" | "neutral";
@@ -82,18 +82,19 @@ export function RadioGroup<V extends string | number = string | number>({
                 isSelected
                   ? buttonStyle === "solid"
                     ? selectedTone === "neutral"
-                      ? "z-10 border-foreground bg-foreground text-background"
-                      : "z-10 border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover"
+                      ? "z-10 border-selection-line bg-selected-surface font-semibold text-foreground"
+                      : "z-10 border-selection-line bg-selected-surface font-semibold text-brand"
                     : selectedTone === "neutral"
-                      ? "z-10 border-foreground bg-card text-foreground"
-                      : "z-10 border-brand bg-card text-brand"
-                  : "border-border-strong bg-card text-foreground hover:bg-muted",
-                isDisabled && "cursor-not-allowed border-border-strong bg-input-disabled text-text-placeholder hover:bg-input-disabled hover:text-text-placeholder",
+                      ? "z-10 border-selection-line bg-card font-semibold text-foreground"
+                      : "z-10 border-selection-line bg-card font-semibold text-brand"
+                  : "border-border-strong bg-card text-foreground hover:bg-fill-hover hover:border-hover-line",
+                isDisabled && "cursor-not-allowed border-border-strong bg-input-disabled text-text-placeholder hover:bg-input-disabled hover:border-border-strong hover:text-text-placeholder",
                 !isDisabled && "cursor-pointer",
-                "has-[:focus-visible]:bg-muted has-[:focus-visible]:text-foreground",
+                "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60",
               )}
             >
               <input
+                data-bare-control=""
                 type="radio"
                 name={groupName}
                 className="absolute inset-0 m-0 cursor-[inherit] opacity-0"
@@ -135,6 +136,7 @@ export function RadioGroup<V extends string | number = string | number>({
           >
             <span className="relative inline-flex size-4 shrink-0">
               <input
+                data-bare-control=""
                 type="radio"
                 name={groupName}
                 className="peer absolute inset-0 z-10 m-0 size-full cursor-[inherit] opacity-0"
@@ -146,13 +148,13 @@ export function RadioGroup<V extends string | number = string | number>({
                 aria-hidden="true"
                 className={cn(
                   "flex size-4 items-center justify-center rounded-full border transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-ring/60",
-                  isSelected ? "border-brand bg-brand" : "border-border-strong bg-card",
-                  !isDisabled && !isSelected && "group-hover:border-brand",
+                  isSelected ? "border-selection-line bg-selected-surface" : "border-border-strong bg-card",
+                  !isDisabled && !isSelected && "group-hover:border-hover-line",
                   isDisabled && "border-border-strong bg-input-disabled",
                 )}
               >
                 {isSelected ? (
-                  <span className={cn("size-1.5 rounded-full animate-in zoom-in-0 duration-150", isDisabled ? "bg-text-placeholder" : "bg-white")} />
+                  <span className={cn("size-1.5 rounded-full animate-in zoom-in-0 duration-150", isDisabled ? "bg-text-placeholder" : "bg-brand")} />
                 ) : null}
               </span>
             </span>

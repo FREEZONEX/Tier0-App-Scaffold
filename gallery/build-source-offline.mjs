@@ -6,12 +6,12 @@ import { writeFileSync } from 'node:fs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = root + '.output/scaffold-library-offline';
 for (const [entry, name] of [['scaffold-library.tsx','library'],['entry.tsx','preview']]) {
-  await build({ configFile: false, root, publicDir: false,
+  await build({ configFile: false, root, publicDir: false, base: "./",
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     plugins: [react(),tailwind()], resolve: { alias: { '@':root+'src' } },
     build: { outDir:out, emptyOutDir:name==='library', cssCodeSplit:false,
       lib: { entry:root+'gallery/'+entry, name:'Scaffold'+name, formats:['iife'], fileName:()=>name+'.js', cssFileName:name },
-      rollupOptions:{output:{inlineDynamicImports:true}}
+      rolldownOptions: { output: { codeSplitting: false } }
     }
   });
   writeFileSync(out+'/'+(name==='library'?'index':'preview')+'.html',`<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tier0 Scaffold 组件库</title><link rel="stylesheet" href="${name}.css"></head><body><div id="root"></div><script src="${name}.js"></script></body></html>`);

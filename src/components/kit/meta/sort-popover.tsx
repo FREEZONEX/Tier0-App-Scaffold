@@ -246,8 +246,10 @@ export function SortPopover({ fields, value, onChange, disabled = false, isDefau
       aria-label={rules.length ? `排序：${rules.join("，")}${isDefault ? "（默认）" : ""}` : "排序"}
       className="max-w-[min(18rem,100%)]"
     >
-      <span className="min-w-0 truncate">{rules.length > 0 ? `排序：${rules[0]}` : "排序"}</span>
-      {rules.length > 0 && isDefault ? <span className="shrink-0 text-muted-foreground">（默认）</span> : null}
+      <span className="min-w-0 truncate">
+        排序{rules.length > 0 && <span className={isDefault ? "max-sm:hidden" : undefined}>：{rules[0]}</span>}
+      </span>
+      {rules.length > 0 && isDefault ? <span className="shrink-0 text-muted-foreground max-sm:hidden">（默认）</span> : null}
       {rules.length > 0 ? (
         <>
           {rules.length > 1 ? (

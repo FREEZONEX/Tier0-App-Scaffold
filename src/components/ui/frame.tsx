@@ -19,7 +19,7 @@ export function Frame({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
     <div
       data-slot="frame"
       className={cn(
-        "relative flex min-w-0 flex-col gap-1 rounded-[4px] border border-border bg-sidebar p-1",
+        "relative flex min-w-0 flex-col gap-1 rounded-[4px] border border-border bg-workspace p-1",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export function FramePanel({
     <div
       data-slot="frame-panel"
       className={cn(
-        "relative min-w-0 grow overflow-hidden rounded-[4px] border border-border bg-card shadow-xs",
+        "relative min-w-0 grow overflow-hidden rounded-[4px] border border-border bg-card shadow-card",
         !flush && "p-4",
         className,
       )}
@@ -53,7 +53,7 @@ export function FrameHeader({ className, ...props }: HTMLAttributes<HTMLElement>
     <header
       data-slot="frame-header"
       className={cn(
-        "flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 pb-2 pt-3",
+        "flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 pb-2 pt-3",
         className,
       )}
       {...props}

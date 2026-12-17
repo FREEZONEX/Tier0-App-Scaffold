@@ -1,9 +1,11 @@
+import { LayoutSample } from "./scenarios/layout-samples";
+import { LocaleContext } from "@/lib/locale";
 import { MaterialListExample } from "./scenarios/material-list-example";
 import { AdvancedFilterDemo, KeywordSearchDemo } from './scenarios/list-search-demos';
 import { ViewEditorExample } from './scenarios/view-editor';
 import { AnchorNavigationExample, DropdownLayoutExample } from './scenarios/layout-controls';
 import { SceneEmptyContrast } from './scenarios/business-scenes';
-import { SceneShell } from './scenarios/scene-shell';
+import { isScene, SceneShell } from './scenarios/scene-shell';
 import { SESSION_EXPIRED_EVENT } from '@/lib/component-kit/api-client';
 import { ComponentKitProvider } from '@/components/kit/provider';
 import { adapter } from './fixtures';
@@ -13,7 +15,7 @@ import React,{useState,useRef}from'react';import{createRoot}from'react-dom/clien
   const theme = new URLSearchParams(location.search).get('theme');
   document.documentElement.classList.toggle('dark', theme === 'dark');
 })();
-const sample=new URLSearchParams(location.search).get('sample')||'Input';const variants=new Set(["MeterTopologyInitial", "MeterTopologyRevised", "WorkcellLayout", "Shell", "ImpactPreviewDialog", "RecommendationAction", "ClientOnly", "AsyncView", "DataTable", "TableViewport", "TableCellText", "TableStatusCell", "RequiredMark", "FieldLabel", "FileUpload", "FieldGroup", "FormGrid", "LineItemSection", "RecordSelect", "MonitorLayout", "ReviewLayout", "StationLayout", "ConfirmDialog", "Dialog", "DialogActions", "Drawer", "FormDialog", "OverlayPortal", "OverlayHeader", "OverlayFooter", "OverlayActionButton", "Toaster", "Button", "Card", "EmptyState", "StatusFilterChips", "PageHeader", "RiskBanner", "StatCard", "StatusBadge", "ChatThread", "ChatMessage", "ChatComposer", "StreamText", "ChatPanel", "ChatDock", "ChatLauncher", "ChatReasoning", "ChatCodeBlock", "ChatStatus", "ChatRetrieval", "ChatSpark", "ThinkingLoader", "ChatHistory", "ChatHistoryButton", "ChatHistorySelect", "ChatToolCall", "ChatToolGroup", "ChatMetricCard", "ChatMetricRow", "ChatActionPanel"]);
+const sample=new URLSearchParams(location.search).get('sample')||'Input';const variants=new Set(["MeterTopologyInitial", "MeterTopologyRevised", "WorkcellLayout", "Shell", "ImpactPreviewDialog", "RecommendationAction", "ClientOnly", "AsyncView", "DataTable", "TableViewport", "TableCellText", "TableStatusCell", "RequiredMark", "FieldLabel", "FileUpload", "FieldGroup", "FormGrid", "LineItemSection", "RecordSelect", "MonitorLayout", "ReviewLayout", "StationLayout", "ConfirmDialog", "Dialog", "DialogActions", "Drawer", "FormDialog", "OverlayPortal", "OverlayHeader", "OverlayFooter", "OverlayActionButton", "Toaster", "Button", "Card", "EmptyState", "StatusFilterChips", "PageHeader", "RiskBanner", "StatCard", "StatusBadge", "ChatThread", "ChatMessage", "ChatComposer", "StreamText", "ChatPanel", "ChatDock", "ChatLauncher", "ChatReasoning", "ChatCodeBlock", "ChatStatus", "ChatRetrieval", "ChatSpark", "ThinkingLoader", "ChatHistory", "ChatHistoryList", "ChatHistoryButton", "ChatHistorySelect", "ChatToolCall", "ChatToolGroup", "ChatMetricCard", "ChatMetricRow", "ChatActionPanel"]);
 class Boundary extends React.Component<any,any>{state={e:null};static getDerivedStateFromError(e:any){return{e}}componentDidCatch(e:any){(window as any).__demoError=String(e);parent.postMessage({type:'sample-error',name:sample,error:String(e)},'*')}render(){return this.state.e?<div className="demo-error">此样例仍需适配，请重置样例重试。<br/>{String(this.state.e)}</div>:this.props.children}}
 function SegmentedDemo(){
  const [selected,setSelected]=useState<string | number>('a');
@@ -34,7 +36,7 @@ function FormDemo(){
    {saved&&<p role="status">示例已保存（当前预览内）。</p>}
  </form>;
 }
-function Demo({name}:{name:string}){const [v,S]=useState<any>('a'),[value,V]=useState<any>(rows[0]),[list,L]=useState<any[]>(rows),[open,O]=useState(true),[checked,C]=useState(true),[many,M]=useState<any[]>(['a']),[states,CS]=useState<any[]>(columnStatesFrom(fields)),[filters,F]=useState<any[]>([{field:'name',operator:'LIKE',value:'支架'}]),[sorts,SS]=useState<any[]>([{field:'code',direction:'asc'}]),[msg,MSG]=useState(''),[wall,W]=useState({year:2026,month:9,day:18,hour:9,minute:30,second:0});const ref=useRef<HTMLDivElement>(null),floatRef=useRef<HTMLDivElement>(null);const hit=()=>MSG('已操作 · 仅演示');const done=async()=>{hit();};const Comp=registry[name];const form=<registry.MetaForm sections={sections} value={value} onChange={V}/>;const common:any={open,onOpenChange:O,onClose:()=>O(false),onCancel:()=>O(false),onSubmit:done,onSave:done,onSaved:hit,onCreated:hit,onConfirm:hit,onChange:S,onClick:hit,title:'示例：物料与生产',objectCode:'product',objectName:'物料',mode:'create',value:v,items:[],rows:list,fields,record:rows[0],row:rows[0],canManage:true,disabled:false};const field=(i=0)=><registry.FieldControl field={fields[i]} value={value[fields[i].code]} onChange={(x:any)=>V({...value,[fields[i].code]:x})}/>;let body:any;
+function Demo({name}:{name:string}){const [v,S]=useState<any>('a'),[value,V]=useState<any>(rows[0]),[list,L]=useState<any[]>(rows),[open,O]=useState(true),[checked,C]=useState(true),[many,M]=useState<any[]>(['a']),[states,CS]=useState<any[]>(columnStatesFrom(fields)),[filters,F]=useState<any[]>([{field:'name',operator:'LIKE',value:'支架'}]),[sorts,SS]=useState<any[]>([{field:'code',direction:'asc'}]),[msg,MSG]=useState(''),[wall,W]=useState({year:2026,month:9,day:18,hour:9,minute:30,second:0});const floatRef=useRef<HTMLDivElement>(null);const hit=()=>MSG('已操作 · 仅演示');const done=async()=>{hit();};const Comp=registry[name];const form=<registry.MetaForm sections={sections} value={value} onChange={V}/>;const common:any={open,onOpenChange:O,onClose:()=>O(false),onCancel:()=>O(false),onSubmit:done,onSave:done,onSaved:hit,onCreated:hit,onConfirm:hit,onChange:S,onClick:hit,title:'示例：物料与生产',objectCode:'product',objectName:'物料',mode:'create',value:v,items:[],rows:list,fields,record:rows[0],row:rows[0],canManage:true,disabled:false};const field=(i=0)=><registry.FieldControl field={fields[i]} value={value[fields[i].code]} onChange={(x:any)=>V({...value,[fields[i].code]:x})}/>;let body:any;
 if(variants.has(name))return <Sample name={name}/>;
 switch(name){
 case'Input':body=<><Comp aria-label="物料名称" placeholder="请输入物料名称" allowClear prefix={<Search size={16}/>}/><Comp aria-label="物料编码" defaultValue="MAT-1001" status="error"/><Comp aria-label="备注" value="禁用状态" disabled/></>;break;
@@ -65,7 +67,13 @@ case'Empty':body=<Comp description="暂无物料记录"><Button onClick={hit}>�
 case'Spin':body=<Comp tip="正在加载"/>;break;
 case'Skeleton':body=<Comp rows={3} avatar/>;break;
 case'TableSkeleton':body=<Comp rows={4} columns={4}/>;break;
-case'ProgressBar':body=<><Comp percent={68} label="未完成"/><Comp percent={100} label="已完成"/><Comp percent={86} alarmThreshold={80} label="占用超过 80% 报警"/><Comp percent={35} alarmThreshold={90} alarmDirection="below" label="成功率低于 90% 报警"/></>;break;
+case'ProgressBar':body=<div className="grid w-full max-w-lg gap-4">
+  <div>工单达成率<Comp percent={68} label="工单达成率"/></div>
+  <div>备料复核 · 9 / 12 盘<Comp percent={75} segments={12} label="备料复核"/></div>
+  <div>成品入库 · 已完成<Comp percent={100} status="success" label="成品入库"/></div>
+  <div>库位占用 · 80% 预警线<Comp percent={86} alarmThreshold={80} label="库位占用"/></div>
+  <div>直通率 · 低于 90% 报警<Comp percent={85} alarmThreshold={90} alarmDirection="below" label="直通率"/></div>
+</div>;break;
 case'ProgressRing':body=<div className="demo-row"><Comp percent={68}/><Comp percent={100} status="success"/></div>;break;
 case'Popover':body=<Comp content={<div className="p-4">查看、编辑或停用当前物料。<Button onClick={hit}>编辑</Button></div>}><Button>点击打开气泡</Button></Comp>;break;
 case'DropdownMenu':body=<DropdownLayoutExample/>;break;
@@ -111,18 +119,13 @@ case'PrintDialog':body=<Comp {...common} ids={['demo-1']}/>;break;
 case'MobileCard':body=<Comp config={{titleFields:['code','name'],indicatorField:'qty',displayFields:['status'],components:[]}} fields={fields} record={rows[0]} actions={<Button onClick={hit}>查看详情</Button>}/>;break;
 case'MobileCardConfigDialog':body=<Comp {...common} cardKey="report"/>;break;
 case'SessionExpiredDialog':body=<><Button onClick={()=>window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT))}>显示会话过期提示</Button><Comp/></>;break;
-case'WorkbenchLayout':body=<Comp header={<registry.PageHeader title="物料工作台" actions={<Button>新增物料</Button>}/>} metrics={<><registry.StatCard label="在库物料" value={1284} unit="项" tone="info"/><registry.StatCard label="待检批次" value={12} unit="批" tone="info"/><registry.StatCard label="临期" value={5} unit="批" tone="info"/><registry.StatCard label="冻结" value={2} unit="批" tone="error"/></>} aside={<registry.Card title="需要关注"><p className="caption">2 个批次临近有效期</p></registry.Card>}><registry.Card title="物料列表">{form}</registry.Card></Comp>;break;
-case'PageContainer':case'PageCard':case'ResponsivePage':case'PageToolbar':body=<Comp title="物料档案"><Button>新增物料</Button>{form}</Comp>;break;
+case'WorkbenchLayout':case'PageContainer':case'PageCard':case'ResponsivePage':case'PageToolbar':return <LayoutSample name={name}/>;
 case'PageHeaderLink':body=<Comp to="/" onClick={(e:any)=>{e.preventDefault();hit()}}>返回物料档案</Comp>;break;
 
 case'RouteError':body=<Comp error={new Error('示例加载错误')} reset={hit}/>;break;
 case'KeywordSearch':body=<KeywordSearchDemo/>;break;
 case'AdvancedFilter':body=<AdvancedFilterDemo/>;break;
-case'SceneFacility':case'SceneFloor':case'SceneRooms':case'SceneVendors':case'SceneDocuments':case'SceneDispatch':case'SceneShipmentIntake':case'SceneShipping':
-case'SceneTaskOps':case'SceneOpsMonitor':case'SceneBatchFlow':
-case'SceneWorkflowHub':case'SceneAuditTimeline':case'SceneAgentSpend':
-case'SceneEnergyNetwork':case'SceneMeterLedger':
-case'SceneWarehouseCount':case'SceneCountLedger':return <><SceneShell initial={name}/><Toaster/></>;
+
 case'SceneEmptyContrast':body=<SceneEmptyContrast/>;break;
 case'SceneAiChat':return <Sample name="ChatPanel"/>;
 case'SceneAiDock':return <Sample name="ChatDock"/>;
@@ -170,12 +173,24 @@ case'PrintTemplatePreview':p.name='标准物料卡';p.layout='CARD';p.showQrCode
 
 
 
-case'DualAxisChart':p.surface='card';p.points=[{key:'1',label:'周一',bar:80,line:2},{key:'2',label:'周二',bar:120,line:1},{key:'3',label:'周三',bar:98,line:3},{key:'4',label:'周四',bar:140,line:2},{key:'5',label:'周五',bar:160,line:1}];p.bar={name:'产量',unit:'件',color:'#b2ed1d',format:String,integer:true};p.line={name:'不良率',unit:'%',color:'#1d4ed8',format:String,tickSuffix:'%'};return <div className="rounded-[4px] border border-border bg-card p-4 shadow-card" style={{height:360}}><Comp {...p}/></div>;
-case'StackedUsageChart':p.title='AI Credits Usage';p.series=[{key:'a',name:'App Builder',color:'#73b200'},{key:'b',name:'UNS Agent',color:'#1d4ed8'},{key:'c',name:'Anchor',color:'#7c3aed'}];p.points=[{key:'1',label:'Oct 12',values:{a:18,b:9,c:6}},{key:'2',label:'Oct 17',values:{a:22,b:11,c:7}},{key:'3',label:'Oct 22',values:{a:26,b:13,c:8}},{key:'4',label:'Oct 27',values:{a:29.4,b:14.7,c:8.9}},{key:'5',label:'Nov 1',values:{a:31,b:15,c:9}},{key:'6',label:'Nov 6',values:{a:34,b:16,c:10}},{key:'7',label:'Nov 11',values:{a:36,b:17,c:11}}];return <div className="w-full max-w-xl rounded-[4px] border border-border bg-card p-4 shadow-card"><Comp {...p}/></div>;
+case'DualAxisChart':p.surface='card';p.points=[{key:'1',label:'周一',bar:80,line:2},{key:'2',label:'周二',bar:120,line:1},{key:'3',label:'周三',bar:98,line:3},{key:'4',label:'周四',bar:140,line:2},{key:'5',label:'周五',bar:160,line:1}];p.bar={name:'产量',unit:'件',color:'var(--chart-1)',format:String,integer:true};p.line={name:'不良率',unit:'%',color:'var(--chart-2)',format:String,tickSuffix:'%'};return <div className="rounded-[4px] border border-border bg-card p-4 shadow-card" style={{height:360}}><Comp {...p}/></div>;
+case'StackedUsageChart':p.title='AI Credits Usage';p.series=[{key:'a',name:'App Builder',color:'var(--chart-1)'},{key:'b',name:'UNS Agent',color:'var(--chart-2)'},{key:'c',name:'Anchor',color:'var(--chart-3)'}];p.points=[{key:'1',label:'Oct 12',values:{a:18,b:9,c:6}},{key:'2',label:'Oct 17',values:{a:22,b:11,c:7}},{key:'3',label:'Oct 22',values:{a:26,b:13,c:8}},{key:'4',label:'Oct 27',values:{a:29.4,b:14.7,c:8.9}},{key:'5',label:'Nov 1',values:{a:31,b:15,c:9}},{key:'6',label:'Nov 6',values:{a:34,b:16,c:10}},{key:'7',label:'Nov 11',values:{a:36,b:17,c:11}}];return <div className="w-full max-w-xl rounded-[4px] border border-border bg-card p-4 shadow-card"><Comp {...p}/></div>;
 
 case'ProgressRingChain':p.items=[{id:'1',name:'下料',percent:100},{id:'2',name:'装配',percent:68},{id:'3',name:'检验',percent:30}];p.tasks=p.items.map((x:any)=>({...x,processName:x.name,progress:x.percent}));p.ringSize=64;p.availableWidth=600;break;
 
 }
 return <Comp {...p}/>;
 }
-const route=createRootRoute({component:()=> <ComponentKitProvider adapter={adapter}><Boundary><Demo name={sample}/></Boundary></ComponentKitProvider>});const router=createRouter({routeTree:route,history:createMemoryHistory({initialEntries:['/']})});createRoot(document.getElementById('root')!).render(<RouterProvider router={router}/>);
+const route = createRootRoute({ component: () => <Demo name={sample}/> });
+const router = createRouter({ routeTree: route, history: createMemoryHistory({ initialEntries: ['/'] }) });
+createRoot(document.getElementById('root')!).render(
+  <LocaleContext.Provider value="zh-CN">
+    <ComponentKitProvider adapter={adapter}>
+      <Boundary>
+        {isScene(sample)
+          ? <><SceneShell initial={sample}/><Toaster/></>
+          : <RouterProvider router={router}/>}
+      </Boundary>
+    </ComponentKitProvider>
+  </LocaleContext.Provider>,
+);

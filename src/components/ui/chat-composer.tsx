@@ -13,6 +13,9 @@ export interface ChatComposerProps {
   streaming?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  inputLabel?: string;
+  /** Pass null for callers with no client-side limit. */
+  maxLength?: number | null;
   submitLabel?: string;
   stopLabel?: string;
   className?: string;
@@ -32,6 +35,8 @@ export function ChatComposer({
   streaming = false,
   disabled = false,
   placeholder = "输入问题，Enter 发送",
+  inputLabel = "问题",
+  maxLength = 2000,
   submitLabel = "发送",
   stopLabel = "停止",
   className,
@@ -59,13 +64,13 @@ export function ChatComposer({
     >
       <div
         className={cn(
-          "flex items-end gap-2 rounded-[4px] border border-border bg-background p-2",
+          "flex items-end gap-2 rounded-[4px] border border-input bg-card p-2 shadow-xs hover:border-hover-line",
           "transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
-          "focus-within:border-ring/40 focus-within:ring-2 focus-within:ring-ring/60",
+          "focus-within:border-field-focus/85 focus-within:ring-3 focus-within:ring-field-halo",
         )}
       >
         <TextArea
-          aria-label="问题"
+          aria-label={inputLabel}
           value={value}
           onChange={(next) => onChange(next)}
           onKeyDown={onKeyDown}
@@ -74,7 +79,7 @@ export function ChatComposer({
           autoSize={{ minRows: 1, maxRows: 6 }}
           resize="none"
           rows={1}
-          maxLength={2000}
+          maxLength={maxLength ?? undefined}
           showCount={false}
           variant="borderless"
           className="min-h-[var(--tier0-control-height-md)] border-0 bg-transparent px-1.5 py-1.5 shadow-none hover:bg-transparent focus-within:ring-0"
@@ -131,13 +136,13 @@ export function ChatPromptChips({
       className={cn("flex flex-wrap gap-1.5 px-3 pb-2", className)}
     >
       {items.map((item) => (
-        <li key={item.id}>
+        <li key={item.id} className="min-w-0 max-w-full">
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={disabled}
-            className="h-7 px-2.5 text-xs font-normal"
+            className="h-auto min-h-7 max-w-full whitespace-normal px-2.5 py-1 text-left text-xs font-normal leading-5 pointer-coarse:min-h-10"
             onClick={() => onSelect(item.id)}
           >
             {item.label}

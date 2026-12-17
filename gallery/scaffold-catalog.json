@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "48ce1ce33c487038df269eff5fea5eb195c0b8ca",
+  "sourceCommit": "133a40ff0445cc16c7610ddf79b9c97a1a8caaa8",
   "items": [
     {
       "id": "Button",
@@ -714,118 +714,60 @@
       ]
     },
     {
-      "id": "ChatThread",
-      "label": "对话线程",
-      "category": "流式问答",
-      "examples": [
-        {
-          "name": "ChatThread",
-          "source": "src/components/ui/chat-thread.tsx",
-          "importPath": "@/components/ui/chat-thread"
-        }
-      ]
-    },
-    {
-      "id": "ChatMessage",
-      "label": "消息",
-      "category": "流式问答",
-      "examples": [
-        {
-          "name": "ChatMessage",
-          "source": "src/components/ui/chat-message.tsx",
-          "importPath": "@/components/ui/chat-message"
-        }
-      ]
-    },
-    {
-      "id": "ChatComposer",
-      "label": "对话输入",
-      "category": "流式问答",
-      "examples": [
-        {
-          "name": "ChatComposer",
-          "source": "src/components/ui/chat-composer.tsx",
-          "importPath": "@/components/ui/chat-composer"
-        }
-      ]
-    },
-    {
-      "id": "StreamText",
-      "label": "流式文本",
-      "category": "流式问答",
-      "examples": [
-        {
-          "name": "StreamText",
-          "source": "src/components/ui/stream-text.tsx",
-          "importPath": "@/components/ui/stream-text"
-        }
-      ]
-    },
-    {
       "id": "ChatPanel",
-      "label": "整页对话",
-      "category": "流式问答",
+      "label": "应用内 AI",
+      "category": "应用内 AI",
       "examples": [
         {
           "name": "ChatPanel",
           "source": "src/components/ui/chat-panel.tsx",
           "importPath": "@/components/ui/chat-panel"
-        }
-      ]
-    },
-    {
-      "id": "ChatDock",
-      "label": "侧栏对话",
-      "category": "流式问答",
-      "examples": [
+        },
         {
           "name": "ChatDock",
           "source": "src/components/ui/chat-dock.tsx",
           "importPath": "@/components/ui/chat-dock"
-        }
-      ]
-    },
-    {
-      "id": "ChatLauncher",
-      "label": "角落对话",
-      "category": "流式问答",
-      "examples": [
+        },
         {
           "name": "ChatLauncher",
           "source": "src/components/ui/chat-launcher.tsx",
           "importPath": "@/components/ui/chat-launcher"
-        }
-      ]
-    },
-    {
-      "id": "ChatReasoning",
-      "label": "核对过程",
-      "category": "流式问答",
-      "examples": [
+        },
         {
-          "name": "ChatReasoning",
-          "source": "src/components/ui/chat-reasoning.tsx",
-          "importPath": "@/components/ui/chat-reasoning"
-        }
-      ]
-    },
-    {
-      "id": "ChatCodeBlock",
-      "label": "代码块",
-      "category": "流式问答",
-      "examples": [
+          "name": "ChatThread",
+          "source": "src/components/ui/chat-thread.tsx",
+          "importPath": "@/components/ui/chat-thread"
+        },
         {
-          "name": "ChatCodeBlock",
-          "source": "src/components/ui/chat-code-block.tsx",
-          "importPath": "@/components/ui/chat-code-block"
-        }
-      ]
-    },
-    {
-      "id": "ChatStatus",
-      "label": "生成状态",
-      "category": "流式问答",
-      "examples": [
+          "name": "ChatMessage",
+          "source": "src/components/ui/chat-message.tsx",
+          "importPath": "@/components/ui/chat-message"
+        },
+        {
+          "name": "ChatComposer",
+          "source": "src/components/ui/chat-composer.tsx",
+          "importPath": "@/components/ui/chat-composer"
+        },
+        {
+          "name": "ChatHistoryList",
+          "source": "src/components/ui/chat-history.tsx",
+          "importPath": "@/components/ui/chat-history"
+        },
+        {
+          "name": "ChatHistorySelect",
+          "source": "src/components/ui/chat-history.tsx",
+          "importPath": "@/components/ui/chat-history"
+        },
+        {
+          "name": "ChatHistoryButton",
+          "source": "src/components/ui/chat-history.tsx",
+          "importPath": "@/components/ui/chat-history"
+        },
+        {
+          "name": "StreamText",
+          "source": "src/components/ui/stream-text.tsx",
+          "importPath": "@/components/ui/stream-text"
+        },
         {
           "name": "ChatStatus",
           "source": "src/components/ui/chat-status.tsx",
@@ -835,30 +777,51 @@
           "name": "ChatRetrieval",
           "source": "src/components/ui/chat-status.tsx",
           "importPath": "@/components/ui/chat-status"
-        }
-      ]
-    },
-    {
-      "id": "ChatSpark",
-      "label": "生成标记",
-      "category": "流式问答",
-      "examples": [
+        },
+        {
+          "name": "ChatReasoning",
+          "source": "src/components/ui/chat-reasoning.tsx",
+          "importPath": "@/components/ui/chat-reasoning"
+        },
+        {
+          "name": "ChatToolCall",
+          "source": "src/components/ui/chat-tool-call.tsx",
+          "importPath": "@/components/ui/chat-tool-call"
+        },
+        {
+          "name": "ChatToolGroup",
+          "source": "src/components/ui/chat-tool-call.tsx",
+          "importPath": "@/components/ui/chat-tool-call"
+        },
         {
           "name": "ChatSpark",
           "source": "src/components/ui/chat-spark.tsx",
           "importPath": "@/components/ui/chat-spark"
-        }
-      ]
-    },
-    {
-      "id": "ThinkingLoader",
-      "label": "思考指示",
-      "category": "流式问答",
-      "examples": [
+        },
         {
           "name": "ThinkingLoader",
           "source": "src/components/ui/thinking-loader.tsx",
           "importPath": "@/components/ui/thinking-loader"
+        },
+        {
+          "name": "ChatMetricRow",
+          "source": "src/components/ui/chat-metric.tsx",
+          "importPath": "@/components/ui/chat-metric"
+        },
+        {
+          "name": "ChatMetricCard",
+          "source": "src/components/ui/chat-metric.tsx",
+          "importPath": "@/components/ui/chat-metric"
+        },
+        {
+          "name": "ChatActionPanel",
+          "source": "src/components/ui/chat-action-panel.tsx",
+          "importPath": "@/components/ui/chat-action-panel"
+        },
+        {
+          "name": "ChatCodeBlock",
+          "source": "src/components/ui/chat-code-block.tsx",
+          "importPath": "@/components/ui/chat-code-block"
         }
       ]
     },
@@ -1280,11 +1243,6 @@
     {
       "name": "WorkbenchLayout",
       "source": "@/components/ui/workbench-layout",
-      "reason": "辅助构件、应用布局或尚未独立整理的扩展；不冒充基础组件"
-    },
-    {
-      "name": "ChatActionPanel",
-      "source": "@/components/ui/chat-action-panel",
       "reason": "辅助构件、应用布局或尚未独立整理的扩展；不冒充基础组件"
     }
   ]

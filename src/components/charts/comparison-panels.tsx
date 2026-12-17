@@ -11,6 +11,8 @@ export interface MetricSeriesItem {
   label: string;
   value: number;
   color: string;
+  /** Short business context for a category, e.g. which rooms are reserved. */
+  detail?: string;
 }
 
 function formatReading(value: number, format?: Intl.NumberFormatOptions) {
@@ -23,6 +25,7 @@ export function ComparisonTile({
   baseline,
   better,
   format,
+  compact = false,
   surface = "plain",
   ...rest
 }: {
@@ -34,6 +37,8 @@ export function ComparisonTile({
   better?: "lower" | "higher";
   /** Use a faint category tint when several comparable metrics share a panel. */
   surface?: "plain" | "tinted";
+  /** Keep the reading and its context together in side-by-side analytical panels. */
+  compact?: boolean;
 }) {
   const valid = Number.isFinite(item.value);
   const delta =
@@ -45,11 +50,11 @@ export function ComparisonTile({
     <Card
       {...sourceProps(rest)}
       variant="plain"
-      className={surface === "tinted" ? "border-transparent" : undefined}
+      className={(surface === "tinted" ? "border-transparent" : "border-border/70") + (compact ? " [&>[data-slot=card-content]]:p-3" : "")}
       style={
         surface === "tinted"
           ? {
-              backgroundColor: `color-mix(in srgb, ${item.color} 9%, var(--card))`,
+              backgroundColor: `color-mix(in srgb, ${item.color} 4%, var(--card))`,
             }
           : undefined
       }
@@ -58,16 +63,18 @@ export function ComparisonTile({
         <span className="[overflow-wrap:anywhere]">{item.label}</span>
         <span
           aria-hidden="true"
-          className="mt-1 size-2.5 shrink-0"
+          className="mt-1.5 size-2 shrink-0"
           style={{ backgroundColor: item.color }}
         />
       </div>
-      <strong className="mt-2 block text-2xl tabular-nums [overflow-wrap:anywhere]">
+      <div className={compact ? "mt-1 flex flex-wrap items-baseline justify-between gap-x-2" : "mt-1.5"}>
+      <strong className="block text-2xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
         {valid ? formatReading(item.value, format) : "—"}
       </strong>
-      {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
+      {unit && <span className="text-xs whitespace-normal text-muted-foreground tabular-nums">{unit}</span>}
+      </div>
       {valid && format?.style === "percent" && item.value >= 0 && item.value <= 1 && (
-        <div aria-hidden="true" className="mt-3 h-[var(--progress-thickness)] overflow-hidden rounded-full bg-[var(--progress-track)]">
+        <div aria-hidden="true" className="mt-2.5 h-[var(--progress-thickness)] overflow-hidden rounded-full bg-[var(--progress-track)]">
           <div className="chart-bar-enter h-full rounded-full motion-safe:transition-[width]" style={{width: item.value * 100 + "%", backgroundColor: item.color}}/>
         </div>
       )}
@@ -108,6 +115,10 @@ function ringSector(start: number, end: number) {
     const angle = (percent % 100) * Math.PI / 50;
     return [50 + radius * Math.cos(angle), 50 + radius * Math.sin(angle)].join(" ");
   };
+  // A narrow separation between categories without erasing a small non-zero slice.
+  const inset = Math.min(.38, (end - start) / 6);
+  start += inset;
+  end -= inset;
   const large = end - start > 50 ? 1 : 0;
   return `M ${point(start, 47.5)} A 47.5 47.5 0 ${large} 1 ${point(end, 47.5)}
     L ${point(end, 36.5)} A 36.5 36.5 0 ${large} 0 ${point(start, 36.5)} Z`;
@@ -142,10 +153,11 @@ export function CategoryMix({
   }
 
   const active = slices.find(s => s.item.id === selected);
+  const detailed = items.some(i => i.detail);
   const centerValue = active?.item.value ?? total;
   const shareText = (value: number) => total ? Number(value.toFixed(1)) + "%" : "—";
   return (
-    <ChartDetail block title={active?.item.label ?? label} rows={active ? [
+    <ChartDetail block title={active ? [active.item.label, active.item.detail].filter(Boolean).join(" · ") : label} rows={active ? [
       {label: "分类值", value: formatReading(active.item.value) + " " + unit, color: active.item.color},
       {label: "占比", value: shareText(active.share)},
       {label: "合计", value: totalText + " " + unit},
@@ -154,23 +166,23 @@ export function CategoryMix({
       {...sourceProps(rest)}
       role="group"
       aria-label={label}
-      className={layout === "stacked" ? "grid min-w-0 gap-4" : "flex flex-wrap items-center justify-center gap-x-6 gap-y-4"}
+      className={layout === "stacked" ? "grid h-full min-w-0 grid-rows-[auto_1fr] gap-3" : "@container/mix flex flex-wrap items-center justify-center gap-x-3 gap-y-3"}
     >
       {layout === "stacked" ? <div>
         <p className="mb-2 flex items-baseline gap-2"><strong className="text-2xl tabular-nums">{totalText}</strong><span className="text-xs text-muted-foreground">{unit}</span></p>
-        <div aria-hidden="true" className="flex h-[var(--progress-thickness)] overflow-hidden rounded-full bg-[var(--progress-track)]">
+        <div aria-hidden="true" className="flex h-[var(--progress-thickness)] overflow-hidden rounded bg-[var(--progress-track)]">
           {slices.map(({item,share}) => <span key={item.id} onPointerEnter={() => setSelected(item.id)} onPointerLeave={() => setSelected(null)} onPointerDown={() => setSelected(item.id)}
             style={{width: share + "%", backgroundColor: item.color, opacity: active && active.item.id !== item.id ? 0.45 : 1}}
-            className="motion-safe:transition-[width,opacity]"/>)}
+            className="motion-safe:transition-[width,opacity] not-last:shadow-[inset_-1px_0_var(--card)]"/>)}
         </div>
-      </div> : <div className="relative size-28 shrink-0" aria-hidden="true">
+      </div> : <div className="relative size-28 shrink-0 @min-[21rem]/mix:size-32" aria-hidden="true">
         <svg
           viewBox="0 0 100 100"
           className="chart-slice-enter size-full -rotate-90"
           fill="none"
           strokeWidth="11"
         >
-          <circle cx="50" cy="50" r="42" stroke="var(--progress-track)" />
+          {!total && <circle cx="50" cy="50" r="42" stroke="var(--progress-track)" />}
           {slices
             .filter((s) => s.share > 0)
             .map(({ item, share, offset }) => (
@@ -179,14 +191,15 @@ export function CategoryMix({
                 onPointerEnter={() => setSelected(item.id)}
                 onPointerDown={() => setSelected(item.id)}
                 opacity={active && active.item.id !== item.id ? 0.45 : 1}
-                className="motion-safe:transition-opacity">
+                style={{transformOrigin: "center", transform:active?.item.id === item.id ? "scale(1.045)" : undefined}}
+                className="motion-safe:transition-[transform,opacity]">
                 {share === 100 ? <circle cx="50" cy="50" r="42" stroke={item.color}/> :
                   <path d={ringSector(offset, offset + share)} fill={item.color}/>}
               </g>
             ))}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <strong className="text-xl tabular-nums">
+          <strong className="max-w-20 truncate text-2xl font-semibold tracking-tight tabular-nums">
             {centerValue >= 1000
               ? centerValue.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 })
               : active ? formatReading(centerValue) : totalText}
@@ -199,29 +212,25 @@ export function CategoryMix({
       <span className="sr-only">
         合计 {totalText} {unit}
       </span>
-      <ul className="grid min-w-0 max-w-full justify-self-start grid-cols-[auto_minmax(0,max-content)_minmax(0,max-content)_auto] gap-x-2.5 gap-y-3 text-sm">
+      <ul className="grid min-w-0 max-w-full grow basis-40 grid-cols-[auto_minmax(0,1fr)_minmax(0,max-content)_auto] gap-x-1.5 @min-[21rem]/mix:gap-x-2.5 gap-y-1 text-sm tabular-nums">
         {slices.map(({ item, share }) => (
           <li
             key={item.id}
             onPointerLeave={() => setSelected(null)}
             onPointerEnter={() => setSelected(item.id)}
             onPointerDown={() => setSelected(item.id)}
-            className="col-span-full grid grid-cols-subgrid items-baseline"
+            className={"col-span-full grid grid-cols-subgrid " + (detailed || layout === "stacked" ? "border-b border-border/60 py-1 last:border-0" : "")}
           >
-            <span
-              aria-hidden="true"
-              className="size-2 self-center"
-              style={{ backgroundColor: item.color }}
-            />
-            <button type="button" onBlur={() => setSelected(null)} onFocus={() => setSelected(item.id)} onClick={() => setSelected(item.id)} className="max-w-48 text-left [overflow-wrap:anywhere]">
-              {item.label}
+            <button type="button" onBlur={() => setSelected(null)} onFocus={() => setSelected(item.id)}
+              onClick={() => setSelected(item.id)}
+              data-active={active?.item.id === item.id || undefined}
+              className="col-span-full grid min-h-[var(--tier0-target,2rem)] grid-cols-subgrid items-center rounded px-1.5 py-1 text-left data-active:bg-fill-hover focus-visible:outline-ring">
+              <span aria-hidden="true" className="size-2.5 rounded-[2px]" style={{backgroundColor:item.color}} />
+              <span className="font-medium [overflow-wrap:anywhere]">{item.label}</span>
+              <span className="text-right font-semibold [overflow-wrap:anywhere]">{formatReading(item.value)} <span className="text-xs font-normal text-muted-foreground">{unit}</span></span>
+              <small className="text-right text-xs text-muted-foreground">{shareText(share)}</small>
+              {item.detail && <span className="col-span-3 col-start-2 mt-0.5 truncate text-xs text-muted-foreground">{item.detail}</span>}
             </button>
-            <span className="text-right tabular-nums [overflow-wrap:anywhere]">
-              {formatReading(item.value)} {unit}
-            </span>
-            <small className="text-right text-xs tabular-nums text-muted-foreground">
-              {total ? `${Number(share.toFixed(1))}%` : "—"}
-            </small>
           </li>
         ))}
       </ul>
@@ -264,13 +273,14 @@ export function ContributionPanel({
       ? (summary.total / target) * 100
       : undefined;
   const hasTarget = percent !== undefined && Number.isFinite(percent);
+  const valueChars = items.reduce((w,item) => Math.max(w,formatReading(item.value).length),0) + unit.length * 2 + 1;
   const singleTarget = hasTarget && items.length === 1;
   return (
     <Card
       {...sourceProps(rest)}
       title={title}
       actions={!singleTarget &&
-        <span className="text-sm text-muted-foreground">
+        <span className="text-sm text-muted-foreground tabular-nums">
           合计 {totalText} {unit}
         </span>
       }
@@ -289,17 +299,19 @@ export function ContributionPanel({
             <p className="text-3xl font-semibold tabular-nums">{totalText} <small className="text-sm font-normal text-muted-foreground">{unit}</small></p>
             <p className="flex flex-wrap items-baseline gap-2 text-sm"><span className="text-muted-foreground">{summary.total > target ? "超出目标" : "距目标"}</span>
               <strong className="tabular-nums">{differenceText} {unit}</strong></p>
-          </div> : <div className="space-y-4">
+          </div> : <div className="space-y-1 sm:space-y-4 pointer-coarse:space-y-1">
             {items.map((item) => (
               <ChartDetail block key={item.id} title={item.label} rows={[
                 {label: title, value: formatReading(item.value) + " " + unit, color: item.color},
                 {label: "占所列合计", value: summary.total ? Number((item.value / summary.total * 100).toFixed(1)) + "%" : "—"},
               ]}>
-              {layout === "bars" ? <button type="button" className="grid w-full cursor-help grid-cols-[minmax(4rem,1fr)_minmax(4rem,2fr)_auto] items-center gap-3 text-left text-sm">
+              {layout === "bars" ? <button type="button" className="grid min-h-[var(--tier0-target,2rem)] w-full cursor-help grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded text-left text-sm hover:bg-fill-hover focus-visible:outline-ring @[16rem]:grid-cols-[minmax(4rem,1fr)_minmax(3rem,2fr)_auto]">
                 <span className="truncate" title={item.label}>{item.label}</span>
-                <span className="border-l border-border py-1"><span className="chart-bar-enter block h-4 rounded-r-sm" style={{width:(maximum ? item.value / maximum * 100 : 0)+"%",backgroundColor:item.color}}/></span>
-                <span className="tabular-nums">{formatReading(item.value)} {unit}</span>
-              </button> : <button type="button" className="block w-full cursor-help text-left">
+                <span aria-hidden className="order-last col-span-full h-[var(--progress-thickness)] overflow-hidden rounded bg-[var(--progress-track)] @[16rem]:order-none @[16rem]:col-span-1">
+                  <span className="chart-bar-enter block h-full rounded motion-safe:transition-[width]" style={{width:(maximum ? item.value / maximum * 100 : 0)+"%",backgroundColor:item.color}}/>
+                </span>
+                <span className="text-right font-medium tabular-nums [overflow-wrap:anywhere]" style={{width: Math.min(valueChars,12) + "ch"}}>{formatReading(item.value)} {unit}</span>
+              </button> : <button type="button" className="block min-h-[var(--tier0-target,2rem)] w-full cursor-help rounded text-left focus-visible:outline-ring">
                 <span className="mb-1 flex flex-wrap justify-between gap-x-3 text-sm">
                   <span className="[overflow-wrap:anywhere]">{item.label}</span>
                   <strong className="tabular-nums">

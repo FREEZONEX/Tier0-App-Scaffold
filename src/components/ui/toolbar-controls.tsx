@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { moveChoice, useSelectionTrack } from "@/components/kit/ui/selection-track";
+import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CapsuleGroup } from "@/components/kit/ui/tabs";
 import { Select } from "@/components/kit/ui/select";
@@ -34,6 +35,7 @@ export function StatusFilter<K extends string = string>({
   if (items.length <= 3) {
     return (
       <CapsuleGroup<K>
+        aria-label={label}
         value={value}
         onChange={onChange}
         items={items.map((item) => ({ key: item.key, label: item.label, count: item.count }))}
@@ -62,50 +64,61 @@ export interface ViewToggleItem<V extends string = string> {
   icon: ReactNode;
 }
 
-/** ViewToggle — icon-only segmented switch (board / list / map …). */
+/** ViewToggle — pair icons with visible names for less familiar views. */
 export function ViewToggle<V extends string = string>({
   items,
   value,
   onChange,
   label = "视图",
   className,
+  showLabels = false,
 }: {
   items: ViewToggleItem<V>[];
   value: V;
   onChange: (value: V) => void;
   label?: string;
   className?: string;
+  showLabels?: boolean;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+  useSelectionTrack(group, '[data-switch-item][aria-pressed="true"]');
   return (
     <div
+      ref={group}
       role="group"
+      onKeyDown={(event) => moveChoice(event, "[data-switch-item]")}
       aria-label={label}
       className={cn(
-        "inline-flex h-[var(--tier0-control-height-md)] shrink-0 items-stretch overflow-hidden rounded-[4px] border border-input bg-card shadow-xs",
+        "tier0-track tier0-view-toggle relative inline-flex h-[var(--tier0-control-height-md)] max-w-full shrink-0 items-stretch overflow-x-auto scrollbar-none rounded-[4px] border border-input bg-card shadow-xs",
         className,
       )}
     >
+      <span className="tier0-track-fill" aria-hidden="true" />
       {items.map((item, index) => (
         <Tooltip
           key={item.value}
           title={item.label}
+          disabled={showLabels}
           /* Fill the segmented rail height; Tooltip's default self-start tops the icons. */
-          anchorClassName="flex h-full self-stretch"
+          anchorClassName="z-10 flex h-full shrink-0 self-stretch"
         >
           <button
             type="button"
             aria-label={item.label}
+            data-switch-item=""
             aria-pressed={value === item.value}
-            onClick={() => onChange(item.value)}
+            onClick={() => { if (item.value !== value) onChange(item.value); }}
             className={cn(
-              "inline-flex aspect-square h-full items-center justify-center text-muted-foreground outline-none",
+              "inline-flex h-full items-center justify-center text-muted-foreground outline-none",
+              showLabels ? "gap-1.5 px-2 text-sm whitespace-nowrap" : "aspect-square",
+              index > 0 && "border-l border-input",
               "transition-[background-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
               "hover:bg-fill-hover hover:text-foreground focus-visible:bg-fill-hover focus-visible:text-foreground",
-              "aria-pressed:bg-muted aria-pressed:text-foreground [&_svg]:size-4",
-              index > 0 && "border-l border-input",
+              "aria-pressed:bg-transparent aria-pressed:hover:bg-transparent aria-pressed:font-medium aria-pressed:text-foreground [&_svg]:size-4",
             )}
           >
             {item.icon}
+            {showLabels && item.label}
           </button>
         </Tooltip>
       ))}

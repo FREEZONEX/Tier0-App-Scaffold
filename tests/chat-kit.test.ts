@@ -43,3 +43,23 @@ test("destructive chat commands require confirmation metadata", async () => {
   })), /<button[^>]* disabled=/);
   assert.doesNotMatch(renderToString(createElement(ChatActionPanel, base)), /<button[^>]* disabled=/);
 });
+
+test("a compact reply accepts a domain chart without requiring it or hiding zero", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ChatMetricCard } = await import("../src/components/ui/chat-metric");
+  const metric = { label: "数量", value: 0, unit: "件" };
+  const plain = renderToStaticMarkup(createElement(ChatMetricCard, metric));
+  assert.match(plain, />0</);
+  assert.doesNotMatch(plain, /<svg/);
+  const chart = createElement("svg", { "aria-label": "每小时产量" });
+  assert.match(renderToStaticMarkup(createElement(ChatMetricCard, { ...metric, visual: chart })), /每小时产量/);
+});
+
+test("the empty thread renders when all optional messages are absent", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ChatThread } = await import("../src/components/ui/chat-thread");
+  const html = renderToStaticMarkup(createElement(ChatThread, { empty: "当前无消息" }, [], false, null));
+  assert.match(html, /当前无消息/);
+});

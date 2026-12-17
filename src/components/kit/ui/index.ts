@@ -160,3 +160,4 @@ export {
   IMAGE_ACCEPT,
   type FileValue,
 } from "@/components/kit/ui/file-utils";
+export { InspectionImage, type InspectionImageProps } from "./inspection-image";

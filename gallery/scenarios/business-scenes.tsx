@@ -223,32 +223,29 @@ export function SceneOpsMonitor() {
           }
         />
       }
+      metricLayout="grouped"
       metrics={
         <>
-          <StatCard
+          <StatCard accent="blue"
             label="平均 OEE"
             value={avgOee}
             unit="%"
             icon={<Gauge />}
-            tone={avgOee < 80 ? "error" : "running"}
-            trend={
-              avgOee >= 80
-                ? { direction: "up", label: `+${(avgOee - 80).toFixed(1)}`, intent: "positive" }
-                : { direction: "down", label: `${(avgOee - 80).toFixed(1)}`, intent: "negative" }
-            }
+            tone={avgOee < 80 ? "error" : "default"}
+            footer="目标 80%"
           />
-          <StatCard
+          <StatCard accent="violet"
             label="今日产出"
             value={output}
             unit="件"
             icon={<Factory />}
           />
-          <StatCard
+          <StatCard accent="teal"
             label="运行线体"
             value={`${running.length}/${lines.length}`}
             icon={<CheckCircle2 />}
           />
-          <StatCard
+          <StatCard accent="brand"
             label="未确认告警"
             value={alarms.length}
             unit="条"
@@ -359,6 +356,7 @@ export function SceneOpsMonitor() {
           </div>
         </Card>
         <Card
+          className="@container/lines"
           title={
             <>
               <Factory />
@@ -367,33 +365,25 @@ export function SceneOpsMonitor() {
           }
           actions={<span className="caption">每 3 秒刷新</span>}
         >
-          <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 @[32rem]/lines:grid-cols-2 @[48rem]/lines:grid-cols-3 @[96rem]/lines:grid-cols-6">
             {lines.map((l, i) => (
-              <article
+              <Card
                 key={l.id}
+                variant="plain"
+                headingLevel={3}
                 style={{ "--i": i } as CSSProperties}
-                className={cn(
-                  "space-y-3 rounded-[4px] bg-muted p-3 transition-[background-color,box-shadow] duration-[var(--motion-fast)] hover:bg-[color:var(--tier0-fill-active)]",
-                  l.state === "error" &&
-                    "bg-state-error-wash hover:bg-state-error-wash",
-                  STAGGER_ITEM,
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{l.name}</span>
-                  <code className="caption">{l.id}</code>
-                  <StatusBadge
-                    tone={l.state}
-                    pulse={l.state !== "paused"}
-                    className="ml-auto"
-                  >
+                className={STAGGER_ITEM}
+                title={<>{l.name}<code className="caption font-normal">{l.id}</code></>}
+                actions={
+                  <StatusBadge tone={l.state} pulse={l.state !== "paused"}>
                     {lineLabel[l.state]}
                   </StatusBadge>
-                </div>
-                <div className="flex items-end justify-between gap-2">
+                }
+              >
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <p className="caption">OEE</p>
-                    <p className="text-xl font-semibold tabular-nums">
+                    <p className="text-xl font-semibold leading-7 tabular-nums">
                       <AnimatedNumber
                         value={l.oee}
                         format={{ maximumFractionDigits: 1 }}
@@ -405,12 +395,14 @@ export function SceneOpsMonitor() {
                   </div>
                   <div className="text-right">
                     <p className="caption">产出 / 目标</p>
-                    <p className="text-sm tabular-nums">
-                      <AnimatedNumber value={l.output} /> / {l.target}
+                    <p className="text-base font-semibold leading-7 tabular-nums">
+                      <AnimatedNumber value={l.output} />
+                      <span className="text-sm font-normal text-muted-foreground"> / {l.target}</span>
                     </p>
                   </div>
                 </div>
                 <ProgressBar
+                  label={l.name + "产出达成率"}
                   percent={Math.round((l.output / l.target) * 100)}
                   size="sm"
                   showInfo={false}
@@ -420,8 +412,7 @@ export function SceneOpsMonitor() {
                     size="sm"
                     variant="outline"
                     block
-                    // On a tinted card a card-colored button reads as a black slab in dark mode.
-                    className="dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15"
+                    className="mt-3"
                     onClick={() => restart(l)}
                   >
                     {l.state === "error"
@@ -429,7 +420,7 @@ export function SceneOpsMonitor() {
                       : "换型完成，恢复运行"}
                   </Button>
                 )}
-              </article>
+              </Card>
             ))}
           </div>
         </Card>

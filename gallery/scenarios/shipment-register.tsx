@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Download, Plus, Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type DataGridColumn } from "@/components/kit/ui/data-grid";
 import { DataTable } from "@/components/data/table-layout";
@@ -47,13 +47,12 @@ function exportReceipts(records: Receipt[]) {
 
 interface Props {
   records: Receipt[];
-  onCreate: () => void;
   onInspect: (row: Receipt) => void;
   onEdit: (row: Receipt) => void;
   onCheck: (row: Receipt) => void;
 }
 
-export function ShipmentRegister({ records, onCreate, onInspect, onEdit, onCheck }: Props) {
+export function ShipmentRegister({ records, onInspect, onEdit, onCheck }: Props) {
   const [view, setView] = useState("全部交接单");
   const [draft, setDraft] = useState<SearchValues>({});
   const [filters, setFilters] = useState<SearchValues>({});
@@ -117,11 +116,10 @@ export function ShipmentRegister({ records, onCreate, onInspect, onEdit, onCheck
           {!groups.length && <tr><td colSpan={5} className="text-center text-muted-foreground">没有匹配的收货单位</td></tr>}</tbody>
         </DataTable>
       </> : <>
-        <SearchPanel conditions={conditions} values={draft} onValueChange={(field,value)=>setDraft({...draft,[field]:value})}
+        <SearchPanel queryVariant="outline" conditions={conditions} values={draft} onValueChange={(field,value)=>setDraft({...draft,[field]:value})}
           onSearch={()=>apply(draft)} onReset={()=>{setDraft({}); apply({});}}
           expanded={expanded} onExpandedChange={setExpanded} collapsedCount={2}/>
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={onCreate}><Plus/>新建交接单</Button>
           <Button variant="outline" disabled={!matches.length} onClick={()=>exportReceipts(keys.length ? matches.filter(row=>keys.includes(row.id)) : matches)}>
             <Download/>{keys.length ? "导出所选 ("+keys.length+")" : "导出"}</Button>
           <ListTableSettings columns={{states,primaryField:"code",onChange:setStates}}

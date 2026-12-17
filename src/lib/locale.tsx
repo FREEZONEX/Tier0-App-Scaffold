@@ -13,7 +13,7 @@ import {
   type UiTextKey,
 } from "@/lib/app-chrome";
 
-const LocaleContext = createContext<AppLocale>(APP_DEFAULT_LOCALE);
+export const LocaleContext = createContext<AppLocale>(APP_DEFAULT_LOCALE);
 
 const platformLocale = () => resolveAppLocale(getPlatformLanguage());
 const firstScreenLocale = () => APP_DEFAULT_LOCALE;

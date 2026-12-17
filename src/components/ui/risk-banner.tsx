@@ -19,15 +19,15 @@ export interface RiskBannerProps {
 const severityConfig = {
   info: {
     icon: Info,
-    tone: "bg-state-info-wash text-foreground [&_svg]:text-state-info-fg",
+    tone: "bg-state-info-wash text-foreground [&>svg]:text-state-info-fg",
   },
   warning: {
     icon: AlertTriangle,
-    tone: "bg-state-paused-wash text-foreground [&_svg]:text-state-paused-fg",
+    tone: "bg-state-paused-wash text-foreground [&>svg]:text-state-paused-fg",
   },
   error: {
     icon: OctagonAlert,
-    tone: "bg-state-error-wash text-foreground [&_svg]:text-state-error-fg",
+    tone: "bg-state-error-wash text-foreground [&>svg]:text-state-error-fg",
   },
 } as const;
 
@@ -42,16 +42,17 @@ export function RiskBanner({
   return (
     <div
       {...sourceProps(rest)}
+      data-slot="risk-banner"
       role="status"
       className={cn(
-        "flex items-center gap-3 rounded-[4px] border-0 px-3 py-2.5",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border-0 px-4 py-3",
         tone,
         className,
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <div className="typo-body min-w-0 flex-1">{children}</div>
-      {action && <div className="shrink-0">{action}</div>}
+      <div className="typo-body min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">{children}</div>
+      {action && <div className="ml-auto flex max-w-full flex-wrap gap-2">{action}</div>}
     </div>
   );
 }

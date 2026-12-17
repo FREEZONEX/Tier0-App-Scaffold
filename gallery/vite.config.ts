@@ -31,9 +31,20 @@ export default defineConfig({
   build: {
     emptyOutDir: true,
     outDir: "../.output/component-gallery",
-    rollupOptions: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Keep shared runtimes cacheable when catalog entries change.
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: "react-runtime", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: "motion-runtime", test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/ },
+          ],
+        },
+      },
       input: {
         index: root + "index.html",
+        industrial: root + "industrial.html",
         preview: root + "preview.html",
         scaffold: root + "scaffold-library.html",
       },

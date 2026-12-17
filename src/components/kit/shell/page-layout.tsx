@@ -2,6 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { BackTarget } from "@/components/ui/back-button";
 import { PageHeader } from "@/components/ui/page-header";
+import { ResponsivePage } from "@/components/ui/responsive-page";
 import { FOCUS_FILL } from "@/lib/interaction";
 import { cn } from "@/lib/utils";
 import { sourceProps } from "@/lib/source-location";
@@ -9,6 +10,7 @@ import { sourceProps } from "@/lib/source-location";
 export interface PageContainerProps {
   /** Page title shown above the content card. */
   title: ReactNode;
+  context?: ReactNode;
   /** Right side of the title row: page-level links such as 「移动端卡片」「自定义事件」. */
   extra?: ReactNode;
   /** Parent level for pages below a navigation entry. */
@@ -19,25 +21,22 @@ export interface PageContainerProps {
   className?: string;
 }
 
-/** PageContainer — standard workspace page frame: title row + content cards on the canvas. */
-export function PageContainer({ title, extra, back, children, fill = false, className, ...rest }: PageContainerProps) {
+/** List page frame. Let the title and actions wrap independently on narrow screens. */
+export function PageContainer({ title, context, extra, back, children, fill = false, className, ...rest }: PageContainerProps) {
   return (
-    <div
+    <ResponsivePage
       {...sourceProps(rest)}
-      className={cn(
-        "page-shell flex flex-col gap-3",
-        fill && "flex-1",
-        className,
-      )}
+      className={cn("flex flex-col space-y-3", fill && "flex-1", className)}
     >
       <PageHeader
         title={title}
+        context={context}
         actions={extra}
         back={back}
-        className="min-h-9 flex-row flex-nowrap items-center justify-between gap-3 px-1 [&>div:first-child]:min-w-0 [&>div:first-child]:flex-1 [&>div:last-child]:shrink-0 [&>div:last-child]:flex-nowrap [&_h1]:truncate"
+        className="min-h-9"
       />
       {children}
-    </div>
+    </ResponsivePage>
   );
 }
 
@@ -50,13 +49,13 @@ export interface PageCardProps extends HTMLAttributes<HTMLDivElement> {
 
 const CARD_PADDING = { none: "", sm: "p-3", md: "p-3 sm:p-4 xl:p-5" } as const;
 
-/** PageCard — white 12px-radius content card. */
+/** PageCard — a separate content group on the current theme's surface. */
 export function PageCard({ padding = "md", fill = false, className, children, ...rest }: PageCardProps) {
   return (
     <div
       {...rest}
       className={cn(
-        "min-w-0 rounded-[4px] border border-[#e8e8e8] bg-card shadow-card",
+        "min-w-0 rounded-[4px] border border-border bg-card shadow-card",
         CARD_PADDING[padding],
         fill && "flex flex-1 flex-col",
         className,

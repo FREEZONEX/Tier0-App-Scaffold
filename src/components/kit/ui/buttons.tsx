@@ -11,7 +11,7 @@ import type { MenuItem } from "@/components/kit/ui/types";
 
 // On touch screens every icon button reaches the 44px target; the glyph keeps its size.
 const ICON_BUTTON_SIZE = {
-  sm: "size-6 rounded-[min(var(--tier0-radius-md),10px)] [&_svg]:size-3 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+  sm: "size-6 rounded-sm [&_svg]:size-3 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
   md: "size-8 rounded-[4px] [&_svg]:size-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
   lg: "size-9 rounded-[4px] [&_svg]:size-[18px] pointer-coarse:min-h-11 pointer-coarse:min-w-11",
 } as const;
@@ -47,19 +47,20 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       <button
         type="button"
         ref={ref}
+        data-slot="icon-button"
         aria-label={label}
         aria-pressed={active || undefined}
         disabled={disabled}
         className={cn(
           "inline-flex shrink-0 items-center justify-center border select-none outline-none",
-          "transition-[color,background-color,border-color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
+          "transition-[color,background-color,border-color,box-shadow,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
           FOCUS_FILL,
-          "active:scale-[0.92] disabled:pointer-events-none disabled:opacity-50",
+          "motion-safe:enabled:active:scale-95 disabled:pointer-events-none disabled:opacity-50",
           ICON_BUTTON_SIZE[size],
           variant === "outline"
             ? "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:border-border-strong"
             : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
-          active && "bg-muted text-foreground hover:bg-muted",
+          active && "border-selection-line bg-selected-surface text-foreground hover:bg-selected-surface",
           danger && "text-destructive hover:bg-destructive/10 hover:text-destructive",
           className,
         )}
@@ -113,6 +114,8 @@ export const TextButton = forwardRef<HTMLButtonElement, TextButtonProps>(
       <button
         type="button"
         ref={ref}
+        data-slot="text-button"
+        data-tone={tone}
         disabled={disabled}
         className={cn(
           "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] select-none outline-none pointer-coarse:min-h-11",

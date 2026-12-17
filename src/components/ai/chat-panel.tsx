@@ -2,10 +2,12 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Send, Square } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { TextArea } from "@/components/kit/ui/input";
-import { Button } from "@/components/ui/button";
+import { useState, type ReactNode } from "react";
+import { ChatAvatar } from "@/components/ui/chat-avatar";
+import { ChatComposer } from "@/components/ui/chat-composer";
+import { ChatMessage } from "@/components/ui/chat-message";
+import { ChatThread } from "@/components/ui/chat-thread";
+import { StreamText } from "@/components/ui/stream-text";
 import { apiUrl, cn } from "@/lib/utils";
 
 /**
@@ -30,6 +32,8 @@ export interface ChatPanelLabels {
 
 export interface ChatPanelProps {
   labels?: Partial<ChatPanelLabels>;
+  /** Optional app-provided evidence or actions for a completed reply. */
+  renderExtra?: (message: UIMessage) => ReactNode;
   className?: string;
 }
 
@@ -49,7 +53,7 @@ function toolName(part: UIMessage["parts"][number]): string | null {
   return part.type.startsWith("tool-") ? part.type.slice("tool-".length) : null;
 }
 
-export function ChatPanel({ labels, className }: ChatPanelProps) {
+export function ChatPanel({ labels, className, renderExtra }: ChatPanelProps) {
   const text = { ...DEFAULT_LABELS, ...labels };
   const [input, setInput] = useState("");
   const [transport] = useState(() => new DefaultChatTransport({ api: apiUrl("/api/ai/chat") }));
@@ -59,83 +63,86 @@ export function ChatPanel({ labels, className }: ChatPanelProps) {
   });
   const busy = status === "submitted" || status === "streaming";
 
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    const prompt = input.trim();
+  function submit(prompt: string) {
     if (!prompt || busy) return;
     setInput("");
     void sendMessage({ text: prompt });
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      submit();
-      event.preventDefault();
-    }
-  }
-
   return (
-    <section className={cn("flex min-h-0 min-w-0 flex-col gap-3", className)}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" aria-live="polite">
-        {messages.length === 0 ? (
-          <p className="text-sm text-text-tertiary">{text.empty}</p>
-        ) : (
-          messages.map((message) => (
-            <article
+    <section
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col rounded-[4px] border border-border bg-card shadow-card",
+        className,
+      )}
+    >
+      <ChatThread
+        className="min-h-40"
+        empty={
+          <div className="flex max-w-sm flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+            <ChatAvatar size={28} />
+            <p>{text.empty}</p>
+          </div>
+        }
+      >
+        {messages.map((message, position) => {
+          const user = message.role === "user";
+          const last = position === messages.length - 1;
+          const writing = busy && last && !user;
+          return (
+            <ChatMessage
               key={message.id}
-              className={cn(
-                "min-w-0 rounded-[4px] px-3 py-2 text-sm",
-                message.role === "user" ? "self-end bg-muted" : "self-start",
-              )}
+              role={user ? "user" : "assistant"}
+              name={user ? text.you : text.assistant}
+              extra={
+                message.role === "assistant" && !writing && !(error && last) ? renderExtra?.(message) : null
+              }
             >
-              <div className="mb-1 text-xs font-medium text-text-tertiary">
-                {message.role === "user" ? text.you : text.assistant}
-              </div>
               {message.parts.map((part, index) => {
                 if (part.type === "text") {
-                  return (
-                    <p key={index} className="whitespace-pre-wrap break-words">
-                      {part.text}
-                    </p>
+                  return user ? (
+                    <span key={index}>{part.text}</span>
+                  ) : (
+                    <StreamText
+                      key={index}
+                      text={part.text}
+                      streaming={writing && index === message.parts.length - 1}
+                    />
                   );
                 }
                 const name = toolName(part);
                 return name ? (
-                  <p key={index} className="text-xs text-text-tertiary">
+                  <p key={index} className="my-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                     {text.usedTool} {name}
                   </p>
                 ) : null;
               })}
-            </article>
-          ))
+            </ChatMessage>
+          );
+        })}
+        {busy && messages.at(-1)?.role !== "assistant" && (
+          <ChatMessage role="assistant" name={text.assistant}>
+            <StreamText text="" streaming />
+          </ChatMessage>
         )}
-        {error ? (
+        {error && (
           <p role="alert" className="text-sm text-destructive">
             {text.failed}
           </p>
-        ) : null}
-      </div>
-      <form className="flex items-end gap-2" onSubmit={submit}>
-        <TextArea
-          aria-label={text.placeholder}
-          placeholder={text.placeholder}
-          value={input}
-          onChange={setInput}
-          onKeyDown={onKeyDown}
-          autoSize={{ minRows: 1, maxRows: 6 }}
-          resize="none"
-          wrapperClassName="flex-1"
-        />
-        {busy ? (
-          <Button type="button" variant="outline" icon={<Square />} onClick={() => void stop()}>
-            {text.stop}
-          </Button>
-        ) : (
-          <Button type="submit" icon={<Send />} disabled={!input.trim()}>
-            {text.send}
-          </Button>
         )}
-      </form>
+      </ChatThread>
+      <ChatComposer
+        value={input}
+        onChange={setInput}
+        onSubmit={submit}
+        streaming={busy}
+        onStop={() => void stop()}
+        maxLength={null}
+        placeholder={text.placeholder}
+        inputLabel={text.placeholder}
+        submitLabel={text.send}
+        stopLabel={text.stop}
+      />
     </section>
   );
 }

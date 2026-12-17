@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, CircleX } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, CircleX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CalendarPanel, TimeColumns } from "@/components/kit/ui/calendar";
@@ -69,6 +69,7 @@ function parseTyped(text: string, precision: DatePrecision): WallTime | null {
 /* ------------------------------------------------------------------ */
 
 export interface DatePickerProps extends PickerCommonProps {
+  filterIcon?: ReactNode;
   value?: string | null;
   defaultValue?: string | null;
   onChange?: (value: string | null) => void;
@@ -80,6 +81,7 @@ export interface DatePickerProps extends PickerCommonProps {
 }
 
 export function DatePicker({
+  filterIcon,
   value,
   defaultValue = null,
   onChange,
@@ -196,6 +198,7 @@ export function DatePicker({
         controlFrameClass({ size, status, variant, disabled, active: visible, fixedHeight: true }),
         "group gap-1",
         CONTROL_PADDING_X[size],
+        filterIcon && "tier0-icon-filter",
         className,
       )}
       onMouseDown={(event) => {
@@ -208,6 +211,7 @@ export function DatePicker({
         setOpen(true);
       }}
     >
+      {filterIcon && <span aria-hidden="true" className="tier0-filter-icon">{filterIcon}</span>}
       <input
         ref={inputRef}
         id={id}
@@ -235,13 +239,16 @@ export function DatePicker({
         }}
         onKeyDown={handleKeyDown}
       />
-      <span className="relative flex size-4 shrink-0 items-center justify-center text-text-placeholder">
-        <CalendarDays className={cn("size-3.5 transition-opacity", showClear && "group-hover:opacity-0")} />
+      <span className={cn("relative flex size-4 shrink-0 items-center justify-center text-text-placeholder", showClear && "tier0-clear-suffix")}>
+        {filterIcon ? (
+          <ChevronDown className={cn("size-3.5 motion-safe:transition-transform", visible && "rotate-180", showClear && "group-hover:opacity-0")} />
+        ) : <CalendarDays className={cn("size-3.5 transition-opacity", showClear && "group-hover:opacity-0")} />}
         {showClear ? (
           <button
             type="button"
             data-picker-ignore=""
             tabIndex={-1}
+            data-slot="input-clear"
             aria-label="清除"
             className="absolute inset-0 flex items-center justify-center bg-card text-text-placeholder opacity-0 transition-opacity hover:text-text-tertiary group-hover:opacity-100"
             onMouseDown={(event) => event.preventDefault()}
@@ -569,7 +576,7 @@ export function DateRangePicker({
           }}
         />
         {visible && side === which ? (
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-[5px] h-0.5 rounded-full bg-brand" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-[5px] h-0.5 rounded-full bg-selection-line" />
         ) : null}
       </span>
     );
@@ -599,13 +606,14 @@ export function DateRangePicker({
       {inputFor("start")}
       <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-text-placeholder" />
       {inputFor("end")}
-      <span className="relative flex size-4 shrink-0 items-center justify-center text-text-placeholder">
+      <span className={cn("relative flex size-4 shrink-0 items-center justify-center text-text-placeholder", showClear && "tier0-clear-suffix")}>
         <CalendarDays className={cn("size-3.5 transition-opacity", showClear && "group-hover:opacity-0")} />
         {showClear ? (
           <button
             type="button"
             data-picker-ignore=""
             tabIndex={-1}
+            data-slot="input-clear"
             aria-label="清除"
             className="absolute inset-0 flex items-center justify-center bg-card text-text-placeholder opacity-0 transition-opacity hover:text-text-tertiary group-hover:opacity-100"
             onMouseDown={(event) => event.preventDefault()}

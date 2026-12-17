@@ -1,3 +1,4 @@
+import { moveChoice } from "@/components/kit/ui/selection-track";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,6 +40,7 @@ export function StatusFilterChips({
   return (
     <div
       role="group"
+      onKeyDown={(event) => moveChoice(event, "[data-switch-item]")}
       aria-label="状态筛选"
       className={cn("flex flex-wrap items-center gap-1.5", className)}
     >
@@ -48,15 +50,16 @@ export function StatusFilterChips({
           <button
             key={item.key}
             type="button"
+            data-switch-item=""
             aria-pressed={active}
             onClick={() => onChange(item.key)}
             className={cn(
               "inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-[4px] border px-3 text-sm leading-none outline-none",
-              "transition-[color,background-color,border-color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
-              "focus-visible:bg-muted focus-visible:text-foreground active:scale-[0.98] motion-reduce:transition-none",
+              "transition-[color,background-color,border-color,box-shadow,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
+              "focus-visible:bg-muted focus-visible:text-foreground motion-safe:active:scale-[0.98] motion-reduce:transition-none",
               active
-                ? "border-transparent bg-[color:var(--kpi-emphasis-bg)] font-semibold text-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "border-selection-line bg-selected-surface font-semibold text-foreground"
+                : "border-border bg-card text-muted-foreground hover:bg-fill-hover hover:border-hover-line hover:text-foreground",
             )}
           >
             <span>{item.label}</span>

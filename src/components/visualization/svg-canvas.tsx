@@ -4,7 +4,7 @@ import { defineCopy } from "@/lib/app-chrome";
 import { UiText, useCopy } from "@/lib/locale";
 import { sourceProps } from "@/lib/source-location";
 
-import { anchorPoint, edgeTagAnchor, orthogonalRoute } from "./canvas-routing";
+import { anchorPoint, curveRoute, edgeTagAnchor, orthogonalRoute } from "./canvas-routing";
 import type { CanvasEdge, CanvasNode, CanvasScene, Point } from "./canvas-scene";
 export type { CanvasEdge, CanvasNode, CanvasScene } from "./canvas-scene";
 
@@ -13,7 +13,7 @@ const canvasCopy = defineCopy({
   "zh-CN": { missing: "有 {count} 条连线缺少端点，暂未显示。" },
 });
 
-const colors = { neutral: "var(--muted-foreground)", accent: "var(--tier0-highlight-deep, #73b200)", danger: "var(--destructive)", warning: "var(--state-paused-fg)" };
+const colors = { neutral: "var(--muted-foreground)", accent: "var(--tier0-highlight-deep)", danger: "var(--destructive)", warning: "var(--state-paused-fg)" };
 
 /** Names come from the domain; symbols follow the actual visible connections. */
 export function CanvasEdgeLegend({ scene, name }: { scene: CanvasScene; name: (edge: CanvasEdge) => string }) {
@@ -58,7 +58,7 @@ function EdgeTag({ edge, anchor, width, height, onMove }: {
   return <g transform={`translate(${anchor[0] + dx} ${anchor[1] + dy})`} data-edge-tag={edge.id}>
     <foreignObject width={1} height={1} overflow="visible">
       <span className={`block w-max -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border bg-card px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums select-none ${onMove ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
-        style={{ color: tone === "accent" ? "var(--tier0-brand)" : "var(--foreground)", borderColor: colors[tone] }}
+        style={{ color: tone === "accent" || tone === "neutral" ? "var(--foreground)" : colors[tone], borderColor: "var(--border)" }}
         tabIndex={onMove ? 0 : undefined}
         onKeyDown={onMove && (e => {
           const steps: Record<string, Point> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -113,12 +113,15 @@ interface SvgCanvasProps<N extends CanvasNode> {
   onClearEdgeSelection?: () => void;
   onMoveEdgeTag?: TagMove;
   onActivateNode?: (node: N) => void;
+  /** Optional path emphasis shared with an adjacent list. Does not change selection. */
+  highlightedNodes?: ReadonlySet<string>;
+  onInspectNode?: (node?: N) => void;
   /** Optional native SVG artwork beneath the semantic scene. */
   children?: ReactNode;
 }
 
 export function SvgCanvas<N extends CanvasNode>({
-  label, description, scene, renderNode, onActivateNode, onActivateEdge, selectedEdgeId, onClearEdgeSelection, onMoveEdgeTag, children, interactiveContent, fitWidth = false, ...rest
+  label, description, scene, renderNode, onActivateNode, onInspectNode, highlightedNodes, onActivateEdge, selectedEdgeId, onClearEdgeSelection, onMoveEdgeTag, children, interactiveContent, fitWidth = false, ...rest
 }: SvgCanvasProps<N>) {
   const pan = useRef<{x:number;left:number;viewport:HTMLElement} | null>(null);
   const backgroundPress = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -133,6 +136,7 @@ export function SvgCanvas<N extends CanvasNode>({
     return from && to ? [{ edge, from, to }] : [];
   });
   const missing = edges.length - connections.length;
+  const tracing = !!highlightedNodes?.size;
   if (!nodes.size && !children && !scene.annotations?.length) {
     return <EmptyState {...sourceProps(rest)} size="sm" title={missing ? t("missing", { count: missing }) : <UiText id="empty" />} />;
   }
@@ -170,7 +174,7 @@ export function SvgCanvas<N extends CanvasNode>({
         <title>{label}</title>
         {description && <desc id={`${arrowId}-description`}>{description}</desc>}
         <defs>
-          {Object.entries(colors).map(([tone, color]) => <marker key={tone} id={`${arrowId}-${tone}`} viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto">
+          {Object.entries(colors).map(([tone, color]) => <marker key={tone} id={`${arrowId}-${tone}`} viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0 0 L8 4 L0 8 Z" fill={color} />
           </marker>)}
         </defs>
@@ -179,11 +183,14 @@ export function SvgCanvas<N extends CanvasNode>({
           const points = edge.routing === "orthogonal" && !edge.via
             ? orthogonalRoute(from, edge.from.anchor, to, edge.to.anchor)
             : [anchorPoint(from, edge.from.anchor), ...(edge.via ?? []), anchorPoint(to, edge.to.anchor)];
-          const route = points.map(point => point.join(",")).join(" ");
+          const route = edge.routing === "curve" && !edge.via
+            ? curveRoute(points[0], edge.from.anchor, points[1], edge.to.anchor)
+            : "M" + points.map(point => point.join(",")).join(" L");
+          const traced = tracing && highlightedNodes?.has(from.id) && highlightedNodes.has(to.id);
           const selected = selectedEdgeId === edge.id;
           const tone = edge.tone ?? "neutral";
           return (
-            <g key={edge.id} data-edge-id={edge.id} data-from={edge.from.node} data-to={edge.to.node} color={colors[tone]} role={onActivateEdge ? "button" : undefined}
+            <g key={edge.id} data-edge-id={edge.id} data-traced={tracing ? !!traced : undefined} data-from={edge.from.node} data-to={edge.to.node} color={colors[tone]} role={onActivateEdge ? "button" : undefined}
               tabIndex={onActivateEdge ? 0 : undefined} aria-pressed={onActivateEdge && selected}
               aria-label={onActivateEdge ? [from.label + " → " + to.label, edge.tag?.text, edge.label?.text].filter(Boolean).join(" · ") : undefined}
               className={onActivateEdge ? "canvas-edge cursor-pointer" : undefined}
@@ -191,22 +198,27 @@ export function SvgCanvas<N extends CanvasNode>({
               onKeyDown={onActivateEdge && (event => {
                 if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) onActivateEdge(edge); }
               })}>
-              <polyline className="canvas-edge-line" data-selected={selected || undefined} points={route}
+              <path className="canvas-edge-line" data-selected={selected || undefined} d={route}
                 stroke="currentColor" strokeWidth={1.5} fill="none" strokeDasharray={edge.dashed ? "6 4" : undefined}
                 markerEnd={edge.arrow ? `url(#${arrowId}-${tone})` : undefined} />
-              {onActivateEdge && <polyline points={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}
-              {edge.flow && <polyline aria-hidden="true" className="canvas-flow" points={route} fill="none" stroke="currentColor"
-                strokeWidth="3" strokeLinecap="round" strokeDasharray="2 16" pointerEvents="none"/>}
+              {onActivateEdge && <path d={route} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke"/>}
+              {(traced || (edge.flow && !tracing)) && <path aria-hidden="true" className="canvas-flow" d={route} fill="none" stroke={tone === "accent" ? "var(--progress-fill)" : "currentColor"}
+                strokeWidth="3.25" strokeLinecap="round" strokeDasharray="4 32" pointerEvents="none"/>}
               {edge.tag && <EdgeTag edge={edge} anchor={edge.tag.at ?? edgeTagAnchor(points, !!edge.arrow)} width={scene.width} height={scene.height} onMove={onMoveEdgeTag}/>}
               {edge.label && <text data-edge-label={edge.id} fill="var(--foreground)" fontSize="12" x={edge.label.at[0]} y={edge.label.at[1]}>{edge.label.text}</text>}
             </g>
           );
         })}
         {scene.nodes.map(node => (
-          <g key={node.id} data-node-id={node.id} transform={`translate(${node.x} ${node.y})`}
+          <g key={node.id} data-node-id={node.id} data-traced={tracing ? highlightedNodes?.has(node.id) : undefined}
+            onPointerEnter={onInspectNode && (e => { if (e.pointerType !== "touch") onInspectNode(node); })}
+            onPointerLeave={onInspectNode && (() => onInspectNode())}
+            onFocus={onInspectNode && (() => onInspectNode(node))}
+            onBlur={onInspectNode && (() => onInspectNode())}
+            transform={`translate(${node.x} ${node.y})`}
             role={onActivateNode ? "button" : undefined} aria-label={node.label}
             tabIndex={onActivateNode ? 0 : undefined}
-            className={onActivateNode ? "canvas-node-control cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring" : undefined}
+            className={onActivateNode ? "canvas-node-control cursor-pointer focus-visible:outline-2 focus-visible:outline-ring" : undefined}
             onClick={onActivateNode && (() => onActivateNode(node))}
             onKeyDown={onActivateNode && (event => {
               if (event.key === "Enter" || event.key === " ") {

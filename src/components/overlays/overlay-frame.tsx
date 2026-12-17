@@ -3,8 +3,11 @@
 import { type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { defineCopy } from "@/lib/app-chrome";
+import { useCopy } from "@/lib/locale";
+
+const overlayCopy = defineCopy({ en: { close: "Close" }, "zh-CN": { close: "关闭" } });
 
 export type { OverlaySize } from "./overlay-lifecycle";
 
@@ -29,6 +32,8 @@ export interface OverlayFrameProps {
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
+  /** Optional record navigation, layout switch, or other local tools. */
+  headerActions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   initialFocusRef?: RefObject<HTMLElement | null>;
@@ -53,6 +58,8 @@ export function OverlayPortal({
 }
 
 export function OverlayHeader({
+  actions,
+  navigation,
   title,
   description,
   titleId,
@@ -60,6 +67,8 @@ export function OverlayHeader({
   onClose,
   closeButtonRef,
 }: {
+  actions?: ReactNode;
+  navigation?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   titleId: string;
@@ -67,41 +76,40 @@ export function OverlayHeader({
   onClose: () => void;
   closeButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const t = useCopy(overlayCopy);
   return (
-    <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-0">
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <h2
-          id={titleId}
-          className="text-lg font-semibold leading-6 tracking-tight text-foreground"
-        >
+    <div data-slot="overlay-header" className="min-w-0 shrink-0 border-b border-border bg-popover">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id={titleId} className="min-w-0 flex-1 basis-24 text-base font-semibold leading-6 tracking-tight text-foreground [overflow-wrap:anywhere]">
           {title}
         </h2>
-        {description ? (
-          <div
-            id={descriptionId}
-            className="text-sm leading-5 text-muted-foreground"
-          >
-            {description}
-          </div>
-        ) : null}
+        {actions && <div data-slot="overlay-actions" className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-1">{actions}</div>}
+        <Button
+          ref={closeButtonRef}
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("close")}
+          title={t("close")}
+          data-overlay-close=""
+          className="shrink-0 text-muted-foreground hover:text-foreground"
+          onClick={onClose}
+          icon={<X className="size-4" />}
+        />
       </div>
-      <Button
-        ref={closeButtonRef}
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-label="关闭"
-        className="size-8 shrink-0 px-0 text-muted-foreground hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground"
-        onClick={onClose}
-        icon={<X className="size-4" />}
-      />
+      {description && (
+        <div id={descriptionId} className="mt-1 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+          {description}
+        </div>
+      )}
+      {navigation && <div data-slot="overlay-navigation" className="min-w-0">{navigation}</div>}
     </div>
   );
 }
 
 export function OverlayFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex shrink-0 flex-wrap justify-end gap-2 px-5 pt-4 pb-5">
+    <div data-slot="overlay-footer" className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-popover">
       {children}
     </div>
   );
@@ -133,6 +141,7 @@ export function OverlayActionButton({
       form={action.form}
       variant={variant}
       size="md"
+      className="h-auto min-h-[var(--tier0-control-height-md)] min-w-20 max-w-full whitespace-normal py-1.5 [overflow-wrap:anywhere]"
       disabled={action.disabled}
       loading={action.loading}
       onClick={action.onClick ?? onDefaultClick}

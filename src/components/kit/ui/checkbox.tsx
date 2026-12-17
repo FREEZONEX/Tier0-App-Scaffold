@@ -9,7 +9,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
-import { Check } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useControllableState } from "@/components/kit/ui/floating";
 import type { OptionItem } from "@/components/kit/ui/types";
@@ -28,28 +28,23 @@ export function CheckboxIndicator({
   disabled = false,
   className,
 }: CheckboxIndicatorProps) {
-  const filled = checked && !indeterminate;
+  const marked = checked || indeterminate;
+  const Mark = indeterminate ? Minus : Check;
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-[background-color,border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
-        filled
-          ? "border-primary bg-primary text-primary-foreground"
-          : "bg-card",
-        disabled && "opacity-50",
+        "pointer-events-none relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
+        "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+        disabled
+          ? "border-border-strong bg-input-disabled text-text-placeholder"
+          : marked
+            ? "border-highlight bg-highlight text-[color:var(--tier0-highlight-foreground)]"
+            : "border-input bg-card",
         className,
       )}
     >
-      {filled ? (
-        <Check
-          className={cn("size-3 animate-in zoom-in-50 fade-in-0 duration-150", disabled ? "text-text-placeholder" : "text-primary-foreground")}
-          strokeWidth={3.2}
-        />
-      ) : null}
-      {indeterminate ? (
-        <span className={cn("size-2 rounded-[2px] animate-in zoom-in-50 fade-in-0 duration-150", disabled ? "bg-text-placeholder" : "bg-brand")} />
-      ) : null}
+      {marked && <Mark className="tier0-check-mark size-3" strokeWidth={3.2} />}
     </span>
   );
 }
@@ -92,6 +87,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         <input
           {...rest}
           ref={inputRef}
+          data-bare-control=""
           type="checkbox"
           checked={isChecked}
           disabled={disabled}
@@ -107,10 +103,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           checked={isChecked}
           indeterminate={indeterminate}
           disabled={disabled}
-          className={cn(
-            "peer-focus-visible:ring-2 peer-focus-visible:ring-ring/60",
-            !disabled && !isChecked && !indeterminate && "group-hover:border-brand",
-          )}
+          className={!disabled && !isChecked && !indeterminate ? "group-hover:border-hover-line" : undefined}
         />
       </span>
       {children !== undefined && children !== null ? <span className="min-w-0">{children}</span> : null}

@@ -220,7 +220,7 @@ export function TreeList<T = unknown>({
                 tabIndex={node.key === tabStop ? 0 : -1}
                 className={cn(
                   "group flex min-h-8 cursor-pointer select-none items-center gap-1 rounded-[4px] pr-2 text-sm leading-[22px] outline-none transition-colors duration-100 focus-visible:bg-muted focus-visible:text-foreground",
-                  selected && !checkable ? "bg-muted text-foreground" : "text-foreground hover:bg-fill-hover",
+                  selected && !checkable ? "bg-selected-surface font-medium text-foreground" : "text-foreground hover:bg-fill-hover",
                   node.disabled && "cursor-not-allowed text-text-placeholder hover:bg-transparent",
                 )}
                 style={{ paddingLeft: row.depth * 18 + 4 }}

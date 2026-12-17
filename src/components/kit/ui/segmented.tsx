@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { cn } from "@/lib/utils";
 import { sourceProps } from "@/lib/source-location";
 import { CONTROL_HEIGHT, type ControlSize } from "@/components/kit/ui/control-styles";
-import { useControllableState, useIsoLayoutEffect } from "@/components/kit/ui/floating";
+import { moveChoice, useSelectionTrack } from "./selection-track";
+import { useControllableState } from "@/components/kit/ui/floating";
 import type { OptionItem } from "@/components/kit/ui/types";
 
 export interface SegmentedProps<V extends string | number = string | number> {
@@ -43,22 +44,8 @@ export function Segmented<V extends string | number = string | number>({
   const items = options.map(normalize);
   const [selected, setSelected] = useControllableState<V | undefined>(value, defaultValue ?? items.find((item) => !item.disabled)?.value);
   const trackRef = useRef<HTMLDivElement>(null);
-  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+  useSelectionTrack(trackRef, '[data-segment-index][aria-checked="true"]');
   const selectedIndex = items.findIndex((item) => item.value === selected);
-
-  useIsoLayoutEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    function measure() {
-      const element = track?.querySelector<HTMLElement>(`[data-segment-index="${selectedIndex}"]`);
-      setThumb(element ? { left: element.offsetLeft, width: element.offsetWidth } : null);
-    }
-    measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(track);
-    track.querySelectorAll<HTMLElement>("[data-segment-index]").forEach(element => observer?.observe(element));
-    return () => observer?.disconnect();
-  }, [selectedIndex, items.length, size]);
 
   const focusIndex = items.findIndex((item, index) => !item.disabled && (index === selectedIndex || selectedIndex < 0 || items[selectedIndex]?.disabled));
   const choose = (index: number) => {
@@ -72,24 +59,20 @@ export function Segmented<V extends string | number = string | number>({
     <div
       {...sourceProps(rest)}
       ref={trackRef}
+      data-track-wrap=""
       role="radiogroup"
+      onKeyDown={(event) => moveChoice(event, "[data-segment-index]")}
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
       className={cn(
-        "relative inline-flex max-w-full items-stretch gap-0.5 rounded-[4px] border border-border bg-muted/60 p-0.5 pointer-coarse:overflow-x-auto",
+        "tier0-track relative inline-flex min-w-0 max-w-full flex-wrap items-stretch gap-0.5 rounded-[4px] border border-border bg-muted/60 p-0.5",
         CONTROL_HEIGHT[size],
         block ? "flex w-full" : "w-fit",
         disabled && "pointer-events-none opacity-50",
         className,
       )}
     >
-      {thumb ? (
-        <span
-          aria-hidden="true"
-          className="absolute top-0.5 bottom-0.5 rounded-[4px] bg-card shadow-sm ring-1 ring-border/60 transition-transform duration-[var(--motion-base)] ease-[var(--motion-spring)] motion-reduce:transition-none"
-          style={{ left: 0, transform: `translateX(${thumb.left}px)`, width: thumb.width }}
-        />
-      ) : null}
+      <span className="tier0-track-fill" aria-hidden="true" />
       {items.map((item, index) => {
         const isSelected = index === selectedIndex;
         const isDisabled = disabled || item.disabled;
@@ -99,29 +82,17 @@ export function Segmented<V extends string | number = string | number>({
             key={String(item.value)}
             role="radio"
             aria-checked={isSelected}
+            data-switch-item=""
             data-segment-index={index}
             disabled={isDisabled}
             tabIndex={!isDisabled && index === focusIndex ? 0 : -1}
-            onKeyDown={(event) => {
-              const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
-              if (!keys.includes(event.key) || disabled) return;
-              event.preventDefault();
-              const enabled = items.map((item, i) => item.disabled ? -1 : i).filter((i) => i >= 0);
-              if (!enabled.length) return;
-              const position = enabled.indexOf(index);
-              const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-              const backward = event.key === "ArrowUp" || event.key === (rtl ? "ArrowRight" : "ArrowLeft");
-              const next = event.key === "Home" ? enabled[0] : event.key === "End" ? enabled[enabled.length - 1] : enabled[(position + (backward ? -1 : 1) + enabled.length) % enabled.length];
-              choose(next);
-              trackRef.current?.querySelector<HTMLButtonElement>(`[data-segment-index="${next}"]`)?.focus();
-            }}
             className={cn(
-              "relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] transition-colors outline-none focus-visible:bg-fill-hover focus-visible:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+              "relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 max-w-full whitespace-normal [overflow-wrap:anywhere] rounded-[4px] transition-colors outline-none focus-visible:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               ITEM_STYLE[size],
-              block && "flex-1",
-              isSelected ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+              "min-h-[calc(var(--tier0-control-height-sm)-6px)]",
+              block ? "flex-1 basis-auto" : "shrink-0",
+              isSelected ? "font-semibold text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
               isDisabled && "pointer-events-none opacity-50",
-              !thumb && isSelected && "bg-card shadow-sm",
             )}
             onClick={() => choose(index)}
           >

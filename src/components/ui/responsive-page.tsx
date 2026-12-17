@@ -2,9 +2,8 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * ResponsivePage — the safe root for ordinary workspace pages. It owns the
- * compact mobile padding, wider-screen breathing room, and min-width guards
- * required for browser zoom to reflow instead of creating page overflow.
+ * Ordinary workspace page. Add PageHeader and the work in reading order.
+ * Supply a space-y-* class for a different rhythm or space-y-0 for a custom grid.
  */
 export type ResponsivePageProps = HTMLAttributes<HTMLDivElement>;
 
@@ -16,10 +15,7 @@ export function ResponsivePage({
   return (
     <div
       data-responsive-page="true"
-      className={cn(
-        "page-shell space-y-5",
-        className,
-      )}
+      className={cn("page-shell space-y-[var(--tier0-page-gap)]", className)}
       {...props}
     >
       {children}
@@ -31,7 +27,7 @@ export interface PageToolbarProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Search, filters, and view controls. */
   children?: ReactNode;
-  /** Create/export/bulk actions; wraps below filters when space is tight. */
+  /** Table actions such as export. Put page-level creation in PageHeader.actions. */
   actions?: ReactNode;
 }
 
@@ -56,12 +52,12 @@ export function PageToolbar({
       {...props}
     >
       {children && (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="tier0-filter-row flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-56">
           {children}
         </div>
       )}
       {actions && (
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end [&>*]:max-w-full">
+        <div className="ml-auto flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto [&>*]:max-w-full">
           {actions}
         </div>
       )}

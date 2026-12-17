@@ -15,7 +15,8 @@ export interface CanvasEdge {
   from: { node: string; anchor: Anchor };
   to: { node: string; anchor: Anchor };
   via?: readonly Point[];
-  routing?: "orthogonal";
+  /** Curve is for flow diagrams with a clear corridor. Explicit waypoints take precedence. */
+  routing?: "orthogonal" | "curve";
   arrow?: boolean;
   dashed?: boolean;
   /** A compact badge placed centrally on the final segment with clearance for the arrowhead unless an anchor is supplied. */

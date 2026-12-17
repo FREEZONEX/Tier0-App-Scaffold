@@ -5,7 +5,7 @@ import { useKitApi, type KitApi } from "@/components/kit/provider";
 
 /**
  * PrintDialog — 选择打印模板 (151 / 152): template cards with a lime radio
- * circle (`--tier0-highlight-deep`) on the right. Cards are optional toggles
+ * circle (`--tier0-selection-border`) on the right. Cards are optional toggles
  * (`aria-pressed`, not radiogroup) so the operator can clear the choice.
  * Empty list → 「请先配置打印模板」; 取消 / 确认 → 「打印渲染中，请稍候」 →
  * POST /api/system/print/render → 打印预览（PrintSheet：A4、12 mm 页边距）→ window.print().
@@ -158,8 +158,8 @@ function PrintBody({
                 className={cn(
                   "flex min-w-0 items-center gap-3 rounded-[4px] border border-border bg-card px-3 py-3 text-left text-foreground transition-colors",
                   FOCUS_FILL,
-                  "hover:border-border-strong",
-                  isSelected && "border-border-strong bg-muted",
+                  !isSelected && "hover:border-hover-line",
+                  isSelected && "border-selection-line bg-selected-surface",
                 )}
                 onClick={() => setSelected(isSelected ? null : item.code)}
               >
@@ -175,11 +175,11 @@ function PrintBody({
                   className={cn(
                     "flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors",
                     isSelected
-                      ? "border-[color:var(--tier0-highlight-deep)] bg-[color:var(--tier0-highlight-deep)]"
+                      ? "border-selection-line bg-card"
                       : "border-border-strong bg-card",
                   )}
                 >
-                  {isSelected ? <span className="size-1.5 rounded-full bg-card" /> : null}
+                  {isSelected ? <span className="size-1.5 rounded-full bg-brand" /> : null}
                 </span>
               </button>
               );

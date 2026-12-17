@@ -231,7 +231,7 @@ function EditorForm({
                 "relative flex shrink-0 items-center gap-2 px-4 py-3 text-sm outline-none transition-colors focus-visible:bg-fill-hover [&_svg]:size-4",
                 tab === item.key
                   ? // Desktop: indicator on the right edge; phone horizontal tabs keep a bottom rule.
-                    "bg-card font-medium text-foreground after:absolute after:bg-foreground after:inset-x-4 after:bottom-0 after:h-0.5 sm:after:inset-x-auto sm:after:inset-y-2 sm:after:right-0 sm:after:h-auto sm:after:w-0.5"
+                    "bg-card font-medium text-foreground after:absolute after:bg-selection-line after:inset-x-4 after:bottom-0 after:h-0.5 sm:after:inset-x-auto sm:after:inset-y-2 sm:after:right-0 sm:after:h-auto sm:after:w-0.5"
                   : "text-foreground hover:bg-fill-hover",
               )}
               onClick={() => setTab(item.key)}

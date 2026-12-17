@@ -71,6 +71,7 @@ export function FormGrid({
     <div
       {...props}
       data-form-grid="true"
+      data-columns={columns}
       className={cn(
         "grid min-w-0 grid-cols-1 items-start gap-4 [&>*]:min-w-0",
         columns === 2 && "md:grid-cols-2",

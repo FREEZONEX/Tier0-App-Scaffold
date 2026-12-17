@@ -32,12 +32,12 @@ export const BOARD = {
 
 /** 设计稿像素 → 当前看板长度。 */
 export function u(px: number): string {
-  return `calc(var(--u) * ${px})`;
+  return `calc(var(--u, 1px) * ${px})`;
 }
 
 /** 文字尺寸：随看板缩放，但不小于 `min` px。 */
 export function uText(px: number, min = 11): string {
-  return `max(${min}px, calc(var(--u) * ${px}))`;
+  return `max(${min}px, calc(var(--u, 1px) * ${px}))`;
 }
 
 /** 坐标轴「好看」的上限：≥ max，形如 1/2/2.5/5 × 10^n，并能被 `intervals` 等分。 */

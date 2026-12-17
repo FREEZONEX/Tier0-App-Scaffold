@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Factory, Gauge } from "lucide-react";
 import { CanvasLayoutEditor } from "@/components/visualization/canvas-layout-editor";
-import { CanvasNodeSurface } from "@/components/visualization/canvas-node-surface";
+import { CanvasMetricNode } from "@/components/visualization/canvas-metric-node";
 import type { CanvasNode, CanvasEdge } from "@/components/visualization/svg-canvas";
 import { Input } from "@/components/kit/ui/input";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,7 @@ const initial: Drawing = {
 };
 function renderMeter(n: Meter) {
   const Icon = n.id === "plant" ? Factory : Gauge;
-  return <><CanvasNodeSurface width={n.width} height={n.height} emphasis={n.id === "plant" ? "primary" : "subtle"}/>
-    <Icon x={12} y={10} size={16}/><text x={35} y={23} fontSize={13}>{n.label}</text>
-    <text x={12} y={47} fontWeight={650}>{n.reading.toLocaleString("zh-CN")} kWh</text></>;
+  return <CanvasMetricNode width={n.width} height={n.height} primary={n.id==="plant"} label={n.label} icon={Icon} value={n.reading.toLocaleString("zh-CN")} unit="kWh"/>;
 }
 const key = (b: Branch) => b.from + "-" + b.to;
 

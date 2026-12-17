@@ -111,11 +111,11 @@ export function ChatActionPanel({
         <p className="text-sm font-medium leading-6">{title}</p>
         {description ? <p className="text-xs leading-5 text-muted-foreground">{description}</p> : null}
         {details && details.length > 0 ? (
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs leading-5">
+          <dl className="grid grid-cols-[fit-content(38%)_minmax(0,1fr)] [overflow-wrap:anywhere] gap-x-3 gap-y-1 text-xs leading-5">
             {details.map((row) => (
               <div key={row.label} className="contents">
                 <dt className="text-muted-foreground">{row.label}</dt>
-                <dd className="min-w-0 truncate text-foreground">{row.value}</dd>
+                <dd className="min-w-0 text-foreground">{row.value}</dd>
               </div>
             ))}
           </dl>
@@ -126,7 +126,7 @@ export function ChatActionPanel({
           type="button"
           size="sm"
           variant={(destructive ? "danger" : "primary") as ButtonVariant}
-          className="h-7 px-2.5 text-xs"
+          className="min-h-8 px-2.5 text-xs pointer-coarse:min-h-11"
           loading={working}
           disabled={working || missingConfirmation}
           onClick={() => {
@@ -142,7 +142,7 @@ export function ChatActionPanel({
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 px-2.5 text-xs"
+            className="min-h-8 px-2.5 text-xs pointer-coarse:min-h-11"
             disabled={working}
             onClick={onDismiss}
           >

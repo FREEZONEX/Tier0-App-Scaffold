@@ -16,10 +16,10 @@ const TONE_CLASS: Record<TagTone, string> = {
 
 const SOLID_TONE_CLASS: Record<TagTone, string> = {
   default: "border-transparent bg-invert text-invert-foreground",
-  processing: "border-transparent bg-[color:var(--tier0-cat-2)] text-white",
-  success: "border-transparent bg-[color:var(--tier0-highlight-deep)] text-[#050b14]",
+  processing: "border-transparent bg-state-info-fg text-card",
+  success: "border-transparent bg-state-running-fg text-card",
   warning: "border-transparent bg-[color:var(--tier0-cat-4)] text-[#050b14]",
-  error: "border-transparent bg-[color:var(--chart-5)] text-white",
+  error: "border-transparent bg-state-error-fg text-card",
 };
 
 /** Identity colors (ReUI): tint + border use the hue; label stays on --foreground. */

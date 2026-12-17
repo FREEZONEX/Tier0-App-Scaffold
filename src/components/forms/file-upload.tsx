@@ -178,7 +178,7 @@ export function FileUpload({
         className={cn(
           "flex min-h-28 min-w-0 flex-col items-center justify-center gap-3 rounded-[4px] border border-dashed border-input bg-surface-inset px-4 py-5 text-center transition-[border-color,background-color] duration-150",
           "hover:border-border-strong hover:bg-card",
-          "data-[drag-active=true]:border-foreground/30 data-[drag-active=true]:bg-muted",
+          "data-[drag-active=true]:border-selection-line data-[drag-active=true]:bg-selected-surface",
           disabled && "pointer-events-none opacity-55",
           visibleError && "border-destructive",
           dropzoneClassName,

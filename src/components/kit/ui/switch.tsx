@@ -47,6 +47,7 @@ export function Switch({
       {...sourceProps(rest)}
       type="button"
       id={id}
+      data-bare-control=""
       role="switch"
       title={title}
       aria-label={ariaLabel}
@@ -54,12 +55,12 @@ export function Switch({
       aria-busy={loading || undefined}
       disabled={inert}
       className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent outline-none before:absolute before:-inset-y-3 before:-inset-x-1",
+        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent outline-none before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2",
         "transition-[background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]",
         "focus-visible:brightness-90",
         small ? "h-3.5 w-6" : "h-[18px] w-8",
         isOn
-          ? "bg-[color:var(--tier0-highlight)] shadow-[inset_0_0_0_1px_rgb(115_178_0/0.15)]"
+          ? "bg-selection-line"
           : "bg-[color:var(--tier0-text-placeholder)] shadow-[inset_0_0_0_1px_rgb(5_11_20/0.08)]",
         inert && "cursor-not-allowed opacity-50",
         className,
@@ -76,7 +77,7 @@ export function Switch({
             "pointer-events-none absolute inset-y-0 flex items-center text-[9px] font-medium",
             isOn
               ? "left-1 text-[color:var(--tier0-highlight-foreground)]"
-              : "right-1 text-muted-foreground",
+              : "right-1 text-white",
           )}
         >
           {label}
@@ -86,7 +87,7 @@ export function Switch({
         aria-hidden="true"
         className={cn(
           "pointer-events-none flex items-center justify-center rounded-full bg-white shadow-sm ring-0",
-          "transition-transform duration-[var(--motion-base)] ease-[var(--motion-spring)]",
+          "transition-[translate,scale] duration-[var(--motion-base)] ease-[var(--motion-spring)] motion-safe:group-active/switch:scale-x-110",
           "motion-reduce:transition-none",
           small ? "size-3" : "size-4",
           isOn ? "translate-x-[calc(100%-2px)]" : "translate-x-0.5",

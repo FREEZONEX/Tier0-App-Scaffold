@@ -16,7 +16,12 @@ export function overlayWidthClass(size: OverlaySize) {
 }
 
 const openModal = '[role="dialog"][aria-modal="true"][data-state="open"]';
-const tabStops = 'a[href],button,input,select,textarea,summary,[contenteditable="true"],[tabindex]';
+const tabStops = 'a[href],button,input,select,textarea,summary,iframe,[contenteditable="true"],[tabindex]';
+
+// Closing a confirmation can dismiss its parent in the same render. Restore
+// document scrolling only after the final layer releases the lock.
+let activeLayers = 0;
+let previousOverflow = "";
 
 export function useOverlayLifecycle({
   open,
@@ -47,8 +52,11 @@ export function useOverlayLifecycle({
 
     const trigger = document.activeElement;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (activeLayers === 0) {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    activeLayers += 1;
 
     const focusTimeoutId = window.setTimeout(() => {
       const target =
@@ -81,7 +89,8 @@ export function useOverlayLifecycle({
 
     return () => {
       window.clearTimeout(focusTimeoutId);
-      document.body.style.overflow = previousOverflow;
+      activeLayers -= 1;
+      if (activeLayers === 0) document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
       if (trigger?.isConnected && (trigger instanceof HTMLElement || trigger instanceof SVGElement)) {
         trigger.focus({ preventScroll: true });
