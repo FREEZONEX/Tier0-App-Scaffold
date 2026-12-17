@@ -152,10 +152,11 @@ Do not explain roles in page content.
   registered set and the workspace's current names and descriptions in the
   languages `artifact.toml` `[i18n]` declares; other languages are dropped,
   except that a role with no name in any declared language keeps its names
-  in every language. A published App therefore shows the workspace names as
-  of that publish. Do not
-  treat a hand-edited `roles.json` inside an exported package as durable; it is
-  an output of the registration plane, not the source.
+  in every language, and a role with no description in any declared language
+  keeps its descriptions in every language. A published App therefore shows
+  the workspace names as of that publish. Do not treat a hand-edited
+  `roles.json` inside an exported package as durable; it is an output of the
+  registration plane, not the source.
 - **Reusing a workspace role.** `list_business_roles` returns its
   `role_name_i18n`, `role_description_i18n` and `default_locale`. Copy them
   into `roles.json` unchanged and add only the `supportedLocales` languages
