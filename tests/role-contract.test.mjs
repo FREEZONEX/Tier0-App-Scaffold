@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-function runContract({ count = 4, missingMetadata = false, missingRegistration = false, invalidKey = false, missingName = false, legacyName = false, partialDescription = false, noDefaultLocale = false } = {}) {
+function runContract({ count = 4, missingMetadata = false, missingRegistration = false, invalidKey = false, missingName = false, legacyName = false, partialDescription = false, noDefaultLocale = false, undeclaredOnly = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "scaffold-role-contract-"));
   try {
     mkdirSync(join(root, "src/lib"), { recursive: true });
@@ -31,6 +31,20 @@ function runContract({ count = 4, missingMetadata = false, missingRegistration =
       delete entries[2].default_locale;
       entries[3].default_locale = null;
     }
+    if (undeclaredOnly) {
+      // An App that declares only zh-CN, with a role the platform exported in
+      // the languages it has: none of them declared.
+      const toml = readFileSync("artifact.toml", "utf8")
+        .replace(/^supportedLocales = .*$/mu, 'supportedLocales = ["zh-CN"]')
+        .replace(/^defaultLocale = .*$/mu, 'defaultLocale = "zh-CN"');
+      writeFileSync(join(root, "artifact.toml"), toml);
+      for (const entry of entries) {
+        entry.role_name_i18n = { "zh-CN": entry.role_name_i18n["zh-CN"] };
+        entry.role_description_i18n = { "zh-CN": entry.role_description_i18n["zh-CN"] };
+      }
+      entries[1].role_name_i18n = { "en-US": "Inspector" };
+      entries[1].role_description_i18n = { "en-US": "Releases final inspections" };
+    }
     writeFileSync(join(root, "roles.json"), JSON.stringify({ roles: entries }));
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
@@ -49,6 +63,11 @@ test("valid role models above three pass the real contract", () => {
 
 test("historical roles without a default_locale pass the real contract", () => {
   const result = runContract({ noDefaultLocale: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+test("a role with names only outside the declared languages passes the real contract", () => {
+  const result = runContract({ undeclaredOnly: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 

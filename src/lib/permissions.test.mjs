@@ -81,12 +81,23 @@ const isTextMap = (value) =>
 const filled = (map, locale) => typeof map?.[locale] === "string" && map[locale].trim() !== "";
 
 /**
+ * The declared locales `texts` lacks once it has text in at least one of
+ * them; none when it has no text in any declared locale.
+ */
+function missingLocales(texts, supportedLocales) {
+  const missing = supportedLocales.filter((locale) => !filled(texts, locale));
+  return missing.length < supportedLocales.length ? missing : [];
+}
+
+/**
  * What is wrong with the role texts of roles.json for the App's declared
  * languages: `default_locale` is a locale tag, or empty / absent for a
  * historical role the platform exports without one; `role_name_i18n` has a name
- * for every supported locale; `role_description_i18n`, once any language is
- * filled, covers the same locales. Languages the App does not declare are
- * kept (a reused workspace role brings them).
+ * for every supported locale; `role_description_i18n`, once any supported
+ * locale is filled, covers the same locales. Languages the App does not
+ * declare are kept (a reused workspace role brings them). A role with no text
+ * in any declared locale but some in others passes as it is: the platform
+ * exports such a role with all its languages rather than none.
  */
 function roleTextProblems(roles, supportedLocales) {
   const problems = [];
@@ -99,7 +110,8 @@ function roleTextProblems(roles, supportedLocales) {
     if (!isTextMap(role.names)) {
       problems.push(`${at}.role_name_i18n must map locales to names, e.g. {"${supportedLocales[0]}": "…"} (not \`name\` / \`display_name\`)`);
     } else {
-      const missing = supportedLocales.filter((locale) => !filled(role.names, locale));
+      const named = Object.keys(role.names).some((locale) => filled(role.names, locale));
+      const missing = named ? missingLocales(role.names, supportedLocales) : supportedLocales;
       if (missing.length) problems.push(`${at}.role_name_i18n has no name for ${missing.join(", ")}`);
     }
     if (role.descriptions === undefined) continue;
@@ -107,10 +119,8 @@ function roleTextProblems(roles, supportedLocales) {
       problems.push(`${at}.role_description_i18n must map locales to descriptions`);
       continue;
     }
-    if (Object.keys(role.descriptions).some((locale) => filled(role.descriptions, locale))) {
-      const missing = supportedLocales.filter((locale) => !filled(role.descriptions, locale));
-      if (missing.length) problems.push(`${at}.role_description_i18n has no description for ${missing.join(", ")}`);
-    }
+    const missing = missingLocales(role.descriptions, supportedLocales);
+    if (missing.length) problems.push(`${at}.role_description_i18n has no description for ${missing.join(", ")}`);
   }
   return problems;
 }
@@ -218,6 +228,16 @@ describe("role definition sync", () => {
       "roles[0].role_description_i18n has no description for en-US",
     ]);
     assert.match(roleTextProblems([role({ names: undefined })], locales)[0], /role_name_i18n must map locales/);
+    assert.deepEqual(roleTextProblems([role({ names: {} })], locales), ["roles[0].role_name_i18n has no name for en-US, zh-CN"]);
+    assert.deepEqual(
+      roleTextProblems([role({ names: { "ja-JP": "検査員" }, descriptions: { "ja-JP": "最終検査" } })], locales),
+      [],
+      "no text in any declared locale: kept as exported, in every language",
+    );
+    assert.deepEqual(roleTextProblems([role({ names: { "zh-CN": "质检员", "ja-JP": "検査員" } })], locales), [
+      "roles[0].role_name_i18n has no name for en-US",
+    ], "one declared locale filled: all of them");
+    assert.deepEqual(roleTextProblems([role({ names, descriptions: { "ja-JP": "最終検査" } })], locales), [], "description only outside the declared locales");
     assert.match(roleTextProblems([role({ names, defaultLocale: "en" })], locales)[0], /default_locale must be empty or a locale tag/);
     assert.match(roleTextProblems([role({ names, defaultLocale: 1 })], locales)[0], /default_locale must be empty or a locale tag/);
     for (const defaultLocale of ["", null, undefined]) {

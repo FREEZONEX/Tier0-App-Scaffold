@@ -83,10 +83,12 @@ the same as in `artifact.toml`.
 - `role_name_i18n` — **required**. One non-empty name for **every**
   `supportedLocales` language. Write the business term the user gave in their
   language and translate it for the others. Languages the App does not declare
-  are allowed (a reused workspace role brings them).
+  are allowed (a reused workspace role brings them). The one exception is a
+  role the platform exported with no name in any declared language: it keeps
+  the names it has and passes the contract tests as it is.
 - `role_description_i18n` — optional. Leave it out (or every language empty)
-  for no description; once any language has one, every `supportedLocales`
-  language needs one.
+  for no description; once any `supportedLocales` language has one, every
+  `supportedLocales` language needs one.
 - There is no single-language `name` / `description` and no `display_name` or
   `label`; the contract tests reject a role without `role_name_i18n`.
 - The template ships with `roles.json` as `{ "roles": [] }`. Keep it empty until

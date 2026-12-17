@@ -2,7 +2,7 @@
   "locked": {
     "scripts/guidance-test.mjs": "62c2720f0e464af4ec251cfa6a9318d12737eda592c75c84bfccfe6cdb915124",
     "src/lib/visitor.test.ts": "788d650e223d3edc1c7b63e1abf476ec3a3420a8fc5a41c6d25cf991b3349b93",
-    "src/lib/permissions.test.mjs": "2bf75e7a494f6d260bc8e66fd0f869bd37c4abfbf0a36b2e6bb9f9f33ccb0efc",
+    "src/lib/permissions.test.mjs": "ccfd7098d337d34ee9ac8ee87819375d5ca4cc0f54e1da486130d79ec7faacf9",
     "src/lib/app-chrome.test.mjs": "429d624f8b6aa8c27b3e43dc1f40b200dfe26f8f1676665f490d198748ee0514",
     "src/lib/app-id-contracts.test.mjs": "7aa39ae47b6d99d2af8eb0fa3f1cbdb18097188417af300631908b5c21b30d04",
     "src/lib/navigation-contracts.test.mjs": "28572c7a05af1c79cd09cb82350668571d5ab431eed14d0db884f535461aa0a4",
