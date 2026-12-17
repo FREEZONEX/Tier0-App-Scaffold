@@ -115,6 +115,8 @@ test("role names and descriptions follow the current locale, then the role defau
   assert.equal(pickRoleText(names, "ja-JP", "zh-CN"), "质检员", "blank counts as missing: the role default");
   assert.equal(pickRoleText(names, "th-TH", "fr-FR"), "Quality Inspector", "no default text: en-US");
   assert.equal(pickRoleText({ "zh-CN": "质检员", "de-DE": "Prüfer" }, "th-TH", "fr-FR"), "Prüfer", "else the first by locale tag");
+  assert.equal(pickRoleText(names, "th-TH", ""), "Quality Inspector", "historical role without default_locale: en-US");
+  assert.equal(pickRoleText({ "zh-CN": "质检员", "de-DE": "Prüfer", "": "x" }, "th-TH", ""), "Prüfer", "then the first by locale tag");
   assert.equal(pickRoleText({}, "en-US", "zh-CN"), "");
   assert.equal(pickRoleText(undefined, "en-US", "zh-CN"), "", "no description");
 });

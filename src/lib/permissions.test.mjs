@@ -60,7 +60,8 @@ function roleMetadataKeys(source) {
 // roles.json as the platform reads it on import/fork: agent-platform
 // parseRolesJSON (uns-swe apps/agent-platform/internal/service/
 // business_role_package.go) takes `role_key` (or the legacy `key` when
-// `role_key` is blank), `default_locale`, and the per-locale maps
+// `role_key` is blank), `default_locale` (empty for historical roles the
+// workspace has no default language for), and the per-locale maps
 // `role_name_i18n` / `role_description_i18n`, all trimmed.
 function platformRoles() {
   const { roles } = JSON.parse(readFileSync(join(process.cwd(), "roles.json"), "utf8"));
@@ -68,7 +69,7 @@ function platformRoles() {
   return roles.map((role, index) => ({
     index,
     roleKey: text(role.role_key) || text(role.key),
-    defaultLocale: role.default_locale,
+    defaultLocale: typeof role.default_locale === "string" ? role.default_locale.trim() : role.default_locale,
     names: role.role_name_i18n,
     descriptions: role.role_description_i18n,
   }));
@@ -81,7 +82,8 @@ const filled = (map, locale) => typeof map?.[locale] === "string" && map[locale]
 
 /**
  * What is wrong with the role texts of roles.json for the App's declared
- * languages: `default_locale` is a locale tag; `role_name_i18n` has a name
+ * languages: `default_locale` is a locale tag, or empty / absent for a
+ * historical role the platform exports without one; `role_name_i18n` has a name
  * for every supported locale; `role_description_i18n`, once any language is
  * filled, covers the same locales. Languages the App does not declare are
  * kept (a reused workspace role brings them).
@@ -90,8 +92,9 @@ function roleTextProblems(roles, supportedLocales) {
   const problems = [];
   for (const role of roles) {
     const at = `roles[${role.index}]`;
-    if (typeof role.defaultLocale !== "string" || !LOCALE_TAG.test(role.defaultLocale)) {
-      problems.push(`${at}.default_locale must be a locale tag such as "${supportedLocales[0]}" (got ${JSON.stringify(role.defaultLocale)})`);
+    const noDefault = role.defaultLocale === undefined || role.defaultLocale === null || role.defaultLocale === "";
+    if (!noDefault && (typeof role.defaultLocale !== "string" || !LOCALE_TAG.test(role.defaultLocale))) {
+      problems.push(`${at}.default_locale must be empty or a locale tag such as "${supportedLocales[0]}" (got ${JSON.stringify(role.defaultLocale)})`);
     }
     if (!isTextMap(role.names)) {
       problems.push(`${at}.role_name_i18n must map locales to names, e.g. {"${supportedLocales[0]}": "…"} (not \`name\` / \`display_name\`)`);
@@ -215,7 +218,11 @@ describe("role definition sync", () => {
       "roles[0].role_description_i18n has no description for en-US",
     ]);
     assert.match(roleTextProblems([role({ names: undefined })], locales)[0], /role_name_i18n must map locales/);
-    assert.match(roleTextProblems([role({ names, defaultLocale: "en" })], locales)[0], /default_locale must be a locale tag/);
+    assert.match(roleTextProblems([role({ names, defaultLocale: "en" })], locales)[0], /default_locale must be empty or a locale tag/);
+    assert.match(roleTextProblems([role({ names, defaultLocale: 1 })], locales)[0], /default_locale must be empty or a locale tag/);
+    for (const defaultLocale of ["", null, undefined]) {
+      assert.deepEqual(roleTextProblems([role({ names, defaultLocale })], locales), [], `historical role, default_locale ${JSON.stringify(defaultLocale)}`);
+    }
   });
 
   it("every role has a name in every App language", () => {

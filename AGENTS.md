@@ -369,7 +369,8 @@ the business needs distinct permission scopes. Register roles in one pass:
 2. Mirror every matrix role in `src/lib/role-metadata.ts` (`defaultRoute`) and
    `roles.json` — every role, no exceptions. Each `roles.json` entry has
    `role_key` (ASCII snake_case), `default_locale` (the App's `defaultLocale`
-   for a new role) and `role_name_i18n` with a name for every `[i18n]`
+   for a new role; a historical workspace role keeps it empty) and
+   `role_name_i18n` with a name for every `[i18n]`
    language; `role_description_i18n` is optional but, once filled, covers the
    same languages. There is no single-language `name`. Format and reuse rules:
    `docs/role-registration.md`.

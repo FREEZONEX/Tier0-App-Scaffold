@@ -17,8 +17,12 @@ import rolesFile from "../../roles.json";
  */
 export interface RoleDeclaration {
   role_key: string;
-  /** The language the role was created in; its text there is the role's default. */
-  default_locale: string;
+  /**
+   * The language the role was created in; its text there is the role's
+   * default. Empty or absent for a historical role the platform has no
+   * default language for: its texts then start from en-US.
+   */
+  default_locale?: string | null;
   role_name_i18n: Readonly<Record<string, string>>;
   role_description_i18n?: Readonly<Record<string, string>>;
 }
@@ -52,15 +56,16 @@ export interface RoleMetadata {
 
 /**
  * One text of a role in `locale`: that locale, else the role's default
- * language, else en-US, else the first non-empty one by locale tag. Blank
- * text counts as missing; "" when there is none.
+ * language (skipped when `defaultLocale` is empty), else en-US, else the
+ * first non-empty one by locale tag. Blank text counts as missing; "" when
+ * there is none.
  */
 export function pickRoleText(
   texts: Readonly<Record<string, string>> | undefined,
   locale: AppLocale,
   defaultLocale: string,
 ): string {
-  const text = (tag: string) => (typeof texts?.[tag] === "string" ? texts[tag].trim() : "");
+  const text = (tag: string) => (tag && typeof texts?.[tag] === "string" ? texts[tag].trim() : "");
   return (
     text(locale) ||
     text(defaultLocale) ||
@@ -82,7 +87,7 @@ export function getRoleDefaultRoute(role: string): string {
 /** The name, description and entry route of `role`, shown in `locale` (`useLocale()`). */
 export function getRoleMetadata(role: string, locale: AppLocale): RoleMetadata {
   const declared = ROLE_DECLARATIONS.find((entry) => entry.role_key === role);
-  const defaultLocale = declared?.default_locale ?? "";
+  const defaultLocale = declared?.default_locale?.trim() ?? "";
   return {
     label: pickRoleText(declared?.role_name_i18n, locale, defaultLocale) || role,
     description: pickRoleText(declared?.role_description_i18n, locale, defaultLocale),

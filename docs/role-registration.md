@@ -72,10 +72,14 @@ the same as in `artifact.toml`.
   leading/trailing/double underscores (`hello_world` OK; `role2`, `AItest_x`
   rejected). Must match the `PERMISSION_MATRIX` key **exactly**
   (`operator` ≠ `Operator`).
-- `default_locale` — **required**. The language the role was created in; its
-  text there is the role's default name and description. For a new role write
-  the App's `defaultLocale`. For a reused workspace role keep the workspace's
-  value: changing the App's default language never changes it.
+- `default_locale` — the language the role was created in; its text there is
+  the role's default name and description. For a new role always write the
+  App's `defaultLocale`. For a reused workspace role keep the workspace's
+  value: changing the App's default language never changes it. A historical
+  workspace role has no default language, so the platform writes it empty
+  (`""`) on publish and export; keep it empty, do not invent one. An empty or
+  absent `default_locale` passes the contract tests and the App picks that
+  role's texts from `en-US` on.
 - `role_name_i18n` — **required**. One non-empty name for **every**
   `supportedLocales` language. Write the business term the user gave in their
   language and translate it for the others. Languages the App does not declare
@@ -97,8 +101,8 @@ the shared role to suit one App.
 
 `getRoleMetadata(role, locale)` returns `label`, `description` and
 `defaultRoute`; pass `useLocale()`. A text is picked per field in this order:
-the current App language, the role's `default_locale`, `en-US`, then the first
-non-empty language by tag. A blank text counts as missing. With no name at all
+the current App language, the role's `default_locale` (skipped when empty),
+`en-US`, then the first non-empty language by tag. A blank text counts as missing. With no name at all
 the label is the `role_key`; with no description it is empty and nothing is
 shown.
 

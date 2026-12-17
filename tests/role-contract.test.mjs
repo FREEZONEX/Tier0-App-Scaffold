@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-function runContract({ count = 4, missingMetadata = false, missingRegistration = false, invalidKey = false, missingName = false, legacyName = false, partialDescription = false } = {}) {
+function runContract({ count = 4, missingMetadata = false, missingRegistration = false, invalidKey = false, missingName = false, legacyName = false, partialDescription = false, noDefaultLocale = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "scaffold-role-contract-"));
   try {
     mkdirSync(join(root, "src/lib"), { recursive: true });
@@ -26,6 +26,11 @@ function runContract({ count = 4, missingMetadata = false, missingRegistration =
     if (missingName) delete entries[1].role_name_i18n["zh-CN"];
     if (legacyName) entries[1] = { role_key: entries[1].role_key, name: entries[1].role_key };
     if (partialDescription) delete entries[1].role_description_i18n["en-US"];
+    if (noDefaultLocale) {
+      entries[1].default_locale = "";
+      delete entries[2].default_locale;
+      entries[3].default_locale = null;
+    }
     writeFileSync(join(root, "roles.json"), JSON.stringify({ roles: entries }));
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
@@ -40,6 +45,11 @@ test("valid role models above three pass the real contract", () => {
     const result = runContract({ count });
     assert.equal(result.status, 0, result.stdout + result.stderr);
   }
+});
+
+test("historical roles without a default_locale pass the real contract", () => {
+  const result = runContract({ noDefaultLocale: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
 for (const [option, message] of [
