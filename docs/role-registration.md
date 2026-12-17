@@ -12,7 +12,7 @@ mechanisms and neither one syncs the other automatically:
 
 | Plane | Where it lives | What it controls | Who writes it |
 |---|---|---|---|
-| **Registration plane** (platform) | Platform DB (`workspace_business_roles`, `app_business_role_bindings`) | Whether the platform *knows* the role exists, shows it in the Roles tab / preview role picker, and can assign it to members | `roles.json` at import/fork, or the agent's `sync_business_roles` tool; new or reused roles after Builder confirmation |
+| **Registration plane** (platform) | Platform DB (`workspace_business_roles`, `app_business_role_bindings`) | Whether the platform *knows* the role exists, shows it in the Roles tab / preview role picker, and can assign it to members | `roles.json` at import/fork, or the agent's `sync_business_roles` tool; new, reused or renamed roles and removals from a live app after Builder confirmation |
 | **Permission plane** (this app) | `src/lib/permissions.ts` `PERMISSION_MATRIX` (+ `role-metadata.ts`) | What the role is *allowed to do* once a request carrying it reaches the app | The agent editing this app's source |
 
 **The classic failure:** a role is visible everywhere in the platform UI
@@ -116,12 +116,15 @@ Do not explain roles in page content.
 - **Role plan first.** Before every sync the platform computes a role plan:
   roles it would create in the workspace, existing workspace roles it would
   newly bind to this app (reuse), and bindings the app already has. When the
-  plan creates or newly reuses a role, nothing is written until a Builder
-  confirms it; a plan without either applies directly. For each reused role
-  the Builder chooses on the plan card to rename it or keep its current name;
-  its `role_key` never changes and a new description is appended to the
-  existing one. An app with a pending role plan cannot be published, whether
-  it was created in the conversation, imported or forked.
+  plan creates a role, newly reuses one, renames one (including a role this
+  app already binds or shares with other apps), or removes any binding of a
+  live app, nothing is written until a Builder confirms it; any other plan
+  applies directly. A rename can be proposed for a reused, bound or shared
+  role alike; for each one the Builder chooses on the plan card to rename it
+  or keep its current name. Its `role_key` never changes and a new
+  description is appended to the existing one. An app with a pending role
+  plan cannot be published, whether it was created in the conversation,
+  imported or forked.
 - **On import / template fork**, the platform reads root `roles.json` (the
   upload reports `contents.roles: true`) and shows the plan in an extra
   **Confirm roles** wizard step, or in the Use template dialog. Confirming
