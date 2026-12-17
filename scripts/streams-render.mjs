@@ -8,18 +8,20 @@
 // `{results}`); or the dataAppContext response (whole response or
 // `{collections}`, `collections[].alias → collectionId`). Prefer the
 // dataAppContext response of the Preview (draft) App key: it returns each
-// table's draft face, or the published face of a read link with "preview
-// reads published data". Never use published-face IDs taken elsewhere.
+// table's draft face (including read links). Draft Streams never bind
+// published faces: any entry with `face: "published"` is rejected with
+// PREVIEW_PUBLISHED_READ_DENIED.
 // `--collections` may be omitted only for a Stream that references no
 // collection. Prints the rendered program as JSON; exits 1 on an invalid
-// declaration, a write to a read declaration (STREAM_WRITES_READ_COLLECTION)
-// or a placeholder without an ID (STREAM_COLLECTION_ALIAS_UNKNOWN).
+// declaration, a write to a read declaration (STREAM_WRITES_READ_COLLECTION),
+// a published-face binding (PREVIEW_PUBLISHED_READ_DENIED), or a placeholder
+// without an ID (STREAM_COLLECTION_ALIAS_UNKNOWN).
 // Publishing renders the published Stream itself with the same rules.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { compileCollection } from "@tier0/sdk-v2/data";
-import { loadAppStreams, renderStream } from "./app-streams-contract.mjs";
+import { loadAppStreams, renderStream, StreamDeclarationError } from "./app-streams-contract.mjs";
 
 const root = process.cwd();
 const args = process.argv.slice(2);
@@ -29,6 +31,29 @@ function readCollections(value) {
     ? value
     : readFileSync(value, "utf8");
   return JSON.parse(text);
+}
+
+function assertDraftFaces(input) {
+  let entries = input;
+  if (entries && typeof entries === "object" && !Array.isArray(entries) && entries.data && typeof entries.data === "object") {
+    entries = entries.data;
+  }
+  if (entries && typeof entries === "object" && !Array.isArray(entries)) {
+    if (Array.isArray(entries.results)) entries = entries.results;
+    else if (Array.isArray(entries.collections)) entries = entries.collections;
+  }
+  if (!Array.isArray(entries)) return;
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") continue;
+    const face = typeof entry.face === "string" ? entry.face.toLowerCase() : "";
+    if (face === "published") {
+      const label = typeof entry.alias === "string" && entry.alias ? `"${entry.alias}"` : "(unknown)";
+      throw new StreamDeclarationError(
+        "PREVIEW_PUBLISHED_READ_DENIED",
+        `draft Streams bind only draft faces; alias ${label} has face "published" (use the Preview App key's dataAppContext)`,
+      );
+    }
+  }
 }
 
 try {
@@ -58,6 +83,7 @@ try {
   if (!definition) {
     throw new Error(`no Stream "${name}" in src/streams/index.ts; declared: ${streams.map((stream) => stream.name).join(", ") || "(none)"}`);
   }
+  assertDraftFaces(collections);
   console.log(JSON.stringify(renderStream(definition, collections), null, 2));
 } catch (error) {
   const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? `${error.code}: ` : "";

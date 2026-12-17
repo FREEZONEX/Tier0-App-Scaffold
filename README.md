@@ -100,8 +100,7 @@ and `PREVIEW_USER_ID`, plus optional `PREVIEW_USER_ROLE` for local RBAC testing;
 (without overriding already-exported shell variables and explicitly ignoring
 `TIER0_RUNTIME`). That key accesses this App's **draft data** only
 (`dataAppContext`, `ensure`, discovery/catalog, and draft record/sample
-reads/writes, plus read-only published reads when a `read` link enables
-`previewReadsPublished`); published writes, `schema:replace` / `archive` /
+reads/writes); published reads/writes, `schema:replace` / `archive` /
 `restore`, files, members, notifications, Sources, and Streams are blocked
 (403). In Preview and deployments
 the platform sets all runtime variables automatically. Do **not** set

@@ -17,9 +17,10 @@ the **published face** (published data), whose structure publishing creates or
 widens before the new version goes live. Draft records never reach the
 published App: a published face starts empty, also on the first publish, and
 never receives `seed`. The App key decides the face; App code never chooses
-one. Preview cannot write published data under any grant
-(`PREVIEW_PUBLISHED_WRITE_DENIED`); only a read link with "preview reads
-published data", turned on by the user, lets Preview read it.
+one. Preview, the tier0 MCP and draft Streams cannot read or write published
+data under any grant (`PREVIEW_PUBLISHED_READ_DENIED` /
+`PREVIEW_PUBLISHED_WRITE_DENIED`); every alias, including a read link,
+resolves to its draft face in Preview.
 
 | `access` in the declaration | ensure | Records |
 |---|---|---|
@@ -666,7 +667,7 @@ to list new operations in `tier0_search`.
 | `DUPLICATE` (409, restore) | An active collection already uses the alias (`data.activeCollectionId`); archive it first. |
 | `FORBIDDEN` (403) | The key may not do this, or it was revoked. |
 | `PREVIEW_PUBLISHED_WRITE_DENIED` (403) | Preview tried to write published data. No grant allows it; write in Preview to draft data only and verify published writes after publishing. Never retry. |
-| `PREVIEW_PUBLISHED_READ_DENIED` (403) | Preview read published data without a read link that has "preview reads published data" turned on (only the user can turn it on). |
+| `PREVIEW_PUBLISHED_READ_DENIED` (403) | Preview tried to read published data (e.g. a published physical collection ID). No grant allows it; Preview, Builder Agent and draft Streams only read draft data, and published reads are verified after publishing. Never retry. |
 | `DEPLOYED_DRAFT_ACCESS_DENIED` (403) | The published App touched a draft face, e.g. an ID copied from Preview. Use declarations, never IDs. |
 | `COLLECTION_NOT_PUBLISHED` (409) | The table has no published face yet; publishing the App activates it. |
 | `SHARED_SCHEMA_CHANGE_REQUIRES_USER` (403, `data.affectedApps`) | `schema:replace` / `archive` / `restore` on a table other Apps also link read/write; only the user can do it in the UNS console. |

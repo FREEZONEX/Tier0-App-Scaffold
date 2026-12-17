@@ -628,8 +628,7 @@ dedicated local development Key and `.env` from Tier0 MCP
   a preview-scoped App credential bound to this App with a TTL) is restricted
   by the gateway allowlist to this App's draft data operations (`dataAppContext`,
   `appCollectionsEnsure`, `dataDiscover`, `collectionDescribe`, `catalog`, and
-  draft record/sample reads and writes, plus read-only published reads when a
-  `read` link enables `previewReadsPublished`). Published writes,
+  draft record/sample reads and writes). Published reads/writes,
   `schema:replace` / `archive` / `restore`, files, members, notifications,
   Sources, and Streams are blocked with 403 (`local_dev_key_route_forbidden`).
 - **Do not set `TIER0_RUNTIME`**: it is platform-only. Leaving it unset lets
@@ -770,9 +769,10 @@ transaction; the platform shows which App created a table, but that confers
 nothing. A read declaration never creates or changes a table. Every table has a
 published face and a draft face: Preview (the App's preview key) works on the
 draft face, the published App on the published face, and the App key decides
-which, so the App never hard-codes an ID. Preview never writes published data;
-a read link may let Preview read it when the user turns on "preview reads
-published data". Widening a table other Apps also link read/write waits for the
+which, so the App never hard-codes an ID. Preview, the Builder Agent and draft
+Streams never read or write published data under any grant; every alias,
+including read links, resolves to its draft face in Preview. Widening a table
+other Apps also link read/write waits for the
 user's confirmation. Before linking an existing table or changing a link, follow
 the incremental Builder grant workflow in `AGENTS.md`. A link or its removal
 applies from the next request. The diagram assumes

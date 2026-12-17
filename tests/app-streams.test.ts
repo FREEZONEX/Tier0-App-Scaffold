@@ -222,6 +222,13 @@ export const collections = [orders, lines, devices] as const;
     assert.equal(fromContext.status, 0, fromContext.stderr);
     assert.match(JSON.parse(fromContext.stdout).script.code, /collectionId:'100000000000000011'.*collectionId:'100000000000000012'/);
 
+    const publishedFace = run(root, "streams-render.mjs", "orders", "--collections", JSON.stringify({ code: 200, data: { appId: "a", collections: [
+      { alias: "orders", collectionId: "100000000000000011", face: "draft" },
+      { alias: "Lines", collectionId: "100000000000000002", face: "published", permissionLevel: "read" },
+    ], unavailable: [] } }));
+    assert.equal(publishedFace.status, 1, publishedFace.stdout);
+    assert.match(publishedFace.stderr, /PREVIEW_PUBLISHED_READ_DENIED/);
+
     const missing = run(root, "streams-render.mjs", "orders", "--collections", '{"orders":"100000000000000001"}');
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /STREAM_COLLECTION_ALIAS_UNKNOWN/);

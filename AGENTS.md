@@ -222,10 +222,11 @@ it before data work. Rules that always hold:
   A readwrite alias whose name already exists in that folder fails with
   `NAME_IN_USE`: pick another name or ask the user to link the existing table;
   never guess a binding.
-- Preview never writes published data, under any grant
-  (`PREVIEW_PUBLISHED_WRITE_DENIED`). Only for a read link the user may turn
-  on "preview reads published data"; Preview then reads the published face,
-  still read-only.
+- Preview, the tier0 MCP and draft Streams never read or write published data,
+  under any grant (`PREVIEW_PUBLISHED_READ_DENIED` /
+  `PREVIEW_PUBLISHED_WRITE_DENIED`). Every alias, including a read link,
+  resolves to its draft face in Preview; verify published reads and writes
+  after publishing.
 - A table only this App links read/write is exclusive: ensure widens it
   automatically. A table other Apps also link read/write is shared: a
   widening comes back as `needsConfirmation`, and Preview fails calls on that
@@ -568,8 +569,7 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
   automatically into `process.env` (preserving host env vars and ignoring
   `TIER0_RUNTIME`). That key accesses this App's **draft data** only
   (`dataAppContext`, `ensure`, discovery/catalog, and draft record/sample
-  reads/writes, plus read-only published reads when a `read` link enables
-  `previewReadsPublished`); published writes, `schema:replace`/`archive`/
+  reads/writes); published reads/writes, `schema:replace`/`archive`/
   `restore`, files, members, notifications, Sources, and Streams are blocked
   with 403. Never set
   `TIER0_RUNTIME` locally (platform-only; leaving it unset makes `appTopic()`
@@ -715,8 +715,7 @@ records) is declared in code, not created by hand:
   is not deployed in this environment yet (or Preview was not restarted).
 - You deploy only the draft Stream, through the tier0 MCP: ensure the tables
   with `npm run data:schema` output, read this App's `dataAppContext`
-  (it returns each table's draft face, or the published face of a read link
-  with "preview reads published data"), render with
+  (it returns each table's draft face, including read links), render with
   `npm run streams:render -- <name> --collections <dataAppContext response>`
   (an `{alias: id}` map or the ensure response work too), create or update
   the Stream with the rendered `program`, deploy it, grant its entries to

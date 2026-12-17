@@ -25,7 +25,6 @@
           "logicalId": "400000000000000001",
           "face": "draft",
           "permissionLevel": "readwrite",
-          "previewReadsPublished": false,
           "publishState": "unpublished",
           "permissions": [
             "record:read",
@@ -35,11 +34,10 @@
         },
         {
           "alias": "devices",
-          "collectionId": "400000000000000002",
+          "collectionId": "400000000000000012",
           "logicalId": "400000000000000002",
-          "face": "published",
+          "face": "draft",
           "permissionLevel": "read",
-          "previewReadsPublished": true,
           "publishState": "active",
           "permissions": [
             "record:read",
@@ -55,10 +53,10 @@
   "rendered": {
     "name": "context",
     "script": {
-      "code": "const a = api.uns.use({collectionId:'400000000000000011',access:'write'}); const d = api.uns.use({collectionId:'400000000000000002',access:'read'});",
+      "code": "const a = api.uns.use({collectionId:'400000000000000011',access:'write'}); const d = api.uns.use({collectionId:'400000000000000012',access:'read'});",
       "timeoutMs": 1000
     }
   },
-  "renderedCanonical": "{\"name\":\"context\",\"script\":{\"code\":\"const a = api.uns.use({collectionId:'400000000000000011',access:'write'}); const d = api.uns.use({collectionId:'400000000000000002',access:'read'});\",\"timeoutMs\":1000}}",
-  "renderedDigest": "d1d6a8089f9764a91037e3452ac3fb3336ba770fa7e2c59079b0785ea986b7ff"
+  "renderedCanonical": "{\"name\":\"context\",\"script\":{\"code\":\"const a = api.uns.use({collectionId:'400000000000000011',access:'write'}); const d = api.uns.use({collectionId:'400000000000000012',access:'read'});\",\"timeoutMs\":1000}}",
+  "renderedDigest": "5238c0eb7bc6fd5858f376550800b07055171e3e1148aee2fd7c9ec3cf1e460b"
 }
