@@ -146,9 +146,10 @@ Do not explain roles in page content.
   name or a description, change it in `roles.json` back to the platform value
   (see `list_business_roles`) so the next sync does not propose it again. The
   `role_key` never changes. If the Builder cancels the plan, nothing is
-  written; do not sync the same roles again unless the user asks for a
-  different change. An app with a pending role plan cannot be published,
-  whether it was created in the conversation, imported or forked.
+  written; do not sync the same roles again on your own. If the user
+  explicitly asks again later, sync them as usual for a new confirmation,
+  even if it is the same plan. An app with a pending role plan cannot be
+  published, whether it was created in the conversation, imported or forked.
 - **On import / template fork**, the platform reads root `roles.json` (the
   upload reports `contents.roles: true`) and shows the plan in an extra
   **Confirm roles** wizard step, or in the Use template dialog. Confirming
