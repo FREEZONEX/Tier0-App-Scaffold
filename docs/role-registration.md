@@ -90,13 +90,19 @@ the same as in `artifact.toml`.
   for no description; once any `supportedLocales` language has one, every
   `supportedLocales` language needs one. For a role that already exists in
   the workspace, send each language's complete description (start from the
-  platform's current one, see `list_business_roles`); the platform compares it
-  line by line with the shared description: the same lines are no change,
-  keeping every current line and adding lines appends only the new lines, and
-  changing or removing a current line replaces that language's description (a
-  revision, for example a corrected translation). Every change waits for the
-  Builder's confirmation and then applies to every app using the role, so only
-  change or remove current lines when the user asked to revise the description.
+  platform's current one, see `list_business_roles`; a historical role with an
+  empty `default_locale` keeps its original text in `description_original`,
+  which is its current en-US description, so build en-US from it instead of
+  treating it as empty); the platform compares it line by line with the
+  shared description: the same lines are no change, keeping every current
+  line and adding lines appends only the new lines, and changing or removing
+  a current line replaces that language's description (a revision, for
+  example a corrected translation). Every change waits for the Builder's
+  confirmation; per role the Builder can take the change or keep the current
+  description (a change you proposed in the conversation is selected by
+  default, an imported or forked package's is not), and a taken change
+  applies to every app using the role. Only change or remove current lines
+  when the user asked to revise the description.
 - There is no single-language `name` / `description` and no `display_name` or
   `label`; the contract tests reject a role without `role_name_i18n`.
 - The template ships with `roles.json` as `{ "roles": [] }`. Keep it empty until
@@ -134,8 +140,11 @@ Do not explain roles in page content.
   plan card lists each text change per language (fill, rename, append or
   replace) with every app it affects. A rename can be proposed for a reused,
   bound or shared role alike; for each one the Builder chooses on the plan
-  card to rename it or keep its current name. Description changes (fill,
-  append or replace) apply when the Builder confirms the plan. Its
+  card to rename it or keep its current name. Missing description languages
+  (fill) are written on confirmation; for an append or replace the Builder
+  chooses to take it or keep the current description. If the Builder kept a
+  name or a description, change it in `roles.json` back to the platform value
+  (see `list_business_roles`) so the next sync does not propose it again. The
   `role_key` never changes. If the Builder cancels the plan, nothing is
   written; do not sync the same roles again unless the user asks for a
   different change. An app with a pending role plan cannot be published,
@@ -144,7 +153,9 @@ Do not explain roles in page content.
   upload reports `contents.roles: true`) and shows the plan in an extra
   **Confirm roles** wizard step, or in the Use template dialog. Confirming
   creates or reuses each `role_key` and binds it to the new app in one
-  transaction.
+  transaction. A reused role keeps its workspace description unless the
+  Builder takes the package's description change; missing languages are
+  filled in.
 - **Via `sync_business_roles`**, always copy `artifact.toml` `[i18n]`
   unchanged into `app_language`
   (`{"supportedLocales": [...], "defaultLocale": "..."}`); omit it only when
