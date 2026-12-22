@@ -182,27 +182,41 @@ test("the App name comes from the platform's meta.json, then APP_NAME", () => {
   assert.equal(renderToString(createElement(LocaleProvider, null, createElement(Brand))), `<strong>${APP_NAME}</strong>`);
 });
 
-test("reads the App name from meta.json, ignoring what is not a name", () => {
+test("reads the App name from meta.json and fails on a malformed file", () => {
   assert.deepEqual(
     parsePlatformAppName(
       JSON.stringify({
         name: " 巡检台 ",
-        name_i18n: { "zh-CN": "巡检台", "en-US": " Inspection Desk ", "ja-JP": " ", "ko-KR": 3 },
+        name_i18n: { "zh-CN": "巡检台", "en-US": " Inspection Desk ", "ja-JP": " " },
         appLanguage: { supportedLocales: ["zh-CN", "en-US"], defaultLocale: "zh-CN" },
       }),
     ),
     { name: "巡检台", nameI18n: { "zh-CN": "巡检台", "en-US": "Inspection Desk" } },
+    "blank names count as missing",
   );
-  const none = { name: "", nameI18n: {} };
   assert.deepEqual(parsePlatformAppName(JSON.stringify({ name: "Old Name" })), { name: "Old Name", nameI18n: {} }, "undeclared App");
-  for (const source of ["", "{", "[]", "null", JSON.stringify({ name: 1, name_i18n: ["x"] })]) {
-    assert.deepEqual(parsePlatformAppName(source), none, source);
+  assert.deepEqual(parsePlatformAppName("{}"), { name: "", nameI18n: {} }, "no names");
+  for (const [source, message] of [
+    ["", /meta\.json is not valid JSON/],
+    ["{", /meta\.json is not valid JSON/],
+    ["[]", /meta\.json must be a JSON object/],
+    ["null", /meta\.json must be a JSON object/],
+    [JSON.stringify({ name: 1 }), /meta\.json: name must be a string \(got 1\)/],
+    [JSON.stringify({ name_i18n: ["x"] }), /meta\.json: name_i18n must be an object/],
+    [JSON.stringify({ name_i18n: "x" }), /meta\.json: name_i18n must be an object/],
+    [JSON.stringify({ name_i18n: { "en-US": "A", "ko-KR": 3 } }), /meta\.json: name_i18n\.ko-KR must be a string \(got 3\)/],
+    [JSON.stringify({ name_i18n: { "en-US": null } }), /meta\.json: name_i18n\.en-US must be a string \(got null\)/],
+  ] as const) {
+    assert.throws(() => parsePlatformAppName(source), message, source);
   }
   const dir = mkdtempSync(join(tmpdir(), "app-name-"));
+  const file = join(dir, "meta.json");
   try {
-    assert.deepEqual(readPlatformAppName(join(dir, "meta.json")), none, "no meta.json");
-    writeFileSync(join(dir, "meta.json"), JSON.stringify({ name: "A", name_i18n: { "en-US": "A" } }));
-    assert.deepEqual(readPlatformAppName(join(dir, "meta.json")), { name: "A", nameI18n: { "en-US": "A" } });
+    assert.deepEqual(readPlatformAppName(file), { name: "", nameI18n: {} }, "no meta.json: no name");
+    writeFileSync(file, JSON.stringify({ name: "A", name_i18n: { "en-US": "A" } }));
+    assert.deepEqual(readPlatformAppName(file), { name: "A", nameI18n: { "en-US": "A" } });
+    writeFileSync(file, "{ broken");
+    assert.throws(() => readPlatformAppName(file), (error: Error) => error.message.startsWith(`${file} is not valid JSON`));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

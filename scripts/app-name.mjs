@@ -29,40 +29,55 @@ export const META_JSON = fileURLToPath(new URL("../meta.json", import.meta.url))
 
 const NO_NAME = Object.freeze({ name: "", nameI18n: Object.freeze({}) });
 
-function text(value) {
-  return typeof value === "string" ? value.trim() : "";
+function isObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 /**
  * `{ name, nameI18n }` from a meta.json source: the trimmed default-language
- * name and the non-empty names by locale tag. Anything that is not a JSON
- * object, and any value that is not a string, counts as no name.
+ * name and the non-blank names by locale tag. `name` and `name_i18n` may be
+ * absent (an App without names, an undeclared App). Throws when the file the
+ * platform wrote is not what it promises: not JSON, not an object, `name` not
+ * a string, `name_i18n` not an object of strings.
  */
-export function parsePlatformAppName(source) {
+export function parsePlatformAppName(source, where = "meta.json") {
   let meta;
   try {
     meta = JSON.parse(source);
-  } catch {
-    return NO_NAME;
+  } catch (error) {
+    throw new Error(`${where} is not valid JSON: ${error.message}`);
   }
-  if (!meta || typeof meta !== "object" || Array.isArray(meta)) return NO_NAME;
-  const names = meta.name_i18n && typeof meta.name_i18n === "object" && !Array.isArray(meta.name_i18n) ? meta.name_i18n : {};
+  if (!isObject(meta)) throw new Error(`${where} must be a JSON object (got ${JSON.stringify(meta)})`);
+  if (meta.name !== undefined && typeof meta.name !== "string") {
+    throw new Error(`${where}: name must be a string (got ${JSON.stringify(meta.name)})`);
+  }
+  if (meta.name_i18n !== undefined && !isObject(meta.name_i18n)) {
+    throw new Error(`${where}: name_i18n must be an object of names by locale (got ${JSON.stringify(meta.name_i18n)})`);
+  }
   const nameI18n = {};
-  for (const [locale, value] of Object.entries(names)) {
-    if (text(value)) nameI18n[locale] = text(value);
+  for (const [locale, value] of Object.entries(meta.name_i18n ?? {})) {
+    if (typeof value !== "string") {
+      throw new Error(`${where}: name_i18n.${locale} must be a string (got ${JSON.stringify(value)})`);
+    }
+    if (value.trim()) nameI18n[locale] = value.trim();
   }
-  return { name: text(meta.name), nameI18n };
+  return { name: (meta.name ?? "").trim(), nameI18n };
 }
 
-/** The platform's App name from a meta.json file; no name when the file is absent. */
+/**
+ * The platform's App name from a meta.json file. No file is the normal case
+ * outside a package (Builder Preview, local runs): no name. A file that is
+ * there but wrong fails the build (`parsePlatformAppName`).
+ */
 export function readPlatformAppName(path = META_JSON) {
   let source;
   try {
     source = readFileSync(path, "utf8");
-  } catch {
-    return NO_NAME;
+  } catch (error) {
+    if (error?.code === "ENOENT") return NO_NAME;
+    throw error;
   }
-  return parsePlatformAppName(source);
+  return parsePlatformAppName(source, path);
 }
 
 const MODULE_ID = "#app-name";
