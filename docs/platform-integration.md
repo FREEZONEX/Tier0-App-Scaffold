@@ -266,20 +266,33 @@ DataKeys remain data-only.
 
 | Input | Reminder scope |
 |---|---|
-| Omitted or `undefined` | Web & Desktop plus Mobile (`['web', 'mobile']`) |
+| Omitted or `undefined` | Web & Desktop plus Mobile (`['web', 'mobile']`); never adds `feishu` |
 | `[]` | Inbox only |
 | `['web']` | Web & Desktop |
 | `['mobile']` | Mobile |
+| `['feishu']` or combined (e.g. `['web', 'mobile', 'feishu']`) | Domestic CN site published live apps on paid plans (Base / Growth / Scale) with explicit `feishu` card fields |
 
 Explicit arrays are deduplicated without adding channels. There is no `desktop`
-value; any value other than `web` / `mobile` throws a `TypeError` before the
-request. The raw backend endpoint does not share the SDK's default expansion.
-Do not infer a narrower channel from the application's page layout. Reminder
-eligibility does not establish actual delivery.
+value; any value outside `web` / `mobile` / `feishu` / `dingtalk` / `wecom`
+throws a `TypeError` before the request (`dingtalk` and `wecom` are reserved
+and currently unavailable; overseas sites reject office channels). The raw
+backend endpoint does not share the SDK's default expansion. Do not infer a
+narrower channel from the application's page layout. Reminder eligibility does
+not establish actual delivery.
 
-Use `mode: 'test'` in development/Preview and `mode: 'live'` for published runs.
-Do not add or detect a `[Test]` title prefix; test/live is represented by message
-mode. Identify the App with `sender: { type: 'app', id: resolveAppId() }`.
+When `channels` includes `feishu`, pass a `feishu` card object with a safe
+plain-text `summary` (1–200 chars, no HTML, external URLs, or sensitive PII/secrets;
+never copy raw inbox `content` as a fallback) and a relative in-app `recordPath`
+starting with `/` (1–300 chars, no `//`, `..`, `\`, external schemes, or sensitive
+query/fragment parameters), plus optional `title` (≤50 chars) and `buttonText`
+(≤20 chars). The platform renders the standardized Tier0 Feishu card, enforces
+workspace association, member opt-in, plan eligibility, and live App access, and
+deep-links back to `recordPath` inside this app without marking inbox messages
+read; Preview and Trial workspaces never push Feishu business cards.
+
+Use `type: 'inbox'` and identify the App with `sender: { type: 'app', id: resolveAppId() }`.
+Do not pass `mode` or add/detect a `[Test]` title prefix; the platform derives
+`test`/`live` from the injected App credential.
 
 ### MQTT broker addresses
 
