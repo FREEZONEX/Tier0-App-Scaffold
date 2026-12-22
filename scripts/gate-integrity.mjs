@@ -28,6 +28,7 @@ const LOCKED_FILES = [
   "src/lib/interaction-contracts.test.mjs",
   "src/lib/table-contracts.test.mjs",
   "src/lib/copy-contracts.test.mjs",
+  "src/lib/locale-contracts.test.mjs",
   "src/lib/data-contracts.test.mjs",
   "scripts/collection-directory-contract.mjs",
   "src/lib/route-smoke-contracts.test.mjs",
@@ -47,6 +48,9 @@ const LOCKED_FILES = [
   "scripts/gate-integrity.mjs",
   "scripts/scaffold-version.mjs",
   "scripts/legacy-db-gate.mjs",
+  // App languages: artifact.toml [i18n] reader the copy and role gates check against.
+  "scripts/app-language.mjs",
+  "scripts/app-language-node.mjs",
   // The App's wiring of the data layer (@tier0/sdk-v2/data) is a platform contract, not app code.
   "src/lib/data/index.ts",
   "src/lib/data/query.ts",

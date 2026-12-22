@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
 const copy = defineCopy({
-  en: {
+  "en-US": {
     group: "Map zoom",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",

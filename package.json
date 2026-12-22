@@ -4,11 +4,17 @@
   "private": true,
   "type": "module",
   "tier0Scaffold": {
-    "version": 67,
-    "ref": "e57156d"
+    "version": 69,
+    "ref": "3435edb"
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "imports": {
+    "#app-language": {
+      "types": "./src/lib/app-language.d.ts",
+      "node": "./scripts/app-language-node.mjs"
+    }
   },
   "scripts": {
     "dev": "vite dev --host 0.0.0.0 --port 5173",

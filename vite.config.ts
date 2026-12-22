@@ -5,6 +5,7 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { LOCAL_APP_ID } from "./src/lib/app-id";
 import { sourceLocations } from "./scripts/source-locations.mjs";
+import { appLanguage } from "./scripts/app-language.mjs";
 
 /**
  * Loads `.env` / `.env.local` into `process.env` for pure local `vite dev` runs
@@ -173,6 +174,8 @@ export default defineConfig(({ mode, command }) => {
       // picking. Must stay before tanstackStart() so lines match the file.
       sourceLocations(),
       devFrontDoor(hostInSession),
+      // `#app-language`: the [i18n] languages of artifact.toml, inlined at build time.
+      appLanguage(),
       tailwindcss(),
       tanstackStart({
         srcDirectory: "src",

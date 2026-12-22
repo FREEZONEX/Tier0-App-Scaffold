@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { defineCopy } from "@/lib/app-chrome";
 import { useCopy } from "@/lib/locale";
 
-const overlayCopy = defineCopy({ en: { close: "Close" }, "zh-CN": { close: "关闭" } });
+const overlayCopy = defineCopy({ "en-US": { close: "Close" }, "zh-CN": { close: "关闭" } });
 
 export type { OverlaySize } from "./overlay-lifecycle";
 

@@ -195,8 +195,8 @@ function Workspace({
   // groups bring independent workspaces together, even at three destinations.
   const lightweight = showcase || bilingual || app.name === "SceneEnergyNetwork";
   return (
-    <LocaleContext.Provider value={en ? "en" : "zh-CN"}>
-      <div data-scene-shell="" lang={en ? "en" : "zh-CN"}>
+    <LocaleContext.Provider value={en ? "en-US" : "zh-CN"}>
+      <div data-scene-shell="" lang={en ? "en-US" : "zh-CN"}>
         <Shell
           navigation={lightweight ? "auto" : "sidebar"}
           modules={modules}

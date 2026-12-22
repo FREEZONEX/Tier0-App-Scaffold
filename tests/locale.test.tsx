@@ -8,11 +8,20 @@ import {
   APP_DEFAULT_LOCALE,
   APP_SUPPORTED_LOCALES,
   UI_COPY,
+  copyTableProblems,
   defineCopy,
+  matchLocale,
   resolveAppLocale,
   translate,
 } from "../src/lib/app-chrome";
 import { LocaleProvider, UiText, useCopy, useLocale } from "../src/lib/locale";
+import { pickRoleText } from "../src/lib/role-metadata";
+import { parseAppLanguage, readAppLanguage } from "../scripts/app-language.mjs";
+
+/** A copy table with one `title` per declared locale, whatever the App declares. */
+function titleCopy() {
+  return defineCopy(Object.fromEntries(APP_SUPPORTED_LOCALES.map((locale) => [locale, { title: `title in ${locale}` }])));
+}
 
 // The platform page runtime, as the front door installs it (2.2.0 has
 // getPlatformLanguage); tests set what the host page has sent.
@@ -34,32 +43,86 @@ function runtimeWithLanguage(language: string | undefined) {
   });
 }
 
-test("maps platform language tags to supported App locales, else the default", () => {
-  assert.deepEqual([...APP_SUPPORTED_LOCALES], ["en", "zh-CN"]);
-  // The default is the product language an App sets; any supported locale is valid.
+test("the App languages come from artifact.toml [i18n]", () => {
+  const declared = readAppLanguage();
+  assert.deepEqual([...APP_SUPPORTED_LOCALES], declared.supportedLocales);
+  assert.equal(APP_DEFAULT_LOCALE, declared.defaultLocale);
   assert.ok(APP_SUPPORTED_LOCALES.includes(APP_DEFAULT_LOCALE), "the default locale is a supported one");
-  assert.equal(resolveAppLocale("zh-cn"), "zh-CN");
-  assert.equal(resolveAppLocale("ZH-CN"), "zh-CN");
-  assert.equal(resolveAppLocale("zh-tw"), "zh-CN", "same primary language");
-  assert.equal(resolveAppLocale("en"), "en");
-  assert.equal(resolveAppLocale("en-gb"), "en");
-  for (const unsupported of ["ja", "ko", "th", "ru"]) assert.equal(resolveAppLocale(unsupported), APP_DEFAULT_LOCALE, unsupported);
   assert.equal(resolveAppLocale(undefined), APP_DEFAULT_LOCALE, "top-level page, older runtime or host, not sent yet");
+  for (const locale of APP_SUPPORTED_LOCALES) assert.equal(resolveAppLocale(locale.toLowerCase()), locale);
+});
+
+test("reads and validates the [i18n] table", () => {
+  const toml = (body: string) => `[deployment]\ndeploymentTarget = "autoscale"\n\n[i18n]\n${body}\n\n[[services]]\nname = "web"\n`;
+  assert.deepEqual(parseAppLanguage(toml('supportedLocales = ["en-US", "zh-CN"] # comment\ndefaultLocale = "zh-CN"')), {
+    supportedLocales: ["en-US", "zh-CN"],
+    defaultLocale: "zh-CN",
+  });
+  assert.deepEqual(parseAppLanguage(toml('supportedLocales = [\n  "ja-JP",\n  "en-US",\n]\ndefaultLocale = "ja-JP"')).supportedLocales, ["ja-JP", "en-US"]);
+  for (const [body, message] of [
+    ['defaultLocale = "en-US"', /supportedLocales is missing/],
+    ['supportedLocales = ["en-US"]', /defaultLocale is missing/],
+    ['supportedLocales = []\ndefaultLocale = "en-US"', /at least one locale/],
+    ['supportedLocales = ["en", "zh-CN"]\ndefaultLocale = "zh-CN"', /"en" is not a locale tag/],
+    ['supportedLocales = ["en-US", "zh-cn"]\ndefaultLocale = "en-US"', /"zh-cn" is not a locale tag/],
+    ['supportedLocales = ["en-US", "en-US"]\ndefaultLocale = "en-US"', /lists en-US twice/],
+    ['supportedLocales = ["en-US"]\ndefaultLocale = "zh-CN"', /defaultLocale zh-CN is not in supportedLocales/],
+    ['supportedLocales = ["en-US"]\ndefaultLocale = "en-US"\nfollowPlatformLanguage = false', /unknown keys: followPlatformLanguage/],
+  ] as const) {
+    assert.throws(() => parseAppLanguage(toml(body)), message, body);
+  }
+  assert.throws(() => parseAppLanguage('[deployment]\ndeploymentTarget = "autoscale"\n'), /no \[i18n\] table/);
+});
+
+test("maps platform language tags to supported App locales, else the default", () => {
+  const supported = ["en-US", "zh-CN"];
+  const match = (language: string | undefined) => matchLocale(language, supported, "en-US");
+  assert.equal(match("zh-cn"), "zh-CN");
+  assert.equal(match("ZH-CN"), "zh-CN");
+  assert.equal(match("zh-tw"), "zh-CN", "same primary language");
+  assert.equal(match("en"), "en-US", "a bare language picks its regional locale");
+  assert.equal(match("en-gb"), "en-US");
+  for (const unsupported of ["ja", "ko", "th", "ru"]) assert.equal(match(unsupported), "en-US", unsupported);
+  assert.equal(match(undefined), "en-US");
+  assert.equal(matchLocale("en-US", ["zh-CN"], "zh-CN"), "zh-CN", "an App declaring one language always shows it");
 });
 
 test("translate fills placeholders and leaves unknown ones visible", () => {
-  const copy = defineCopy({
-    en: { min: "At least {count} characters", plain: "Name" },
+  const copy = {
+    "en-US": { min: "At least {count} characters", plain: "Name" },
     "zh-CN": { min: "至少 {count} 个字符", plain: "名称" },
-  });
-  assert.equal(translate(copy, "en", "min", { count: 3 }), "At least 3 characters");
+  };
+  assert.equal(translate(copy, "en-US", "min", { count: 3 }), "At least 3 characters");
   assert.equal(translate(copy, "zh-CN", "min", { count: 3 }), "至少 3 个字符");
   assert.equal(translate(copy, "zh-CN", "min"), "至少 {count} 个字符");
-  assert.equal(translate(copy, "en", "plain", { count: 3 }), "Name");
+  assert.equal(translate(copy, "en-US", "plain", { count: 3 }), "Name");
+});
+
+test("defineCopy requires a column for every declared locale with the same keys", () => {
+  const locales = ["en-US", "zh-CN"];
+  assert.deepEqual(copyTableProblems({ "en-US": { a: "A" }, "zh-CN": { a: "甲" }, "ja-JP": { a: "ア" } }, locales), [], "an undeclared extra column is allowed");
+  assert.deepEqual(copyTableProblems({ "en-US": { a: "A" } }, locales), [
+    "no column for zh-CN (declared in artifact.toml [i18n] supportedLocales)",
+  ]);
+  assert.deepEqual(copyTableProblems({ "en-US": { a: "A", b: "B" }, "zh-CN": { a: "甲" } }, locales), ["zh-CN is missing b"]);
+  assert.doesNotThrow(() => titleCopy());
+  assert.throws(() => defineCopy({ "xx-XX": { title: "x" } }), /defineCopy \(keys title…\): no column for/);
+});
+
+test("role names and descriptions follow the current locale, then the role default", () => {
+  const names = { "zh-CN": "质检员", "en-US": "Quality Inspector", "ja-JP": " " };
+  assert.equal(pickRoleText(names, "en-US", "zh-CN"), "Quality Inspector", "current locale");
+  assert.equal(pickRoleText(names, "ja-JP", "zh-CN"), "质检员", "blank counts as missing: the role default");
+  assert.equal(pickRoleText(names, "th-TH", "fr-FR"), "Quality Inspector", "no default text: en-US");
+  assert.equal(pickRoleText({ "zh-CN": "质检员", "de-DE": "Prüfer" }, "th-TH", "fr-FR"), "Prüfer", "else the first by locale tag");
+  assert.equal(pickRoleText(names, "th-TH", ""), "Quality Inspector", "historical role without default_locale: en-US");
+  assert.equal(pickRoleText({ "zh-CN": "质检员", "de-DE": "Prüfer", "": "x" }, "th-TH", ""), "Prüfer", "then the first by locale tag");
+  assert.equal(pickRoleText({}, "en-US", "zh-CN"), "");
+  assert.equal(pickRoleText(undefined, "en-US", "zh-CN"), "", "no description");
 });
 
 test("every UI label exists in every supported locale", () => {
-  const keys = Object.keys(UI_COPY.en).sort();
+  const keys = Object.keys(UI_COPY[APP_DEFAULT_LOCALE]).sort();
   for (const locale of APP_SUPPORTED_LOCALES) {
     assert.deepEqual(Object.keys(UI_COPY[locale]).sort(), keys, locale);
     for (const key of keys) assert.ok((UI_COPY[locale] as Record<string, string>)[key], `${locale}.${key}`);
@@ -67,7 +130,7 @@ test("every UI label exists in every supported locale", () => {
 });
 
 test("the server and the first client render use the default locale, whatever the platform sent", () => {
-  const copy = defineCopy({ en: { title: "Work orders" }, "zh-CN": { title: "工单" } });
+  const copy = titleCopy();
   function Page() {
     const t = useCopy(copy);
     return createElement("p", { "data-locale": useLocale() }, t("title"), " ", createElement(UiText, { id: "save" }));

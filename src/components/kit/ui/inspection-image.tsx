@@ -10,7 +10,7 @@ import { isSafeFileUrl, type FileValue } from "./file-utils";
 import { ImagePreview } from "./preview";
 
 const copy = defineCopy({
-  en: {
+  "en-US": {
     inspect: "Magnify {name}",
     open: "Open {name}",
     unavailable: "Image unavailable",

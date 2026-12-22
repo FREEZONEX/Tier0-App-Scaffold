@@ -8,7 +8,7 @@ import { type FileValue, isSafeFileUrl } from "./file-utils";
 import { InspectionImage } from "./inspection-image";
 
 const copy = defineCopy({
-  en: {
+  "en-US": {
     illustration: "Illustration",
     photo: "Equipment photo",
     snapshot: "Camera snapshot",

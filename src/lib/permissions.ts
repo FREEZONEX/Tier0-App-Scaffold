@@ -9,7 +9,8 @@
  *
  * 1. Define ACTIONS with all permissioned operations.
  * 2. Create PERMISSION_MATRIX mapping each role to its allowed actions.
- * 3. Mirror every matrix role in `role-metadata.ts` and `roles.json` — every
+ * 3. Mirror every matrix role in `role-metadata.ts` (entry route) and
+ *    `roles.json` (names and descriptions in every App language) — every
  *    role, no exceptions; the platform can only assign registered roles.
  * 4. Use can(user.roles, action) everywhere to check permissions.
  *
@@ -17,7 +18,7 @@
  * nothing is granted implicitly.
  */
 
-import { ROLE_METADATA, getRoleMetadata } from "./role-metadata";
+import { getRoleDefaultRoute } from "./role-metadata";
 
 export const ACTIONS = [
   "manage_system",
@@ -29,12 +30,8 @@ export type RoleInput = string | readonly string[] | null | undefined;
 export const PERMISSION_MATRIX: Record<string, Action[]> = {
 };
 
-export const ROLE_LABELS: Record<string, string> = Object.fromEntries(
-  Object.keys(ROLE_METADATA).map((key) => [key, getRoleMetadata(key).label]),
-);
-
 export function getDefaultRouteForRole(role: string): string {
-  return getRoleMetadata(role).defaultRoute;
+  return getRoleDefaultRoute(role);
 }
 
 export function toRoleList(roles: RoleInput): string[] {

@@ -319,9 +319,11 @@ preserving the selected route, expanded groups and unsaved page input.
 
 ## Product copy and language
 
-The App shows its UI in the platform's language when the platform embeds it
-(Builder preview, Launchpad, template preview), and in `APP_DEFAULT_LOCALE`
-everywhere else. The page runtime sends the platform language; the App only
+The App's languages are `[i18n]` in `artifact.toml` (`supportedLocales`,
+`defaultLocale`, tags such as `en-US` and `zh-CN`), read at build time as
+`APP_SUPPORTED_LOCALES` and `APP_DEFAULT_LOCALE`. The App shows its UI in the
+platform's language when the platform embeds it (Builder preview, Launchpad,
+template preview), and in `APP_DEFAULT_LOCALE` everywhere else. The page runtime sends the platform language; the App only
 maps it (`resolveAppLocale`: same tag ignoring case, else the same primary
 language such as `zh-tw` → `zh-CN`, else the default).
 
@@ -329,20 +331,20 @@ Write each page's copy as one table next to the page and read it while
 rendering:
 
 ```tsx
-import { defineCopy, type CopyMessage } from "@/lib/app-chrome";
+import { defineCopy, type CopyKey, type CopyMessage } from "@/lib/app-chrome";
 import { useCopy, useLocale } from "@/lib/locale";
 
 const copy = defineCopy({
-  en: { title: "Work orders", name: "Name", nameMin: "At least {count} characters", create: "Create" },
+  "en-US": { title: "Work orders", name: "Name", nameMin: "At least {count} characters", create: "Create" },
   "zh-CN": { title: "工单", name: "名称", nameMin: "至少 {count} 个字符", create: "创建" },
 });
-type CopyKey = keyof (typeof copy)["en"];
+type Key = CopyKey<typeof copy>;
 
 function NewOrder() {
   const t = useCopy(copy);
   const locale = useLocale();
   const [name, setName] = useState("");
-  const [error, setError] = useState<CopyMessage<CopyKey> | null>(null);
+  const [error, setError] = useState<CopyMessage<Key> | null>(null);
   const submit = () => {
     if (name.trim().length < 2) return setError({ key: "nameMin", params: { count: 2 } });
     // …
@@ -360,9 +362,13 @@ function NewOrder() {
 }
 ```
 
-- `defineCopy` makes TypeScript report a key missing from any locale. Adding a
-  language: add it to `APP_SUPPORTED_LOCALES`, then fill its column in
-  `UI_COPY` and in every `defineCopy` table the type check lists.
+- A table has one column per `supportedLocales` language, each with the same
+  keys. `defineCopy` throws when a column or a key is missing, and the build's
+  contract tests list every incomplete table before deploy. A column for an
+  undeclared language is allowed and unused. Adding a language: add it to
+  `supportedLocales` in `artifact.toml`, then fill its column in `UI_COPY`, in
+  every `defineCopy` table the tests list, and in `role_name_i18n` (and any
+  `role_description_i18n`) of every role in `roles.json`.
 - Shared primitives (`FormDialog`, `ConfirmDialog`, `AsyncView`, layouts) already
   localize their default labels; pass your own label from `t(...)` when the
   action needs a specific verb.
