@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { appLanguage } from "../scripts/app-language.mjs";
+import { appName } from "../scripts/app-name.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const src = fileURLToPath(new URL("../src", import.meta.url));
@@ -12,7 +13,7 @@ export default defineConfig({
   root,
   // Serve the app's public assets (app-icon.png, logos) so Shell samples match the app.
   publicDir: fileURLToPath(new URL("../public", import.meta.url)),
-  plugins: [appLanguage(), react(), tailwind(), {
+  plugins: [appLanguage(), appName(), react(), tailwind(), {
     name: "local-review-baseline",
     closeBundle() {
       const baseline = fileURLToPath(new URL("../.output/review-baseline/", import.meta.url));

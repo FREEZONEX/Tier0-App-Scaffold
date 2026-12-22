@@ -27,13 +27,13 @@ const TEMPLATE_SERVICE_FILES = [];
 const TEMPLATE_STATE_FINGERPRINTS = {
   "roles.json": "b2d07f68818cfc353b2f98543a018fa6ef6157026f910ad359eb7370a4b25172",
   "src/components/Shell.tsx":
-    "4b909337d9337c192e3481f695989a937dd09fe69ac631e5225e851c313a2b1e",
+    "e5145d518649c8acbdc709b08cb613c788438ee57471c4dc894c721eca8bd80a",
   "src/components/shell-modules.ts":
     "9508c037b6cf6a3a71520e413688156f26ed6b64e64bd493a4b476512aeebd86",
   "src/data/collections.ts":
     "a964affb455a233dd5458ea517181bfc78571900e347e271627e381f325304b5",
   "src/lib/app-chrome.ts":
-    "4c7b31fee788b70d1a39982b3b2bf56035c1360e75d7f65b3a161c4dbde2ef2f",
+    "ed0d58c4bf04ceae7a7c15e3c23c998ab88992719671383d15da9194377b2097",
   "src/lib/permissions.ts":
     "b1b75b12af0f5db4b2c28c51bca4a9503d4a1222e4b86ab9acce6477d4f2757c",
   "src/lib/role-metadata.ts":

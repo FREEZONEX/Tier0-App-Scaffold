@@ -595,8 +595,16 @@ unexpected empty list using the installed SDK, preview runtime and role bindings
 
 ## App Identity and Product Copy
 
-Set `APP_NAME` once in `src/lib/app-chrome.ts`; update used layout shells and
-platform App Info in the same closeout.
+The App name is kept on the platform, one name per `supportedLocales`
+language. Set and rename it with `update_app_info({ name_i18n: { "en-US":
+"…", "zh-CN": "…" } })`, a name for every supported locale (descriptions the
+same way with `description_i18n`). When the App is published or exported the
+platform writes those names into the package's `meta.json`; the sidebar brand,
+layout titles and the browser tab show the one for the current App language
+(`useAppName()`), from the next deploy on. Builder Preview and local runs have
+no `meta.json` and show `APP_NAME` from `src/lib/app-chrome.ts`: set it to the
+name in `defaultLocale` in the same closeout. Layouts take the name by
+default; never hard-code it elsewhere.
 
 The App follows the platform language. Its languages are declared once in
 `artifact.toml`:
@@ -610,9 +618,12 @@ defaultLocale = "en-US"
 `supportedLocales` lists the languages every copy table and every role name
 covers; `defaultLocale` is the product language (first screen, top-level
 visits, unsupported platform languages) and must be one of them. Tags are
-language-REGION (`en-US`, `zh-CN`), never `en`. Set `defaultLocale` to the
-product language; keep the supported list unless the product asks for other
-languages. `src/lib/app-chrome.ts` reads it at build time as
+language-REGION (`en-US`, `zh-CN`), never `en`. Decide both from the App's
+actual content, never by keeping the scaffold's values: `defaultLocale` is the
+language its name and copy are written in, and `supportedLocales` lists the
+languages it actually ships, including those the user asks for. A new App
+starts with the scaffold's declaration; set the real one as soon as its
+languages are known. `src/lib/app-chrome.ts` reads it at build time as
 `APP_SUPPORTED_LOCALES` / `APP_DEFAULT_LOCALE`; never declare languages
 anywhere else. Rules (details: `docs/ui-rules.md` → Product copy and
 language):
@@ -633,8 +644,8 @@ language):
   groups and nested items. Use the same labels for the sidebar, collapsed
   menus, accessible names and navigation search (see `docs/ui-rules.md`).
 - Business data (record values, names users typed) is shown as stored, not
-  translated. `APP_NAME` stays in `APP_DEFAULT_LOCALE`; role names follow the
-  current language from `roles.json`.
+  translated. The App name and role names follow the current language (from
+  the platform's `meta.json` and from `roles.json`).
 
 `APP_ID` is a platform-owned runtime identifier: the agent-platform App UUID,
 injected into Preview and deployed runs. Never hard-code, rename, or surface
@@ -654,7 +665,7 @@ root, never a temporary or workspace-external file:
    ≤2 MB) and set `APP_ICON = "/app-icon.png"` in `src/lib/app-chrome.ts`.
    Never generate the two copies independently.
 3. Sync with `update_app_info({ icon_path: "icon.png" })`, including
-   name/description when changed. If either copy failed, do not register the
+   `name_i18n` / `description_i18n` when changed. If either copy failed, do not register the
    icon or report App Identity complete.
 4. A designed cover is saved as root `cover.png` (PNG, ≤8 MB) before
    `update_app_info({ cover_path: "cover.png" })`. When icon and cover both

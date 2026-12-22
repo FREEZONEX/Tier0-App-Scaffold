@@ -368,7 +368,8 @@ function NewOrder() {
   undeclared language is allowed and unused. Adding a language: add it to
   `supportedLocales` in `artifact.toml`, then fill its column in `UI_COPY`, in
   every `defineCopy` table the tests list, and in `role_name_i18n` (and any
-  `role_description_i18n`) of every role in `roles.json`.
+  `role_description_i18n`) of every role in `roles.json`; give the App a name
+  in it with `update_app_info({ name_i18n: { … } })`.
 - Shared primitives (`FormDialog`, `ConfirmDialog`, `AsyncView`, layouts) already
   localize their default labels; pass your own label from `t(...)` when the
   action needs a specific verb.

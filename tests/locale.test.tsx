@@ -1,22 +1,28 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { afterEach, test } from "node:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import {
   APP_DEFAULT_LOCALE,
+  APP_NAME,
   APP_SUPPORTED_LOCALES,
   UI_COPY,
+  appNameFor,
   copyTableProblems,
   defineCopy,
   matchLocale,
+  pickAppName,
   resolveAppLocale,
   translate,
 } from "../src/lib/app-chrome";
-import { LocaleProvider, UiText, useCopy, useLocale } from "../src/lib/locale";
+import { LocaleProvider, UiText, followAppNameTitle, useAppName, useCopy, useLocale } from "../src/lib/locale";
 import { pickRoleText } from "../src/lib/role-metadata";
 import { parseAppLanguage, readAppLanguage } from "../scripts/app-language.mjs";
+import { META_JSON, parsePlatformAppName, readPlatformAppName } from "../scripts/app-name.mjs";
 
 /** A copy table with one `title` per declared locale, whatever the App declares. */
 function titleCopy() {
@@ -157,4 +163,103 @@ test("switching language never remounts, reloads or re-navigates", () => {
   }
   assert.match(root, /<html lang=\{APP_DEFAULT_LOCALE\}/, "<html lang> renders the first-screen locale only");
   assert.match(root, /<LocaleProvider>\s*<Outlet \/>/, "one provider around the whole app, in the root document");
+});
+
+test("the App name comes from the platform's meta.json, then APP_NAME", () => {
+  const platform = { name: "巡检台", nameI18n: { "zh-CN": "巡检台", "en-US": "Inspection Desk" } };
+  assert.equal(pickAppName(platform, "en-US", "zh-CN"), "Inspection Desk", "current locale");
+  assert.equal(pickAppName(platform, "ja-JP", "zh-CN"), "巡检台", "missing locale: the default locale");
+  assert.equal(pickAppName({ name: "Old Name", nameI18n: {} }, "en-US", "zh-CN"), "Old Name", "no names by locale: the scalar name");
+  assert.equal(pickAppName({ name: "", nameI18n: {} }, "en-US", "zh-CN"), APP_NAME, "no platform name: APP_NAME");
+
+  // The source tree has no meta.json: the platform strips it from Git and writes it into packages.
+  assert.equal(existsSync(META_JSON), false, "the template ships without meta.json");
+  for (const locale of APP_SUPPORTED_LOCALES) assert.equal(appNameFor(locale), APP_NAME);
+  runtimeWithLanguage(undefined);
+  function Brand() {
+    return createElement("strong", null, useAppName());
+  }
+  assert.equal(renderToString(createElement(LocaleProvider, null, createElement(Brand))), `<strong>${APP_NAME}</strong>`);
+});
+
+test("reads the App name from meta.json, ignoring what is not a name", () => {
+  assert.deepEqual(
+    parsePlatformAppName(
+      JSON.stringify({
+        name: " 巡检台 ",
+        name_i18n: { "zh-CN": "巡检台", "en-US": " Inspection Desk ", "ja-JP": " ", "ko-KR": 3 },
+        appLanguage: { supportedLocales: ["zh-CN", "en-US"], defaultLocale: "zh-CN" },
+      }),
+    ),
+    { name: "巡检台", nameI18n: { "zh-CN": "巡检台", "en-US": "Inspection Desk" } },
+  );
+  const none = { name: "", nameI18n: {} };
+  assert.deepEqual(parsePlatformAppName(JSON.stringify({ name: "Old Name" })), { name: "Old Name", nameI18n: {} }, "undeclared App");
+  for (const source of ["", "{", "[]", "null", JSON.stringify({ name: 1, name_i18n: ["x"] })]) {
+    assert.deepEqual(parsePlatformAppName(source), none, source);
+  }
+  const dir = mkdtempSync(join(tmpdir(), "app-name-"));
+  try {
+    assert.deepEqual(readPlatformAppName(join(dir, "meta.json")), none, "no meta.json");
+    writeFileSync(join(dir, "meta.json"), JSON.stringify({ name: "A", name_i18n: { "en-US": "A" } }));
+    assert.deepEqual(readPlatformAppName(join(dir, "meta.json")), { name: "A", nameI18n: { "en-US": "A" } });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the tab title follows the language while it is the App name", () => {
+  const globals = globalThis as Record<string, unknown>;
+  const saved = { document: globals.document, MutationObserver: globals.MutationObserver };
+  let notify = () => undefined as void;
+  let observing = false;
+  globals.document = { title: "", head: {} };
+  globals.MutationObserver = class {
+    constructor(callback: () => void) {
+      notify = callback;
+    }
+    observe() {
+      observing = true;
+    }
+    disconnect() {
+      observing = false;
+    }
+  };
+  const doc = globals.document as { title: string };
+  const nameFor = (locale: string) => `name in ${locale}`;
+  try {
+    const locale = APP_SUPPORTED_LOCALES.find((tag) => tag !== APP_DEFAULT_LOCALE) ?? APP_DEFAULT_LOCALE;
+    doc.title = nameFor(APP_DEFAULT_LOCALE);
+    const stop = followAppNameTitle(locale, nameFor);
+    assert.equal(doc.title, nameFor(locale), "the server's default-language name");
+    assert.ok(observing);
+    doc.title = "Order 42";
+    notify();
+    assert.equal(doc.title, "Order 42", "a page's own title stays");
+    doc.title = nameFor(APP_DEFAULT_LOCALE);
+    notify();
+    assert.equal(doc.title, nameFor(locale), "the router wrote the default name again");
+    doc.title = nameFor("xx-XX");
+    notify();
+    assert.equal(doc.title, nameFor("xx-XX"), "only names in the supported locales count");
+    stop();
+    assert.equal(observing, false);
+  } finally {
+    globals.document = saved.document;
+    globals.MutationObserver = saved.MutationObserver;
+  }
+});
+
+test("names and titles come from the App name, never the APP_NAME constant directly", () => {
+  const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+  assert.match(source("src/routes/__root.tsx"), /\{ title: appNameFor\(APP_DEFAULT_LOCALE\) \}/);
+  for (const path of [
+    "src/routes/__root.tsx",
+    "src/components/Shell.tsx",
+    "src/components/layouts/workspace-header.tsx",
+    "src/components/layouts/task-layout.tsx",
+    "src/components/layouts/MonitorLayout.tsx",
+  ]) {
+    assert.doesNotMatch(source(path), /\bAPP_NAME\b/, path);
+  }
 });

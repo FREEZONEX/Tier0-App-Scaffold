@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
-import { APP_ICON, APP_NAME } from "@/lib/app-chrome";
-import { useUiText } from "@/lib/locale";
+import { APP_ICON } from "@/lib/app-chrome";
+import { useAppName, useUiText } from "@/lib/locale";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,17 +12,20 @@ export function WorkspaceHeader({
   account,
   actions,
   onMenu,
-  name = APP_NAME,
+  name: nameProp,
   brandIcon = APP_ICON,
 }: {
   children?: ReactNode;
   account?: ReactNode;
   actions?: ReactNode;
   onMenu: () => void;
+  /** The App name in the current language (`useAppName()`) when omitted. */
   name?: string;
   brandIcon?: string;
 }) {
   const ui = useUiText();
+  const appName = useAppName();
+  const name = nameProp ?? appName;
   const gap = useRef<HTMLDivElement>(null);
   const links = useRef<HTMLElement>(null);
   const hasLinks = children != null;
