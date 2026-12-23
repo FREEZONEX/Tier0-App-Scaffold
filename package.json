@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "tier0Scaffold": {
-    "version": 69,
-    "ref": "3435edb"
+    "version": 70,
+    "ref": "185077d"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -14,6 +14,10 @@
     "#app-language": {
       "types": "./src/lib/app-language.d.ts",
       "node": "./scripts/app-language-node.mjs"
+    },
+    "#app-name": {
+      "types": "./src/lib/app-name.d.ts",
+      "node": "./scripts/app-name-node.mjs"
     }
   },
   "scripts": {
