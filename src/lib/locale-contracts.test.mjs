@@ -4,7 +4,8 @@ import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import ts from "typescript";
 import { readAppLanguage } from "../../scripts/app-language.mjs";
-import { copyTableProblems } from "./app-chrome.ts";
+// Not from app-chrome.ts: loading that throws on the first incomplete table.
+import { copyTableProblems } from "./copy-table.ts";
 
 // App languages (Tier0-App-Scaffold#186): artifact.toml [i18n] declares them
 // and every copy table must cover them. TypeScript cannot know the declared

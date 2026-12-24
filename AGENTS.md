@@ -646,6 +646,9 @@ language):
 - Business data (record values, names users typed) is shown as stored, not
   translated. The App name and role names follow the current language (from
   the platform's `meta.json` and from `roles.json`).
+- Adding a language means filling it in every copy table, every role and the
+  App name in the same change; the checklist is in `docs/ui-rules.md` →
+  Product copy and language.
 
 `APP_ID` is a platform-owned runtime identifier: the agent-platform App UUID,
 injected into Preview and deployed runs. Never hard-code, rename, or surface

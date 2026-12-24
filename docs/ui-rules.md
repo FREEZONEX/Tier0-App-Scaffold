@@ -365,11 +365,18 @@ function NewOrder() {
 - A table has one column per `supportedLocales` language, each with the same
   keys. `defineCopy` throws when a column or a key is missing, and the build's
   contract tests list every incomplete table before deploy. A column for an
-  undeclared language is allowed and unused. Adding a language: add it to
-  `supportedLocales` in `artifact.toml`, then fill its column in `UI_COPY`, in
-  every `defineCopy` table the tests list, and in `role_name_i18n` (and any
-  `role_description_i18n`) of every role in `roles.json`; give the App a name
-  in it with `update_app_info({ name_i18n: { … } })`.
+  undeclared language is allowed and unused.
+- Adding a language: add it to `supportedLocales` in `artifact.toml`, run
+  `node --import tsx --test src/lib/locale-contracts.test.mjs
+  src/lib/permissions.test.mjs` (every copy table and role missing it, at
+  once), and fill all of it in one pass:
+  - its column in `UI_COPY` (`src/lib/app-chrome.ts`);
+  - its column in the scaffold components' `defineCopy` tables
+    (`src/components/**`);
+  - its column in every business page's `defineCopy` table;
+  - `role_name_i18n`, and `role_description_i18n` for roles that have
+    descriptions, of every role in `roles.json`;
+  - the App name in it: `update_app_info({ name_i18n: { … } })`.
 - Shared primitives (`FormDialog`, `ConfirmDialog`, `AsyncView`, layouts) already
   localize their default labels; pass your own label from `t(...)` when the
   action needs a specific verb.
