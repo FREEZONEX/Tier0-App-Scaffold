@@ -8,8 +8,8 @@ import { BackButton } from "@/components/ui/back-button";
 import { InWorkspace } from "./workspace-context";
 import type { AppUser } from "@/lib/users";
 import { OfflineBanner } from "@/components/ui/offline-banner";
-import { APP_ICON, APP_NAME } from "@/lib/app-chrome";
-import { useUiText } from "@/lib/locale";
+import { APP_ICON } from "@/lib/app-chrome";
+import { useAppName, useUiText } from "@/lib/locale";
 
 function formatClock(value: Date | string | number): string | null {
   const date = value instanceof Date ? value : new Date(value);
@@ -34,7 +34,7 @@ function formatClock(value: Date | string | number): string | null {
  * place KPIs in fixed `.monitor-grid` rows, which stretch them into empty boxes.
  */
 export function MonitorLayout({
-  title = APP_NAME,
+  title: titleProp,
   subtitle,
   filters,
   back,
@@ -43,6 +43,7 @@ export function MonitorLayout({
   children,
 }: {
   user?: AppUser | null;
+  /** The App name in the current language (`useAppName()`) when omitted. */
   title?: ReactNode;
   /** Area or scope shown under the title. Omitted when not given. */
   subtitle?: ReactNode;
@@ -56,6 +57,8 @@ export function MonitorLayout({
   children: ReactNode;
 }) {
   const uiText = useUiText();
+  const appName = useAppName();
+  const title = titleProp ?? appName;
   const clock = updatedAt === undefined || updatedAt === null ? null : formatClock(updatedAt);
   const meta =
     (dataState && dataState !== "current") || clock ? (

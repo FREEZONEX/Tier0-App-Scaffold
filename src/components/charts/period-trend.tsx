@@ -3,7 +3,8 @@ import { ChartDetail } from "./chart-detail";
 import { niceMax } from "./board-theme";
 import { useElementSize } from "@/lib/component-kit/use-element-size";
 import { useId, useRef, useState } from "react";
-import { useLocale } from "@/lib/locale";
+import { defineCopy } from "@/lib/app-chrome";
+import { useCopy, useLocale } from "@/lib/locale";
 import { sourceProps } from "@/lib/source-location";
 
 /** Aligned observations in a single unit; null starts a gap in a series. */
@@ -279,6 +280,12 @@ function MeasuredTrend({
   );
 }
 
+const summaryCopy = defineCopy({
+  "en-US": { min: "Min {series}", avg: "Avg {series}", max: "Max {series}" },
+  "zh-CN": { min: "{series}最低值", avg: "{series}平均值", max: "{series}最高值" },
+});
+const SUMMARY_KEYS = ["min", "avg", "max"] as const;
+
 function TrendSummary({
   values,
   seriesLabel,
@@ -289,18 +296,18 @@ function TrendSummary({
   unit: string;
 }) {
   const locale = useLocale();
+  const t = useCopy(summaryCopy);
   const valid = values.filter((v): v is number => v != null && Number.isFinite(v));
   if (valid.length < 2) return null;
   const low = valid.reduce((a, b) => Math.min(a, b));
   const high = valid.reduce((a, b) => Math.max(a, b));
   const mean = valid.reduce((a, b) => a + b / valid.length, 0);
-  const names = locale === "zh-CN" ? ["最低", "平均", "最高"] : ["Min", "Avg", "Max"];
   return (
     <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3 tabular-nums">
       {[low, mean, high].map((value, i) => (
-        <div key={names[i]} className="min-w-0">
+        <div key={SUMMARY_KEYS[i]} className="min-w-0">
           <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-            {locale === "zh-CN" ? seriesLabel + names[i] + "值" : names[i] + " " + seriesLabel}
+            {t(SUMMARY_KEYS[i], { series: seriesLabel })}
           </dt>
           <dd className="mt-0.5 text-base font-semibold [overflow-wrap:anywhere]">
             {i === 1

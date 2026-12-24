@@ -1,4 +1,6 @@
 import APP_LANGUAGE from "#app-language";
+import PLATFORM_APP_NAME from "#app-name";
+import { copyTableProblems } from "./copy-table";
 
 export type AppChrome =
   | "workspace"
@@ -18,12 +20,15 @@ export const APP_HOME_ROUTE = "/";
 export const APP_THEME: "light" | "dark" = "light";
 
 /**
- * Product name shown in the sidebar brand mark and the browser tab title.
- * This is the ONE place the app name is defined — change it here and it
- * updates everywhere. Generated apps MUST replace this default with the real
- * business app name (see AGENTS.md). Keep it short: it renders on at most two
- * lines in the sidebar, so aim for one or two words plus an optional
- * qualifier (e.g. "研发仓 WMS", "Supplier Portal").
+ * The App name when the platform has not written one: Builder Preview, local
+ * runs and a build without the platform's meta.json. A deployed or exported
+ * App shows the name kept on the platform instead, in the App's current
+ * language (`appNameFor`, `useAppName()`); rename it there with
+ * `update_app_info`, in every supported locale. Generated apps MUST replace
+ * this default with the real business app name in APP_DEFAULT_LOCALE (see
+ * AGENTS.md). Keep it short: it renders on at most two lines in the sidebar,
+ * so aim for one or two words plus an optional qualifier (e.g. "研发仓 WMS",
+ * "Supplier Portal").
  */
 export const APP_NAME = "Manufacturing App";
 
@@ -67,6 +72,27 @@ export const APP_DEFAULT_LOCALE: AppLocale = APP_LANGUAGE.defaultLocale;
  */
 export function resolveAppLocale(platformLanguage: string | undefined): AppLocale {
   return matchLocale(platformLanguage, APP_SUPPORTED_LOCALES, APP_DEFAULT_LOCALE);
+}
+
+/** The platform's App name as `#app-name` provides it (scripts/app-name.mjs). */
+export type PlatformAppName = typeof PLATFORM_APP_NAME;
+
+/**
+ * The App name in `locale`: the platform's name in that locale, else in the
+ * default locale, else its default-language `name`, else APP_NAME. `locale`
+ * is already one of APP_SUPPORTED_LOCALES (`resolveAppLocale`), and the
+ * platform writes names only for those, so there is no further matching.
+ */
+export function pickAppName(platform: PlatformAppName, locale: AppLocale, defaultLocale: AppLocale): string {
+  return platform.nameI18n[locale] || platform.nameI18n[defaultLocale] || platform.name || APP_NAME;
+}
+
+/**
+ * The App name in `locale`, for the sidebar brand, layout titles and the
+ * browser tab. Components use `useAppName()` from `@/lib/locale`.
+ */
+export function appNameFor(locale: AppLocale): string {
+  return pickAppName(PLATFORM_APP_NAME, locale, APP_DEFAULT_LOCALE);
 }
 
 /** `resolveAppLocale` for any locale list and fallback. */
@@ -115,25 +141,6 @@ export function defineCopy<K extends string>(copy: Copy<K>): Copy<K> {
     throw new Error(`defineCopy (keys ${sample}…): ${problems.join("; ")}`);
   }
   return copy;
-}
-
-/** What makes a copy table incomplete for `locales`; empty when it is complete. */
-export function copyTableProblems(
-  copy: Readonly<Record<string, Readonly<Record<string, string>>>>,
-  locales: readonly string[],
-): string[] {
-  const problems: string[] = [];
-  const missing = locales.filter((locale) => !Object.hasOwn(copy, locale));
-  if (missing.length) {
-    problems.push(`no column for ${missing.join(", ")} (declared in artifact.toml [i18n] supportedLocales)`);
-  }
-  const columns = Object.entries(copy);
-  const allKeys = [...new Set(columns.flatMap(([, column]) => Object.keys(column)))].sort();
-  for (const [locale, column] of columns) {
-    const absent = allKeys.filter((key) => !Object.hasOwn(column, key));
-    if (absent.length) problems.push(`${locale} is missing ${absent.join(", ")}`);
-  }
-  return problems;
 }
 
 /** The string for `key` in `locale`, with `{name}` placeholders filled from `params`. */

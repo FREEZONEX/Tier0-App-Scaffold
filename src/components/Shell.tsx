@@ -31,9 +31,9 @@ import { Tooltip } from "@/components/kit/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { sourceProps } from "@/lib/source-location";
 import type { AppUser } from "@/lib/users";
-import { APP_ICON as DEFAULT_APP_ICON, APP_NAME, filterSidebarModules } from "@/lib/app-chrome";
+import { APP_ICON as DEFAULT_APP_ICON, filterSidebarModules } from "@/lib/app-chrome";
 import { NavigationSearch } from "@/components/ui/navigation-search";
-import { useLocale, useUiText } from "@/lib/locale";
+import { useAppName, useLocale, useUiText } from "@/lib/locale";
 import { resolveNavIconComponent } from "./nav-icons";
 import { getRoleMetadata } from "@/lib/role-metadata";
 import {
@@ -225,7 +225,7 @@ export function Shell({
   headerActions,
   accountDetails,
   accountMenu,
-  name = APP_NAME,
+  name: nameProp,
   ...rest
 }: {
   modules?: NavModule[];
@@ -241,8 +241,11 @@ export function Shell({
   /** Content in the anchored account panel. User and role display still come from the visitor. */
   accountDetails?: ReactNode;
   accountMenu?: { label: string; items: DropdownMenuProps["items"] };
+  /** The App name in the current language (`useAppName()`) when omitted. */
   name?: string;
 }) {
+  const appName = useAppName();
+  const name = nameProp ?? appName;
   const APP_ICON = brandIcon ?? DEFAULT_APP_ICON;
   const pathname = useRouterState({
     select: (state) => state.location.pathname,

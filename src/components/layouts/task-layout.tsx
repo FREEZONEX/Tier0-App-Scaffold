@@ -1,8 +1,8 @@
 "use client";
 
 import { useContext, type ReactNode } from "react";
-import { APP_ICON, APP_NAME } from "@/lib/app-chrome";
-import { useLocale, useUiText } from "@/lib/locale";
+import { APP_ICON } from "@/lib/app-chrome";
+import { useAppName, useLocale, useUiText } from "@/lib/locale";
 import { getRoleMetadata } from "@/lib/role-metadata";
 import type { AppUser } from "@/lib/users";
 import { BackButton, type BackTarget } from "@/components/ui/back-button";
@@ -13,6 +13,7 @@ import { InWorkspace } from "./workspace-context";
 
 export interface TaskLayoutProps {
   user?: AppUser | null;
+  /** The App name in the current language (`useAppName()`) when omitted. */
   title?: ReactNode;
   /** Station, shift, lot or queue. */
   context?: ReactNode;
@@ -25,7 +26,7 @@ export interface TaskLayoutProps {
 /** One account and one scroll surface whether a task is embedded or standalone. */
 export function TaskLayout({
   user,
-  title = APP_NAME,
+  title: titleProp,
   context,
   actions,
   back,
@@ -34,6 +35,8 @@ export function TaskLayout({
 }: TaskLayoutProps & { touch?: boolean }) {
   const ui = useUiText();
   const locale = useLocale();
+  const appName = useAppName();
+  const title = titleProp ?? appName;
   const embedded = useContext(InWorkspace);
   const density = touch ? "touch" : undefined;
   if (embedded) {

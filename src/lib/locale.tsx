@@ -4,7 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useSyncExternalStore
 import { getPlatformLanguage, onPlatformLanguage } from "@tier0/sdk-v2/page-runtime";
 import {
   APP_DEFAULT_LOCALE,
+  APP_SUPPORTED_LOCALES,
   UI_COPY,
+  appNameFor,
   resolveAppLocale,
   translate,
   type AppLocale,
@@ -27,15 +29,36 @@ const firstScreenLocale = () => APP_DEFAULT_LOCALE;
  * the user typed, focus, scroll position and the URL stay. Mounted once by
  * the root route around the whole app. Never remount it, never key anything
  * on the locale, and never reload the page or the router to switch language:
- * each of those throws away unsaved form input. `<html lang>` follows it by
- * a direct DOM update.
+ * each of those throws away unsaved form input. `<html lang>` and the
+ * browser tab title follow it by direct DOM updates (`followAppNameTitle`).
  */
 export function LocaleProvider({ children }: { children?: ReactNode }) {
   const locale = useSyncExternalStore(onPlatformLanguage, platformLocale, firstScreenLocale);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+  useEffect(() => followAppNameTitle(locale), [locale]);
   return <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>;
+}
+
+/**
+ * Keeps the browser tab title in `locale` while it is the App name. The root
+ * route's `head` renders the name in APP_DEFAULT_LOCALE (the server has no
+ * other language), and the router writes it again whenever a page without
+ * its own title opens; a title that is the App name in any locale becomes
+ * the name in `locale`. A page's own `head` title is left as it is. Returns
+ * the cleanup.
+ */
+export function followAppNameTitle(locale: AppLocale, nameFor: (locale: AppLocale) => string = appNameFor): () => void {
+  const name = nameFor(locale);
+  const appNames = new Set(APP_SUPPORTED_LOCALES.map(nameFor));
+  const follow = () => {
+    if (document.title !== name && appNames.has(document.title)) document.title = name;
+  };
+  follow();
+  const observer = new MutationObserver(follow);
+  observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+  return () => observer.disconnect();
 }
 
 /** The current App locale, also for `Intl` / `toLocaleString` at render time. */
@@ -50,6 +73,11 @@ export function useLocale(): AppLocale {
 export function useCopy<K extends string>(copy: Copy<K>): (key: K, params?: CopyParams) => string {
   const locale = useLocale();
   return useCallback((key: K, params?: CopyParams) => translate(copy, locale, key, params), [copy, locale]);
+}
+
+/** The App name in the current locale (`appNameFor`): sidebar brand, layout titles. */
+export function useAppName(): string {
+  return appNameFor(useLocale());
 }
 
 /** Default labels of the shared UI primitives (Save, Cancel, Retry, …). */

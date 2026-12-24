@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "tier0Scaffold": {
-    "version": 70,
-    "ref": "01d7da5"
+    "version": 72,
+    "ref": "f13d8ab"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -14,6 +14,10 @@
     "#app-language": {
       "types": "./src/lib/app-language.d.ts",
       "node": "./scripts/app-language-node.mjs"
+    },
+    "#app-name": {
+      "types": "./src/lib/app-name.d.ts",
+      "node": "./scripts/app-name-node.mjs"
     }
   },
   "scripts": {
@@ -22,7 +26,7 @@
     "dev:force": "vite dev --host 0.0.0.0 --port 5173 --force",
     "build": "vite build",
     "build:deploy": "vite build",
-    "postbuild": "npm run test:guidance && npm run test:server && npm run build:verify && npm run auth:union:test && npm run runtime:audit && npm run test:components && npm run test:data && npm run test:streams && npm run test:user-display",
+    "postbuild": "npm run test:guidance && npm run build:verify && npm run test:server && npm run auth:union:test && npm run runtime:audit && npm run test:components && npm run test:data && npm run test:streams && npm run test:user-display",
     "test:template": "node --test src/lib/template-state.test.mjs",
     "test:user-display": "node --import tsx --test tests/user-display.test.ts",
     "test:server": "node --import tsx --test tests/server-url.test.mjs tests/base-path.test.ts",

@@ -6,7 +6,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "@/components/toaster";
-import { APP_DEFAULT_LOCALE, APP_NAME } from "@/lib/app-chrome";
+import { APP_DEFAULT_LOCALE, appNameFor } from "@/lib/app-chrome";
 import { LocaleProvider } from "@/lib/locale";
 import { PlatformTextSizeSync } from "@/lib/platform-text-size";
 import { useVisitorSync } from "@/lib/use-visitor";
@@ -32,7 +32,9 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: APP_NAME },
+      // The server renders the App name in APP_DEFAULT_LOCALE; LocaleProvider
+      // switches the tab title to the current language on the client.
+      { title: appNameFor(APP_DEFAULT_LOCALE) },
       { name: "description", content: "Business application for factory-floor operations." },
     ],
     links: [

@@ -8,7 +8,8 @@
  * 尺寸按容器实际像素绘制（useElementSize），不做整体缩放。
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { useLocale } from "@/lib/locale";
+import { defineCopy } from "@/lib/app-chrome";
+import { useCopy, useLocale } from "@/lib/locale";
 import { useElementSize } from "@/lib/component-kit/use-element-size";
 import { BOARD, niceMax, ringDash, ringSlot, roundedBarPath, tickText, ticks, uText } from "@/components/charts/board-theme";
 
@@ -486,6 +487,11 @@ export interface StackedUsageChartProps {
   height?: number;
 }
 
+const stackedCopy = defineCopy({
+  "en-US": { total: "Total" },
+  "zh-CN": { total: "合计" },
+});
+
 export function StackedUsageChart({
   points,
   series,
@@ -500,7 +506,7 @@ export function StackedUsageChart({
   const grid = "var(--border)";
   const axis = "var(--border-strong)";
   const label = "var(--muted-foreground)";
-  const totalLabel = locale === "zh-CN" ? "合计" : "Total";
+  const totalLabel = useCopy(stackedCopy)("total");
   const format = (n: number) => n.toLocaleString(locale, {maximumFractionDigits: 2});
   const { width } = size;
   const chartH = height;
