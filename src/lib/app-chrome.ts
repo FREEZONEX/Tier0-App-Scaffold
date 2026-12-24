@@ -1,5 +1,6 @@
 import APP_LANGUAGE from "#app-language";
 import PLATFORM_APP_NAME from "#app-name";
+import { copyTableProblems } from "./copy-table";
 
 export type AppChrome =
   | "workspace"
@@ -140,25 +141,6 @@ export function defineCopy<K extends string>(copy: Copy<K>): Copy<K> {
     throw new Error(`defineCopy (keys ${sample}…): ${problems.join("; ")}`);
   }
   return copy;
-}
-
-/** What makes a copy table incomplete for `locales`; empty when it is complete. */
-export function copyTableProblems(
-  copy: Readonly<Record<string, Readonly<Record<string, string>>>>,
-  locales: readonly string[],
-): string[] {
-  const problems: string[] = [];
-  const missing = locales.filter((locale) => !Object.hasOwn(copy, locale));
-  if (missing.length) {
-    problems.push(`no column for ${missing.join(", ")} (declared in artifact.toml [i18n] supportedLocales)`);
-  }
-  const columns = Object.entries(copy);
-  const allKeys = [...new Set(columns.flatMap(([, column]) => Object.keys(column)))].sort();
-  for (const [locale, column] of columns) {
-    const absent = allKeys.filter((key) => !Object.hasOwn(column, key));
-    if (absent.length) problems.push(`${locale} is missing ${absent.join(", ")}`);
-  }
-  return problems;
 }
 
 /** The string for `key` in `locale`, with `{name}` placeholders filled from `params`. */

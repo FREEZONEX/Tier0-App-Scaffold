@@ -33,7 +33,7 @@ const TEMPLATE_STATE_FINGERPRINTS = {
   "src/data/collections.ts":
     "a964affb455a233dd5458ea517181bfc78571900e347e271627e381f325304b5",
   "src/lib/app-chrome.ts":
-    "ed0d58c4bf04ceae7a7c15e3c23c998ab88992719671383d15da9194377b2097",
+    "3f23bb30914ede043593476a070e02ce1a183055430c6880d04b6fd1279a19ab",
   "src/lib/permissions.ts":
     "b1b75b12af0f5db4b2c28c51bca4a9503d4a1222e4b86ab9acce6477d4f2757c",
   "src/lib/role-metadata.ts":

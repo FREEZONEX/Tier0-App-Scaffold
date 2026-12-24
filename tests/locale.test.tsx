@@ -12,13 +12,13 @@ import {
   APP_SUPPORTED_LOCALES,
   UI_COPY,
   appNameFor,
-  copyTableProblems,
   defineCopy,
   matchLocale,
   pickAppName,
   resolveAppLocale,
   translate,
 } from "../src/lib/app-chrome";
+import { copyTableProblems } from "../src/lib/copy-table";
 import { LocaleProvider, UiText, followAppNameTitle, useAppName, useCopy, useLocale } from "../src/lib/locale";
 import { pickRoleText } from "../src/lib/role-metadata";
 import { parseAppLanguage, readAppLanguage } from "../scripts/app-language.mjs";
