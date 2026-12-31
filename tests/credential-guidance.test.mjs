@@ -187,3 +187,21 @@ test("guidance routes LLM calls through the provider and keeps the key out of Ap
     assert.doesNotMatch(read(path), /TIER0_LLM_API_KEY[^.\n]*\(secret/, `${path} calls the LLM placeholder a secret`);
   }
 });
+
+test("guidance keeps Preview and draft Streams strictly on draft data (no published reads)", () => {
+  const retired = [
+    /previewReadsPublished/i,
+    /preview reads\s+published data/i,
+  ];
+  for (const path of GUIDANCE) {
+    const text = read(path);
+    for (const pattern of retired) {
+      assert.doesNotMatch(text, pattern, `${path} reintroduces retired published-read preview guidance (${pattern})`);
+    }
+  }
+  const agents = read("AGENTS.md");
+  assert.match(agents, /Preview, the tier0 MCP and draft Streams never read or write published data/);
+  assert.match(agents, /PREVIEW_PUBLISHED_READ_DENIED/);
+  const appData = read("docs/app-data.md");
+  assert.match(appData, /PREVIEW_PUBLISHED_READ_DENIED.*No grant allows it/);
+});

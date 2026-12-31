@@ -76,14 +76,16 @@ above, read through `resolveAppId()`), the platform sets these variables:
 | `TIER0_MQTT_HOST`, `TIER0_MQTT_PORT` | MQTT broker entry for `Tier0MQClient` on the App's server |
 | `TIER0_WORKSPACE_ID` | Workspace of the App |
 | `TIER0_RUNTIME` | `deployed` or `preview` |
+| `TIER0_STREAM_REQUEST_CODES` | Request codes of this App's `src/streams/` entries in this environment (not a secret) |
 | `TIER0_LLM_BASE_URL` | Workspace token gateway (OpenAI-compatible) for `tier0Model()` in `@/services/ai/provider` |
 | `TIER0_LLM_API_KEY` | Placeholder, not a secret: the platform's egress adds the workspace key, so App code never holds an LLM key |
 
 Call the platform through the SDK, not with a hand-written `fetch` / `curl` to
 `TIER0_API_HOST`. Every App has the same fixed platform capabilities
 (members, notifications, files, Stream requests and messages), bounded by the
-workspace plan and configured nowhere. Beyond the collections it creates, the
-App accesses external collections according to their grants. The Builder
+workspace plan and configured nowhere. The App uses the data tables linked to
+it (read or readwrite), each declared in `src/data/collections.ts`; Preview
+works on their draft faces and the published App on their published faces. The Builder
 uses its management identity for task-required grants, preserving other grants
 and disabled policies and verifying effective App access (see `AGENTS.md`). MQTT topics are limited to the App's own namespace
 `apps/<App id>/<preview|deployed>/…`; build them with `appTopic()` from
@@ -96,11 +98,11 @@ and `PREVIEW_USER_ID`, plus optional `PREVIEW_USER_ROLE` for local RBAC testing;
 `.env*` is gitignored and must never be committed). Pure local `npm run dev` (or
 `npm run dev:local`) automatically loads `.env` / `.env.local` into `process.env`
 (without overriding already-exported shell variables and explicitly ignoring
-`TIER0_RUNTIME`). That key accesses this App's collections and records only
-(`dataAppContext`, `ensure`, discovery/catalog, and record/sample reads/writes;
-local development, Preview, and the deployed App share the same collections and
-records); `schema:replace` / `archive` / `restore`, files, members,
-notifications, Sources, and Streams are blocked (403). In Preview and deployments
+`TIER0_RUNTIME`). That key accesses this App's **draft data** only
+(`dataAppContext`, `ensure`, discovery/catalog, and draft record/sample
+reads/writes); published reads/writes, `schema:replace` / `archive` /
+`restore`, files, members, notifications, Sources, and Streams are blocked
+(403). In Preview and deployments
 the platform sets all runtime variables automatically. Do **not** set
 `TIER0_RUNTIME` locally (only the platform sets it; it selects member scope and
 front door behavior, and leaving it unset makes `appTopic()` throw to prevent

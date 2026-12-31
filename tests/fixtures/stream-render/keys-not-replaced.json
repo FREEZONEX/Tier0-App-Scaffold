@@ -1,0 +1,46 @@
+{
+  "description": "Object keys are never replaced; values at any depth are, including inside arrays.",
+  "definition": {
+    "name": "keys",
+    "script": {
+      "code": "module.exports = api => {};",
+      "timeoutMs": 1000
+    },
+    "extensions": {
+      "{{collection:orders}}": [
+        "{{collection:orders}}",
+        1,
+        true,
+        null,
+        {
+          "deep": "x{{collection:orders}}y"
+        }
+      ]
+    }
+  },
+  "collections": {
+    "orders": "200000000000000001"
+  },
+  "canonical": "{\"extensions\":{\"{{collection:orders}}\":[\"{{collection:orders}}\",1,true,null,{\"deep\":\"x{{collection:orders}}y\"}]},\"name\":\"keys\",\"script\":{\"code\":\"module.exports = api => {};\",\"timeoutMs\":1000}}",
+  "digest": "2e08db9b32f69637f11f5c41258ffdd99e52fe3ba6ade49eb27808b3e6b5476c",
+  "rendered": {
+    "name": "keys",
+    "script": {
+      "code": "module.exports = api => {};",
+      "timeoutMs": 1000
+    },
+    "extensions": {
+      "{{collection:orders}}": [
+        "200000000000000001",
+        1,
+        true,
+        null,
+        {
+          "deep": "x200000000000000001y"
+        }
+      ]
+    }
+  },
+  "renderedCanonical": "{\"extensions\":{\"{{collection:orders}}\":[\"200000000000000001\",1,true,null,{\"deep\":\"x200000000000000001y\"}]},\"name\":\"keys\",\"script\":{\"code\":\"module.exports = api => {};\",\"timeoutMs\":1000}}",
+  "renderedDigest": "da1dc136fd396b244296a71bf1b83a6341e238e70f971da0336b512b23fc84ed"
+}

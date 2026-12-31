@@ -1,0 +1,33 @@
+{
+  "description": "Placeholders in script.code and extensions values are replaced; the digest covers the placeholder form.",
+  "definition": {
+    "name": "orders",
+    "description": "Approves orders",
+    "script": {
+      "code": "module.exports = api => {\n  const orders = api.uns.use({collectionId:\"{{collection:orders}}\",access:'write'});\n  const lines = api.uns.use({collectionId:\"{{collection:lines}}\",access:'read'});\n  api.stream.onRequest({id:'approve'}, async ctx => ({accepted:true}));\n};",
+      "timeoutMs": 10000
+    },
+    "extensions": {
+      "target": "{{collection:orders}}"
+    }
+  },
+  "collections": {
+    "orders": "100000000000000001",
+    "lines": "100000000000000002"
+  },
+  "canonical": "{\"description\":\"Approves orders\",\"extensions\":{\"target\":\"{{collection:orders}}\"},\"name\":\"orders\",\"script\":{\"code\":\"module.exports = api => {\\n  const orders = api.uns.use({collectionId:\\\"{{collection:orders}}\\\",access:'write'});\\n  const lines = api.uns.use({collectionId:\\\"{{collection:lines}}\\\",access:'read'});\\n  api.stream.onRequest({id:'approve'}, async ctx => ({accepted:true}));\\n};\",\"timeoutMs\":10000}}",
+  "digest": "f38f9ff6c79c72de91262399f5b668c9ccf5f0547cbd26f179cc5ed5bebf6e52",
+  "rendered": {
+    "name": "orders",
+    "description": "Approves orders",
+    "script": {
+      "code": "module.exports = api => {\n  const orders = api.uns.use({collectionId:\"100000000000000001\",access:'write'});\n  const lines = api.uns.use({collectionId:\"100000000000000002\",access:'read'});\n  api.stream.onRequest({id:'approve'}, async ctx => ({accepted:true}));\n};",
+      "timeoutMs": 10000
+    },
+    "extensions": {
+      "target": "100000000000000001"
+    }
+  },
+  "renderedCanonical": "{\"description\":\"Approves orders\",\"extensions\":{\"target\":\"100000000000000001\"},\"name\":\"orders\",\"script\":{\"code\":\"module.exports = api => {\\n  const orders = api.uns.use({collectionId:\\\"100000000000000001\\\",access:'write'});\\n  const lines = api.uns.use({collectionId:\\\"100000000000000002\\\",access:'read'});\\n  api.stream.onRequest({id:'approve'}, async ctx => ({accepted:true}));\\n};\",\"timeoutMs\":10000}}",
+  "renderedDigest": "ddee30006caef9a670b6c6922bb7f122d21baac2e1f11b0971bdb8d64041d673"
+}
