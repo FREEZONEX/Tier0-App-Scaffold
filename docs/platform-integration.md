@@ -2,7 +2,7 @@
 
 ## Tier0 SDK (`@tier0/sdk-v2`)
 
-The unified `@tier0/sdk-v2` defaults to `0.22.0` in
+The unified `@tier0/sdk-v2` defaults to `0.26.0` in
 `package.json` (an exact npm release; keep the installed version unless a task,
 bug fix or scaffold alignment requires a newer compatible release, in which case
 you may upgrade `@tier0/sdk-v2` directly without requiring a full scaffold
